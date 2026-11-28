@@ -321,7 +321,7 @@ static __attribute__((noinline)) void graph_morph(const track_t *t)
         dcw = (dcw * 56000u) >> 16;
         a0 = ((uint32_t)pos >> 8) & 7u; a1 = (a0 + 1u) & 7u;
         pd_setup(&pa, a0, dcw); pd_setup(&pb, a1, dcw);
-        n0 = N_PD_WAVE[a0]; n1 = N_PD_WAVE[a1];
+        n0 = str_nth((const char *)N_PD_WAVE, a0); n1 = str_nth((const char *)N_PD_WAVE, a1);
     } else {
         if (p[P_E0] >= 4) {                             /* (0.6.81) PWM SYNC RING SAW3: the WAVE, what MORPH moves */
             static const char WHAT[] = "PWM  WIDTH\0" "SYNC  RATIO\0" "RING  RATIO\0" "SAW3  SPREAD\0" "PLS3  WIDTH";   /* (V10.8.71: packed, str_nth) */
@@ -341,7 +341,7 @@ static __attribute__((noinline)) void graph_morph(const track_t *t)
         }
         pos = clamp(p[P_E0] * 256 + p[P_MORPH] * 768 / 127, 0, 1536);
         a0 = ((uint32_t)pos >> 8) & 3u; a1 = (a0 + 1u) & 3u;
-        n0 = N_ANALOG_WAVE[a0]; n1 = N_ANALOG_WAVE[a1];
+        n0 = str_nth((const char *)N_ANALOG_WAVE, a0); n1 = str_nth((const char *)N_ANALOG_WAVE, a1);
     }
     f = pos & 255;
     cv_rect(PANEL_X0, 46, PANEL_W, 1, T_RAISE);

@@ -308,7 +308,11 @@ static __attribute__((noinline)) void track_dist(track_t *t, int32_t *b, uint32_
  * over OT_TD (-22 dBFS) at 20:1 (near a limiter, at most -36 dB; between the two, the two meet: a loud part's two
  * bands, summed, about where a quiet part's one comes); UP/DN taking from one side; DEPTH's weight (ot_w) squared to 70,
  * then a cubic to 100 (30 .. 60 musical, 80 .. 100 brutal). Then both bands driven together (+9 dB at the full weight)
- * into the soft clip (dsp.c softclip, unity small: dense, saturated, never a hard clip; under -0.3 dBFS). The gains
+ * into the soft clip (dsp.c softclip, unity small: dense, saturated, never a hard clip; under -0.3 dBFS). (V10.8.73, the owner:
+ * "bajos ultra comprimidos y saturados tipo dubstep") DEPTH 85 .. 100 the extreme zone (ex, a smoothstep from 80: to 80
+ * every sample as V10.8.72's, GEN's at most 78): both thresholds up to 9 dB higher (the law's shape kept, so a wobble's
+ * loud and quiet parts come out alike), the drive up to +18 dB, the half under 0 3 dB less (asymmetric: even harmonics,
+ * a growl), the release a quarter of TIME faster: a 55 Hz bass's crest 4.8 -> 1.1 dB, its THD 4 -> 24 % (ott_test 11). The gains
  * linear, ramped across the next block (the level a block behind: no second pass), applied as x + low (g_lo - 1) +
  * high (g_hi - 1) (unity adds 0). DEPTH 0: the gains ramp back to 1 over a block, then the track skips it (mix_part:
  * not called; its state cleared, the next start from the level it hears). The overload (voice.c's guard): half the
@@ -322,8 +326,9 @@ static __attribute__((noinline)) void track_dist(track_t *t, int32_t *b, uint32_
 #define OT_GDN 1531                                     /* -36 dB */
 #define OT_DRV 383                                      /* +9 dB: the drive into the soft clip at the full weight */
 #define OT_DEEP 90u                                     /* (%: the guard tripped and the load's average still past it) */
-typedef struct { int32_t lp; int16_t lv[2], g[3]; } ott_t;   /* lv: the bands' levels (0: not yet heard), g their gains and
-                                                         * the drive (log2 Q8) */
+typedef struct { int32_t lp; int16_t lv[2], g[4]; } ott_t;   /* lv: the bands' levels (0: not yet heard), g their gains, the
+                                                         * drive and (V10.8.73) the drive under 0 (log2 Q8; the same as
+                                                         * the drive to DEPTH 80) */
 static ott_t ott_s[NTRK] __attribute__((section(".bss.tape")));
 static __attribute__((noinline)) int32_t ott_log2(uint32_t p)   /* log2 Q8 of p >= 1 (within ~0.1 dB) */
 {
@@ -349,9 +354,12 @@ static __attribute__((noinline)) void ott_block(uint32_t ti, int32_t *b, uint32_
     ott_t *s = &ott_s[ti];
     const int16_t *v = ott_v[ti];
     int32_t dep = v[OT_DEPTH], bal = v[OT_UPDN], tm = v[OT_TIME], uw = 64 + (bal < 0 ? bal : 0), dw = bal > 0 ? 63 - bal : 64;
-    int32_t g0[3], dg[3], pk[2] = {1, 1}, lp = s->lp, a = SVF_G[v[OT_XO] & 127], c;
+    int32_t g0[4], dg[4], pk[2] = {1, 1}, lp = s->lp, a = SVF_G[v[OT_XO] & 127], c, ex = dep - 80;
     a = (a << 12) / (4096 + a);                         /* the one-pole's coefficient, g / (1 + g), Q12 */
+    ex = ex > 0 ? (ex * ex * (60 - 2 * ex) * 131) >> 10 : 0;   /* (V10.8.73) the extreme zone, 0 to DEPTH 80, a smoothstep
+                                                         * to 1023 at 100 (85 160, 90 512, 95 864) */
     dep = load_tight && load_avg_q8 > (OT_DEEP << 8) ? 0 : ot_w(dep) >> (load_tight != 0);
+    ex = dep ? ex >> (load_tight != 0) : 0;
     for (i = 0, c = lp; i < n; i++) {                   /* (V10.8.72) this block's bands' peaks first: a hit after quiet
                                                          * not boosted by the quiet's gain (the split as below) */
         int32_t x = clamp(b[i], -262144, 262143), h;
@@ -364,13 +372,17 @@ static __attribute__((noinline)) void ott_block(uint32_t ti, int32_t *b, uint32_
     }
     pk[0] = ott_log2((uint32_t)pk[0]);                  /* (now the peaks' log2) */
     pk[1] = ott_log2((uint32_t)pk[1]);
-    for (k = 0; k < 3u; k++) {                          /* the gains: from where the last block ended to the levels' */
+    for (k = 0; k < 4u; k++) {                          /* the gains: from where the last block ended to the levels' */
         int32_t L = s->lv[k & 1u], up, dn, g, l = pk[k & 1u];
         l = L > l ? L : l;                              /* (the band's level, or this block's peak over it) */
-        up = ((OT_TU - l) * 248) >> 8; dn = ((l - OT_TD) * 243) >> 8;
+        up = OT_TU + ((ex * 3) >> 3) - l; dn = l - OT_TD - ((ex * 3) >> 3);   /* (the extreme zone: both
+                                                         * 9 dB higher at 100, the law's shape kept: no dynamics inverted) */
+        up = (up * 248) >> 8; dn = (dn * 243) >> 8;
         if (l < OT_FLOOR)
             up -= (OT_FLOOR - l) * 2;
-        g = k < 2u ? (((clamp(up, 0, OT_GUP) * uw - clamp(dn, 0, OT_GDN) * dw) >> 6) * dep * 105) >> 20 : (OT_DRV * dep * 105) >> 20;
+        g = k < 2u ? (((clamp(up, 0, OT_GUP) * uw - clamp(dn, 0, OT_GDN) * dw) >> 6) * dep * 105) >> 20 :
+            ((OT_DRV * dep * 105) >> 20) + ((ex * OT_DRV) >> 10) - (k & 1u ? ex >> 3 : 0);   /* (the extreme zone: the drive
+                                                         * +18 dB at 100, under 0 3 dB less: asymmetric, even harmonics) */
         g = L > 0 ? g : 0;
         g0[k] = ott_lin(s->g[k]);
         dg[k] = ott_lin(g) - g0[k];
@@ -388,10 +400,11 @@ static __attribute__((noinline)) void ott_block(uint32_t ti, int32_t *b, uint32_
             g0[0] += dg[0];
             g0[1] += dg[1];
             g0[2] += dg[2];
+            g0[3] += dg[3];
             x = clamp(b[i] + ((((lp >> 2) * (g0[0] >> 5)) + ((h >> 2) * (g0[1] >> 5))) >> 5), -262144, 262143);   /* (+36 dB
                                                          * in 32 bits) */
-            b[i] = softclip((x * (g0[2] >> 2)) >> 12) << 2;   /* (the drive, x1 .. x2.8, into the soft clip: Q12 >> 2, the
-                                                         * part's 2^17 its 2^15) */
+            b[i] = softclip((x * (g0[x < 0 ? 3 : 2] >> 2)) >> 12) << 2;   /* (the drive, x1 .. x2.8, x7.9 at 100, into
+                                                         * the soft clip: Q12 >> 2, the part's 2^17 its 2^15) */
         }
     }
     if (!dep && !s->g[0] && !s->g[1] && !s->g[2]) {     /* (eased, or DEPTH 0, back at unity: out until DEPTH again,
@@ -403,7 +416,8 @@ static __attribute__((noinline)) void ott_block(uint32_t ti, int32_t *b, uint32_
     s->lp = lp;
     for (k = 0; k < 2u; k++) {                          /* the levels, a block's peak each, followed */
         int32_t m = pk[k], L = s->lv[k];
-        L = L <= 0 ? m : L + (((m - L) * ENV_EXP[m > L ? (tm > 50 ? tm - 50 : 0) : tm]) >> 16);
+        L = L <= 0 ? m : L + (((m - L) * ENV_EXP[m > L ? (tm > 50 ? tm - 50 : 0) : tm - ((tm * ex) >> 12)]) >> 16);   /* (the
+                                                         * extreme zone: back a quarter of TIME faster at 100) */
         s->lv[k] = (int16_t)(L < 1 ? 1 : L);
     }
 }

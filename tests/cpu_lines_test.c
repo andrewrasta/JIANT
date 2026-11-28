@@ -72,6 +72,13 @@ static uint32_t scene(uint32_t mask, uint32_t nblk)
         uint32_t k;
         for (k = 0; k < NTRK; k++) ott_v[k][OT_DEPTH] = (int16_t)atoi(getenv("CL_OTT"));
     }
+    if (getenv("CL_OTTB")) {                             /* (V10.8.73) one track's OTT alone at this DEPTH (100: the extreme
+                                                         * zone): GEN's bass tracks; the CPU TEST's song its FM6 (T2: its
+                                                         * chords sounding in the measured blocks) */
+        uint32_t k;
+        for (k = 0; k < NTRK; k++)
+            if (mask >= 0x100u ? gs.role[k] == RL_BASS : k == 1u) ott_v[k][OT_DEPTH] = (int16_t)atoi(getenv("CL_OTTB"));
+    }
     if (live.mode) chain_play_ui(); else transport_req = 1;
     ui_input();
     dty = getenv("CL_DTYPE") ? atoi(getenv("CL_DTYPE")) : -1;

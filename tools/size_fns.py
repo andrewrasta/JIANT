@@ -188,7 +188,12 @@ def main(src, dst):
                   # held chord, ramp and JAM, LIVE's queue and ghost, a section's anchor, the scene's kit, a FUGUE head,
                   # a grain born, SWARM's ear: once a key, a half buffer, a step or a block's control, never a sample
                   "perf_kpress", "load_half", "uac_render_start", "hc_run", "ramp_run", "jam_step", "live_q", "live_adv",
-                  "seq_anchor", "scene_drum_tick", "fugue_tick", "cl_spawn", "sw_heard"}
+                  "seq_anchor", "scene_drum_tick", "fugue_tick", "cl_spawn", "sw_heard",
+                  # (V10.8.73, flash for OTT's extreme zone) WEST's and SWARM's note, a JAM's next sequence, CLAY's key, a
+                  # SCENE's follower, an automation's id, the FX's fault, a MIDI message queued, a fitted step's length, a
+                  # step's lanes, the ratchets' next hit: once a note, a message, a step or a fault, never a sample
+                  "west_note_on", "sw_note", "jam_in", "clay_kb", "scene_follow", "motion_param", "fx_trip", "midi_enqueue",
+                  "fit_step_samples", "step_lanes_of", "seq_ratchet", "seq_lane_rat"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

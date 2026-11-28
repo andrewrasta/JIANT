@@ -30,6 +30,36 @@ static void ott_set(uint32_t ti, int d, int tm, int ud, int xo)
 {
     ott_v[ti][OT_DEPTH] = (int16_t)d; ott_v[ti][OT_TIME] = (int16_t)tm; ott_v[ti][OT_UPDN] = (int16_t)ud; ott_v[ti][OT_XO] = (int16_t)xo;
 }
+/* (V10.8.73) a 55 Hz bass (a sine or a naive saw, its level wobbling 2 Hz between full and a quarter: a dubstep
+ * wobble's) through the OTT at DEPTH d: after 1 s, a second's crest (peak over rms, dB), THD (harmonics 2 .. 40 over the
+ * fundamental, Goertzel, %) and peak */
+static void bass55(int d, int saw, double *crest, double *thd, int32_t *mx)
+{
+    static int32_t b[CTL];
+    static double y[44100 + CTL];
+    double e = 0, h1 = 0, hn = 0;
+    uint32_t k, i, n = 0, h;
+    memset(ott_s, 0, sizeof ott_s);
+    ott_set(0, d, 48, 0, 26);
+    *mx = 0;
+    for (k = 0; k < 2 * 44100 / CTL; k++) {
+        for (i = 0; i < CTL; i++) {
+            double t = (k * CTL + i) / 44100.0, p = fmod(55 * t, 1.0), w = 0.625 + 0.375 * cos(2 * M_PI * 2 * t);
+            b[i] = (int32_t)lrint(131072 * 0.5 * w * (saw ? 2 * p - 1 : sin(2 * M_PI * p)));
+        }
+        ott_block(0, b, CTL);
+        if (k >= 44100 / CTL)
+            for (i = 0; i < CTL && n < 44100; i++) { y[n++] = b[i]; e += (double)b[i] * b[i]; if (abs(b[i]) > *mx) *mx = abs(b[i]); }
+    }
+    for (h = 1; h <= 40; h++) {                          /* (Goertzel at h x 55 Hz: whole bins over a second) */
+        double c = 2 * cos(2 * M_PI * 55 * h / 44100.0), s1 = 0, s2 = 0, s0, p;
+        for (i = 0; i < n; i++) { s0 = y[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+        p = s1 * s1 + s2 * s2 - c * s1 * s2;
+        if (h == 1) h1 = p; else hn += p;
+    }
+    *crest = 20 * log10(*mx / sqrt(e / n));
+    *thd = 100 * sqrt(hn / h1);
+}
 static uint32_t part_hash(uint32_t nblk, int depth_until)
 {
     track_t *t = &trk[0];
@@ -79,10 +109,10 @@ int main(void)
         q_mix = run_sine(0, 1300, 3000, 400, &r, &mx);
         printf("ott: quiet low %+.1f dB, quiet high %+.1f, loud low %+.1f, loud high %+.1f; UP/DN +63 loud %+.1f, -64 quiet %+.1f; DEPTH 50 quiet %+.1f\n",
                q_lo, q_hi, l_lo, l_hi, l_none, q_none, q_mix);
-        ck("1. DEPTH 100 (V10.8.72, the owner's extreme law): a quiet band up (+25 .. +37 dB with the drive), a loud one down (-3 .. -16 dB)",
-           q_lo > 25 && q_lo < 37 && q_hi > 25 && q_hi < 37 && l_lo < -3 && l_lo > -16 && l_hi < -3 && l_hi > -16);
-        ck("   UP/DN +63: no downward (a loud band driven into the clip: 0 .. +4 dB); -64: no upward, the drive alone (+8 .. +10 dB); DEPTH 50 a quarter (squared)",
-           l_none > 0 && l_none < 4 && q_none > 8 && q_none < 10 && q_mix > q_hi * 0.15 && q_mix < q_hi * 0.4);
+        ck("1. DEPTH 100 (V10.8.73's extreme zone): a quiet band up (+38 .. +45 dB with the drive), a loud one held at the ceiling (-3 .. +4 dB)",
+           q_lo > 38 && q_lo < 45 && q_hi > 38 && q_hi < 45 && l_lo < 4 && l_lo > -3 && l_hi < 4 && l_hi > -3);
+        ck("   UP/DN +63: no downward (a loud band driven into the clip: 0 .. +4 dB); -64: no upward, the drive alone (+15 .. +18 dB); DEPTH 50 a quarter (squared)",
+           l_none > 0 && l_none < 4 && q_none > 15 && q_none < 18 && q_mix > q_hi * 0.15 && q_mix < q_hi * 0.4);
         {   /* (V10.8.72) the level pulled even: a -46 dBFS sine and a -6 dBFS one, within 3 dB of each other (full scale 2^17) */
             double r46, r6;
             memset(ott_s, 0, sizeof ott_s);
@@ -136,7 +166,7 @@ int main(void)
                 ott_block(1, b, CTL);
                 for (i = 0; i < CTL; i++) ok &= b[i] > -(1 << 25) && b[i] < (1 << 25);
                 ok &= ott_s[1].g[0] >= -OT_GDN - 3 && ott_s[1].g[0] <= OT_GUP + 3 && ott_s[1].g[1] >= -OT_GDN - 3 && ott_s[1].g[1] <= OT_GUP + 3 &&
-                      ott_s[1].g[2] >= 0 && ott_s[1].g[2] <= OT_DRV + 1;   /* (DEPTH's weight x 1.0014: +0.01 dB) */
+                      ott_s[1].g[2] >= 0 && ott_s[1].g[2] <= 2 * OT_DRV + 1;   /* (DEPTH's weight x 1.0014: +0.01 dB; V10.8.73: +18 dB at 100) */
                 ok &= ott_s[1].lv[0] >= 0 && ott_s[1].lv[1] >= 0;
             }
         }
@@ -333,6 +363,58 @@ int main(void)
         ck("    GEN: the seed's OTT the same twice; the acoustic genres none", okd && oka);
         ck("    GEN: MOOD CALM none; RESOUND the genre's on the tracks it resounds (1 .. 3), the others kept", okc);
         ui_power_on();
+    }
+    {   /* 11. (V10.8.73, the owner: "bajos ultra comprimidos y saturados tipo dubstep") DEPTH 85 .. 100, the extreme zone:
+         * DEPTH 80 as V10.8.72 (GEN's at most 78); at 100 a 55 Hz bass far denser (a lower crest) and far more saturated
+         * (more harmonics), never past -0.3 dBFS (the soft clip's ceiling: 31597 << 2 of 2^17) */
+        double c0, c60, c80, c90, c100, t0, t60, t80, t90, t100, sc80, sc100, st80, st100;
+        int32_t m0, m60, m80, m90, m100, ms80, ms100, ok = 1, d;
+        bass55(0, 0, &c0, &t0, &m0); bass55(60, 0, &c60, &t60, &m60); bass55(80, 0, &c80, &t80, &m80);
+        bass55(90, 0, &c90, &t90, &m90); bass55(100, 0, &c100, &t100, &m100);
+        bass55(80, 1, &sc80, &st80, &ms80); bass55(100, 1, &sc100, &st100, &ms100);
+        printf("ott: 55 Hz sine wobble, crest dB / THD %% / peak dBFS: DEPTH 0 %.1f / %.1f / %.2f, 60 %.1f / %.1f / %.2f, 80 %.1f / %.1f / %.2f, 90 %.1f / %.1f / %.2f, 100 %.1f / %.1f / %.2f\n",
+               c0, t0, 20 * log10(m0 / 131072.0), c60, t60, 20 * log10(m60 / 131072.0), c80, t80, 20 * log10(m80 / 131072.0),
+               c90, t90, 20 * log10(m90 / 131072.0), c100, t100, 20 * log10(m100 / 131072.0));
+        printf("ott: 55 Hz saw wobble, crest dB / harmonics over the fundamental %%: DEPTH 80 %.1f / %.1f, 100 %.1f / %.1f (peaks %.2f, %.2f dBFS)\n",
+               sc80, st80, sc100, st100, 20 * log10(ms80 / 131072.0), 20 * log10(ms100 / 131072.0));
+        ck("11. DEPTH 100 against 80, a 55 Hz bass: the crest 1.5 dB lower or more (sine and saw), the sine's THD twice or more",
+           c100 < c80 - 1.5 && sc100 < sc80 - 1.5 && t100 > 2 * t80);
+        ck("    the ceiling: never past -0.3 dBFS (126632 of 2^17) at 80, 90, 100", m80 <= 126632 && m90 <= 126632 && m100 <= 126632 && ms100 <= 126632);
+        {   /* the drive's top within 32 bits: the clamp's 262143 x the drive's Q12 >> 2 */
+            static int32_t bb[CTL];
+            memset(ott_s, 0, sizeof ott_s);
+            ott_set(0, 100, 48, 0, 26);
+            for (k = 0; k < 200u; k++) { for (i = 0; i < CTL; i++) bb[i] = (int32_t)lrint(2000 * sin(2 * M_PI * 55 * (k * CTL + i) / 44100.0)); ott_block(0, bb, CTL); }
+            ok &= ott_s[0].g[2] >= 2 * OT_DRV - 2 && ott_s[0].g[2] <= 2 * OT_DRV && (int64_t)262143 * (ott_lin(ott_s[0].g[2]) >> 2) < 2147483647LL;
+            ok &= ott_s[0].g[3] < ott_s[0].g[2] && ott_s[0].g[3] > OT_DRV;
+        }
+        for (d = 0; d <= 100; d++) {                     /* (the drive, the drive under 0: equal to 80, rising after) */
+            memset(ott_s, 0, sizeof ott_s);
+            ott_set(0, d, 48, 0, 26);
+            { static int32_t bb[CTL]; for (k = 0; k < 4u; k++) { for (i = 0; i < CTL; i++) bb[i] = 3000; ott_block(0, bb, CTL); } }
+            ok &= d <= 80 ? ott_s[0].g[3] == ott_s[0].g[2] : ott_s[0].g[3] < ott_s[0].g[2] || d < 83;
+        }
+        ck("    the drive +18 dB at 100 (2 x OT_DRV, in 32 bits), the negative side 3 dB less; to 80 both one (as V10.8.72)", ok);
+        {   /* DEPTH 1 .. 80 bit for bit V10.8.72's (its build gave this hash): TIME, UP/DN, X-OVER moving, a 55 Hz wobble and
+             * noise bursts */
+            static int32_t bb[CTL];
+            uint32_t h = 2166136261u, rs = 7u;
+            for (d = 1; d <= 80; d++) {
+                memset(ott_s, 0, sizeof ott_s);
+                ott_set(0, d, 20 + d % 60, (d % 9) * 14 - 56, 10 + d);
+                for (k = 0; k < 120u; k++) {
+                    for (i = 0; i < CTL; i++) {
+                        double t = (k * CTL + i) / 44100.0;
+                        rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5;
+                        bb[i] = (int32_t)lrint(60000 * (0.6 + 0.4 * cos(2 * M_PI * 2 * t)) * sin(2 * M_PI * 55 * t)) + (k % 40 < 5 ? ((int32_t)rs >> 14) : 0);
+                    }
+                    ott_block(0, bb, CTL);
+                    for (i = 0; i < CTL; i++) h = (h ^ (uint32_t)bb[i]) * 16777619u;
+                }
+            }
+            printf("ott: DEPTH 1 .. 80 hash 0x%08x (V10.8.72 0x4e930819)\n", h);
+            ck("    DEPTH 1 .. 80: V10.8.72's sound bit for bit (GEN's OTT at most 78: its pieces as they were)", h == 0x4e930819u);
+        }
     }
     printf("ott: %s\n", bad ? "FAILED" : "all ok");
     return bad != 0;

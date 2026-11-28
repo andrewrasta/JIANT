@@ -19,7 +19,6 @@ static const param_desc_t *sc_desc(uint32_t k, int16_t **valp)
     static const char *const ONOFF[9] = {"OFF", "KEYS", "T1", "T2", "T3", "T4", "T5", "T6", "PRESS"};   /* (V10.7.64,
                                                          * the owner: PRESS, the keys on every track at once) */   /* (V10.7.63:
                                                          * who leads the roles: the keys, or a track's notes) */
-    static const char *const TN[NTRK] = {"T1", "T2", "T3", "T4", "T5", "T6"};
     static const char *const KR[2] = {"KEEP", "DRUM"};
     track_t *t;
     uint32_t r, dr;
@@ -35,7 +34,8 @@ static const param_desc_t *sc_desc(uint32_t k, int16_t **valp)
     if (k == 0u) { sc_d.label = "LEADER"; sc_d.max = 8; sc_d.names = ONOFF; sc_v[0] = scn_on; }
     else if (k == 1u) { sc_d.label = "TRACK"; sc_d.max = (int16_t)(trk_live > 0u && trk_live < NTRK ? trk_live - 1u : NTRK - 1u);   /* (V10.7.64:
                                                          * the live tracks only, T5 T6 asleep with four) */
-                        sc_d.names = TN; sc_v[1] = sc_trk; }
+                        sc_d.names = (const char *const *)((const char *)N_RFOLW + 4);   /* (V10.8.74) T1 .. T6: N_RFOLW's, past OFF (PNB) */
+                        sc_v[1] = sc_trk; }
     else if (k == 2u && dr) { sc_d.label = "ROLE"; sc_d.max = 1; sc_d.names = KR; sc_v[2] = r == SC_DRUM; }   /* (V10.6j) a kit: KEEP, DRUM */
     else if (k == 2u) { sc_d.label = "ROLE"; sc_d.max = SC_DRUM - 1; sc_d.names = SC_ROLE; sc_v[2] = r < SC_DRUM ? r : SC_KEEP; }
     else { sc_d.label = r == SC_DRUM ? "STYLE" : "PATTERN"; sc_d.max = r == SC_DRUM ? SC_DGEN - 1 : SC_GEN - 1;

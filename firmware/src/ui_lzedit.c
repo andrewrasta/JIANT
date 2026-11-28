@@ -88,7 +88,7 @@ static void graph_filter_lz(const track_t *t, const page_t *pg)
         cv_text(67 + k * 54, 108 - AF_X_CAP_Y, &AF_X, FX[k], T_DIM);
     cv_rect(xc, 6, 1, 99, T_ACCENT);
     og_node(xc * 16, ed_resp(ty, xc, xc, r[2]) * 16, 4, T_ACCENT);
-    str_cpy(b, N_FTYPE[ty], 32);
+    str_cpy(b, PN_AT(N_FTYPE, ty), 32);
     str_cat(b, trk_eng(t) == 0u ? " \xB7 PER VOICE" : " \xB7 ON THE PART", 32 - str_len(b));
     ed_cap(10, 6, b, T_TEXT);
     if (kt_v[song.sel % NTRK])                          /* (V10.8.37) KEY TRK, a tag on the curve */

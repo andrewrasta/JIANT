@@ -193,7 +193,13 @@ def main(src, dst):
                   # SCENE's follower, an automation's id, the FX's fault, a MIDI message queued, a fitted step's length, a
                   # step's lanes, the ratchets' next hit: once a note, a message, a step or a fault, never a sample
                   "west_note_on", "sw_note", "jam_in", "clay_kb", "scene_follow", "motion_param", "fx_trip", "midi_enqueue",
-                  "fit_step_samples", "step_lanes_of", "seq_ratchet", "seq_lane_rat"}
+                  "fit_step_samples", "step_lanes_of", "seq_ratchet", "seq_lane_rat",
+                  # (V10.8.74, flash for FX > GATE's page) a PANIC's notes off, a step's first lock (a RAMP's), SCENE's
+                  # followers let go, a MIDI note-off sent, FM6's note's velocity: once a panic, a step, a stop, a note
+                  "panic_block", "motion_lock_at", "scene_follow_off", "mo_koff", "vel_sound",
+                  # .. and a block's control (none in HOT_FNS, none a sample loop): a track's queued notes due (STRUM,
+                  # HUMAN TIME, the gate's end), the held kit hits' next, LIFE's routes, REVERSE's grains set
+                  "seq_due", "dxo_tick", "life_mod", "dly_rev_set"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

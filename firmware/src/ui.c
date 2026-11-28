@@ -715,7 +715,7 @@ static void page_flash(void);
 #define FX_NMOD 6u
 static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "PUNCH IN", "MASTER"};   /* (snd2: MASTER */
 static const char FX_MHEAD[] = "DLY\0" "REVERB\0" "CHORUS\0" "SLICER\0" "PUNCH IN\0" "MASTER";   /* (V10.8.71: packed, str_nth) */   /* last) its first page */
-static const uint8_t FX_MN[FX_NMOD] = {3, 2, 1, 4, 1, 3};   /* its pages, one after another in PAGES (snd8: MASTER, TAPE; p9 EQ) */
+static const uint8_t FX_MN[FX_NMOD] = {3, 3, 1, 4, 1, 3};   /* (V10.8.74: REVERB's GATE) */   /* its pages, one after another in PAGES (snd8: MASTER, TAPE; p9 EQ) */
 static int page_visible(uint32_t i);
 static int fx_on(void) { return fam_on(FAM_FX); }
 static uint32_t fx_page(const char *title)

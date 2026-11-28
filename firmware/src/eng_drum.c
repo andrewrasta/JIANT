@@ -205,16 +205,15 @@ static int drum_muted_t(const track_t *t, uint32_t note) { return dx_lane_muted(
 /* the lane's name (5 characters at most) */
 static const char *drum_lane_name(const track_t *t, uint32_t l)
 {
-    static const char *const N[NLANE] = {"KICK", "SNARE", "CLAP", "HH CL", "HH OP", "TOM", "RIM", "BELL"};
-    (void)t;
-    return N[l & (NLANE - 1u)];
+    (void)t;                                            /* (V10.8.74: KICK .. BELL, KEY MAP's own names: core.h PNE) */
+    return str_nth((const char *)N_DKEYMODE, 2u + (l & (NLANE - 1u)));
 }
 /* .. in two letters, the drum machine way (the grid's lane column) */
 static const char *drum_lane_abbr(const track_t *t, uint32_t l)
 {
-    static const char *const N[NLANE] = {"BD", "SD", "CP", "CH", "OH", "TM", "RS", "CB"};
+    static const char N[] = "BD\0" "SD\0" "CP\0" "CH\0" "OH\0" "TM\0" "RS\0" "CB";   /* (V10.8.74: packed, str_nth) */
     (void)t;
-    return N[l & (NLANE - 1u)];
+    return str_nth(N, l & (NLANE - 1u));
 }
 
 /* the lanes step s strikes: its hits, and its notes on their lanes (a NOTE step only) */

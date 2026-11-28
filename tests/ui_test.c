@@ -194,6 +194,12 @@ static void ui_power_on(void)
     memset(macro_v, 0, sizeof macro_v); fx_mon = 0;   /* (V10.7.59: the macros at power-on, the FX layer's knobs) */
     mx_defaults();
     ott_defaults(); memset(ott_s, 0, sizeof ott_s);   /* (V10.8.71) OTT off, as main.c's power-on */
+    /* (V10.8.74) the session's views system_init clears, at 0 as the device's .bss is at power-on: FX > GATE's page puts
+     * the soak's knobs on the GATE, and what it leaves must not outlive a power-on (it did not, by luck, before) */
+    fx_gt[0] = fx_gt[1] = 0; cho_mix = 0; dx_gain = 0;
+    memset(trk_gain, 0, sizeof trk_gain); memset(kt_v, 0, sizeof kt_v); memset(dnz_v, 0, sizeof dnz_v);
+    tape_v[0] = tape_v[1] = 0; memset(eq_v, 0, sizeof eq_v); memset(life_v, 0, sizeof life_v);
+    memset(clay, 0, sizeof clay); memset(clay_b0, 0, sizeof clay_b0); memset(clay_pq, 0, sizeof clay_pq);
     scn_on = 0; scn_keys = 0;                     /* (V10.25: SCENE off at power-on, its roles the defaults) */
     memset(eu, 0, sizeof eu);                     /* (EUCLID / MUTATE: the session's, none at power-on) */
     memset(scn_role, 0, sizeof scn_role); sc_trk = 5;
@@ -3055,7 +3061,7 @@ static int test_menu_tabs(void)
             hi = t->lfo_val > hi ? t->lfo_val : hi;
             prev = t->lfo_val;
         }
-        ok = str_eq(TP[P_LWAVE].names[5], "DRIFT") && TP[P_LWAVE].max == 5 && TP[P_APWAVE].max == 4 &&
+        ok = str_eq(desc_nm(&TP[P_LWAVE], 5), "DRIFT") && TP[P_LWAVE].max == 5 && TP[P_APWAVE].max == 4 &&
              hi - lo > 20000 && lo >= -32768 && hi <= 32767 && maxd < (int32_t)(LFO_INC[100] >> 15) * 4 + 64;
         set_engine_of(t, 0);
         for (pi2 = 0; pi2 < ENG_ANALOG.npresets && !str_eq(ENG_ANALOG.presets[pi2].name, "DARK PAD"); pi2++)
@@ -4365,6 +4371,81 @@ static int test_layer(void)
         project_load(2);
         bad += check("V10.8.44 GATE: REVERB's and DLY's KNOB 4 with OCT+ held (the card GATE), 0..127; a project keeps them, one without has 0",
                      ok && !fx_gt[0] && !fx_gt[1]);
+    }
+    {   /* (V10.8.74, the owner: "es ridículo un comando tan raro para algo que debería estar ahí mientras escroleás")
+         * FX > GATE: REVERB's third page, SELECT from REVERB 2 and on to CHORUS; KNOB 1 the reverb's GATE (REV), KNOB 2 the
+         * delay's (DLY), the very values OCT+ held + KNOB 4 turns on REVERB / DLY (still there); KNOB 3, 4 nothing; its
+         * name large; OCT+ on it the octave, as anywhere; the footer's "HOLD: K4 GATE" gone; a project keeps them */
+        uint32_t ub = 1u << panel.btn[B_OCTUP];
+        int ok = 1, oct;
+        const char *h;
+        ui_power_on();
+        fx_gt[0] = fx_gt[1] = 0;
+        go_title("REVERB 2");
+        turn(EN_SELECT, 1); frame();
+        ok &= str_eq(cur_page()->title, "GATE") && fx_level() == FXL_EFFECT && ui.fxmod == 1u &&
+              lz_crumb_is("FX \xB7 REVERB \xB7 GATE") && lz_count_is("11/21");
+        ok &= cur_page()->id[0] == ID_GTR && cur_page()->id[1] == ID_GTD && cur_page()->id[2] == 0xFFu && cur_page()->id[3] == 0xFFu;
+        ui.force = 1; ui_draw();
+        ok &= !strncmp(ui.col[0], "REV", 3) && !strncmp(ui.col[1], "DLY", 3);
+        turn(EN_K1, 5);
+        ok &= fx_gt[0] > 0 && fx_gt[1] == 0;
+        turn(EN_K2, 90); turn(EN_K2, 90); turn(EN_K2, 90); turn(EN_K2, 90);
+        ok &= fx_gt[1] == 127;
+        {
+            int16_t a = fx_gt[0], b = fx_gt[1];
+            turn(EN_K3, 5); turn(EN_K4, 5);
+            ok &= fx_gt[0] == a && fx_gt[1] == b;
+        }
+        turn(EN_K1, -90); turn(EN_K1, -90); turn(EN_K1, -90);
+        ok &= fx_gt[0] == 0;
+        oct = song.octave;                              /* OCT+ here: the octave (no gesture on this page) */
+        press(B_OCTUP); frame();
+        ok &= song.octave == oct + 1 && fx_gt[0] == 0 && fx_gt[1] == 127;
+        press(B_OCTDN); frame();
+        turn(EN_SELECT, 1); frame();
+        ok &= str_eq(cur_page()->title, "CHORUS");
+        turn(EN_SELECT, -2); frame();
+        ok &= str_eq(cur_page()->title, "REVERB 2");
+        bad += check("V10.8.74 FX > GATE: after REVERB 2, before CHORUS (11/21), REV on KNOB 1 and DLY on KNOB 2 (fx_gt), 0..127, KNOB 3, 4 none, OCT+ the octave",
+                     ok);
+        ok = 1;
+        go_title("REVERB");                             /* the gesture still: OCT+ held + KNOB 4 on REVERB, seen on GATE */
+        fm1_in.buttons |= ub; host_pressed |= ub; frame();
+        ui.force = 1; ui_draw();
+        ok &= !strncmp(ui.col[3], "GATE", 4);
+        h = lz_hint();
+        ok &= !h || !strstr(h, "GATE");
+        turn(EN_K4, 20);
+        fm1_in.buttons &= ~ub; frame();
+        ok &= fx_gt[0] > 0;
+        h = lz_hint();
+        ok &= !h || !strstr(h, "GATE");
+        {
+            int16_t a = fx_gt[0];
+            go_title("GATE");
+            ui.force = 1; ui_draw();
+            ok &= str_eq(cur_page()->title, "GATE");
+            {
+                const param_desc_t *d0; int16_t *v0;
+                d0 = page_desc(cur_page(), 0, &v0);
+                ok &= d0 && v0 == &fx_gt[0] && *v0 == a && str_eq(d0->label, "REV") && d0->min == 0 && d0->max == 127;
+                d0 = page_desc(cur_page(), 1, &v0);
+                ok &= d0 && v0 == &fx_gt[1] && str_eq(d0->label, "DLY");
+                ok &= !page_desc(cur_page(), 2, &v0) && !page_desc(cur_page(), 3, &v0);
+            }
+        }
+        fx_gt[0] = 40; fx_gt[1] = 100;
+        song.playing = 0;
+        project_save(2);
+        fx_gt[0] = fx_gt[1] = 0;
+        project_load(2);
+        ok &= fx_gt[0] == 40 && fx_gt[1] == 100;
+        fx_gt[0] = fx_gt[1] = 0;
+        project_save(2);
+        bad += check("V10.8.74 GATE: REVERB's OCT+ + KNOB 4 still turns it (its card GATE, no footer hint), FX > GATE shows the same value; a project keeps both",
+                     ok);
+        ui_power_on();
     }
     {   /* (V10.8.44, the owner: "GAIN near the first parameters") a synth's LEVEL page right after EDIT's own: KNOB 1 GAIN
          * (0..12), KNOB 2 LEVEL, KNOB 3 PAN; a kit's too (its own GAIN on KIT 2 still) */
@@ -8999,19 +9080,19 @@ static int test_scl_alltr(void)
  * the page left. (Was 0.8.5's lens: SELECT TRACK <-> BUSES <-> EFFECT, PRESETS the module, the FX tap the level's next) */
 static int test_fx_sections(void)
 {
-    static const char *const CH[20] = {"SENDS", "DIST", "AUTO PAN", "OTT", "BUSES", "DLY", "DLY 2", "DLY 3", "REVERB", "REVERB 2",
-                                       "CHORUS", "SLICER", "SL BUS", "SL BUS 2", "SL PITCH", "PUNCH IN", "MACROS", "MASTER",
-                                       "TAPE", "EQ"};   /* (V10.7.66: PUNCH LANE; V10.8.27: its page gone; V10.8.71: OTT) */
+    static const char *const CH[21] = {"SENDS", "DIST", "AUTO PAN", "OTT", "BUSES", "DLY", "DLY 2", "DLY 3", "REVERB", "REVERB 2",
+                                       "GATE", "CHORUS", "SLICER", "SL BUS", "SL BUS 2", "SL PITCH", "PUNCH IN", "MACROS", "MASTER",
+                                       "TAPE", "EQ"};   /* (V10.7.66: PUNCH LANE; V10.8.27: its page gone; V10.8.71: OTT; V10.8.74: GATE) */
     static const char *const TP[7] = {"BUSES", "DLY", "REVERB", "CHORUS", "SLICER", "PUNCH IN", "MASTER"};   /* (codex/coherence:
                                                          * PUNCH IN, was PUNCH, MASTER's knob's name) */
     int bad = 0, ok;
     uint32_t pr;
     ui_power_on();
-    bad += check("0.9.2 FX: one chain of 20 (TRK BUS DLY REV CHO SLC PCH MST; snd8: MASTER, TAPE; p9: EQ; V10.8.71: OTT) by SELECT, no wrap; an FX tap each group's first, round",
-                 chain_walk(B_FX, CH, 20, TP, 7));
+    bad += check("0.9.2 FX: one chain of 21 (TRK BUS DLY REV CHO SLC PCH MST; snd8: MASTER, TAPE; p9: EQ; V10.8.71: OTT; V10.8.74: GATE after REVERB 2) by SELECT, no wrap; an FX tap each group's first, round",
+                 chain_walk(B_FX, CH, 21, TP, 7));
     ui_power_on(); go_home(); frame(); press(B_FX); frame();
     ok = fx_on() && fx_level() == FXL_TRACK && lz_on() && card_y() == LZ_CARD_Y && lz_tabs() == 8u && lz_tab_lit(0) &&
-         lz_crumb_is("FX \xB7 TRACK \xB7 SENDS") && lz_count_is("1/20");
+         lz_crumb_is("FX \xB7 TRACK \xB7 SENDS") && lz_count_is("1/21");
     turn(EN_SELECT, 4); frame();
     ok &= fx_level() == FXL_BUSES && cur_page()->graph == GR_BUSES && lz_tab_lit(1) && lz_crumb_is("FX \xB7 BUSES \xB7 BUSES");
     ok &= cur_page()->id[0] == G_DMIX && cur_page()->id[1] == G_RSIZE && cur_page()->id[2] == G_CDEPTH && cur_page()->id[3] == G_SLDEP;
@@ -9019,7 +9100,7 @@ static int test_fx_sections(void)
     ok &= song.g[G_RSIZE] > 50;
     turn(EN_SELECT, 2); frame();
     ok &= fx_level() == FXL_EFFECT && str_eq(cur_page()->title, "DLY 2") && lz_tab_lit(2) &&
-          lz_crumb_is("FX \xB7 DELAY \xB7 DLY 2") && lz_count_is("7/20") && ui.fxmod == 0u;
+          lz_crumb_is("FX \xB7 DELAY \xB7 DLY 2") && lz_count_is("7/21") && ui.fxmod == 0u;
     {   /* the eight tabs: their short names (the full ones do not fit) */
         const char *nm[8], *tab[8];
         uint8_t cnt[8];
@@ -9031,14 +9112,15 @@ static int test_fx_sections(void)
     ok &= str_eq(cur_page()->title, "DLY 2") && (TSEL->preset != pr || TSEL->eng_req != trk_def_engine(0));
     frames(320); press(B_FX); frame();
     ok &= str_eq(cur_page()->title, "REVERB") && ui.fxmod == 1u;
-    bad += check("0.9.2 FX: tabs (eight, short names, dots), crumb FX . DELAY . DLY 2 7/20; BUSES' knobs; PRESETS a sound (was the module)", ok);
+    bad += check("0.9.2 FX: tabs (eight, short names, dots), crumb FX . DELAY . DLY 2 7/21; BUSES' knobs; PRESETS a sound (was the module)", ok);
     go_home(); frame();
     press(B_FX); frame();
     ok = str_eq(cur_page()->title, "REVERB") && fx_level() == FXL_EFFECT;
     ui_load = LOAD_ECO; frame();                                   /* LOAD ECO: no CHORUS, no SLICER */
     turn(EN_SELECT, 1); frame(); ok &= str_eq(cur_page()->title, "REVERB 2");
+    turn(EN_SELECT, 1); frame(); ok &= str_eq(cur_page()->title, "GATE");   /* (V10.8.74: ECO keeps the GATE: the buses') */
     turn(EN_SELECT, 1); frame(); ok &= str_eq(cur_page()->title, "PUNCH IN");   /* (CHORUS, SLICER skipped) */
-    ok &= lz_tabs() == 6u && lz_count_is("11/15");   /* (V10.8.27: PUNCH LANE gone; V10.8.71: OTT) */
+    ok &= lz_tabs() == 6u && lz_count_is("12/16");   /* (V10.8.27: PUNCH LANE gone; V10.8.71: OTT; V10.8.74: GATE) */
     frames(320); press(B_FX); frame(); ok &= str_eq(cur_page()->title, "MASTER");
     ui_load = LOAD_FULL; frame();
     bad += check("0.9.2 FX: from elsewhere the page left; LOAD ECO: CHORUS and SLICER out of the chain and the tabs", ok);
@@ -13208,7 +13290,7 @@ static const old_lv_t OLD_LV[] = {
     {FAM_SEQ, LV_BAR, 9, {"STEP", "AUTOMATION", "AUTO LIST"}},
     {FAM_SEQ, LV_STEP, 9, {"COMP", "COMP 2"}},   /* (NOTE's STEP view: merged into BAR's, the mock-up's "páginas repetidas") */
     {FAM_FX, FXL_TRACK, 9, {"FX", "DIST", "AUTO PAN"}}, {FAM_FX, FXL_BUSES, 9, {"BUSES"}},
-    {FAM_FX, FXL_EFFECT, 9, {"DLY", "DLY 2", "DLY 3", "REVERB", "REVERB 2", "CHORUS", "SLICER", "SL BUS", "SL BUS 2",
+    {FAM_FX, FXL_EFFECT, 9, {"DLY", "DLY 2", "DLY 3", "REVERB", "REVERB 2", "GATE", "CHORUS", "SLICER", "SL BUS", "SL BUS 2",
                              "SL PITCH", "MASTER", "PUNCH IN"}},
 };
 /* (seq2) SEQ's pages out of the chain (code puts them; the step held will, the mock-up's slice 5): not reached by SELECT */

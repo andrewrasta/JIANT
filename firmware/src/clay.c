@@ -213,7 +213,7 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
         } else if (k == 2u) { d.label = "EUCLID"; d.max = CLAY_NEU - 1; d.names = CLAY_EU; }
         else if (k == 3u) { d.label = "AMOUNT"; d.fmt = F_PCT; d.max = 127; d.def = 100; }
         else if (k == 4u) { d.label = "DECAY"; d.fmt = F_PCT; d.max = 127; }
-        else { d.label = "RATE"; d.max = CLAY_NRES - 1; d.def = 2; d.names = CLAY_RESN + 1; }   /* (its own, as FORM's MOD RATE) */
+        else { d.label = "RATE"; d.max = CLAY_NRES - 1; d.def = 2; d.names = (const char *const *)((const char *)CLAY_RESN + 5); }   /* (V10.8.74: past HOLD) */   /* (its own, as FORM's MOD RATE) */
     }
     return &d;
 }

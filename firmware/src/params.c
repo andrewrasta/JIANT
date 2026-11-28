@@ -35,6 +35,9 @@ static const char PNB[] =
     /* N_MDST */ "OFF\0" "PITCH\0" "CUT\0" "SHP\0" "AMP\0" "PAN\0" "DIST\0" "CHO\0" "DLY\0" "REV\0" "L.RATE\0" "L.PIT\0" "E1\0" "E2\0" "E3\0" "E4\0" "E5\0" "E6\0" "E7\0" "E8\0" "CLIP\0" "PNCH\0" "D.TIM\0" "D.FB\0" "D.TON\0" "D.MIX\0" "R.SIZ\0" "R.DMP\0" "C.RAT\0" "C.DEP\0" "F.CUT\0" "LEVEL\0" "M1\0" "M2\0" "M3\0" "M4\0"
     /* N_CHRD */ "OFF\0" "TRIAD\0" "7TH\0" "ADD9\0" "SUS2\0" "SUS4\0" "MAJ\0" "MIN\0" "7\0" "MAJ7\0" "MIN7\0" "POWER\0" "POP\0" "JAZZ\0" "SOUL\0" "DREAM\0" "QUART\0" "\0"
     /* N_DTYPE (V10.8.72: BYTE's formulas appended) */ "SOFT\0" "HARD\0" "FOLD\0" "CRUSH\0" "RECT\0" "AMP\0" "RING\0" "STEPS\0" "XOR\0" "WOB\0" "SFOLD\0" "SAT\0"
+    /* N_LWAVE6 (N_LWAVE its first five; V10.8.74) */ "SIN\0" "TRI\0" "SAW\0" "SQR\0" "S&H\0" "DRIFT\0"
+    /* N_FTYPE (V10.8.74) */ "LP\0" "HP\0" "BP\0" "COMB\0" "COMB-\0"
+    /* N_RTYPE (V10.8.74) */ "ROOM\0" "SPRING\0" "SHIMR\0" "RESO\0" "CLOUD\0"
     /* N_DTIME (last: its length the delay line's) */ "1/4\0" "1/8\0" "1/16\0" "1/32\0" "8T\0" "16T\0" "1/2\0" "1/1\0" "2BAR\0" "4BAR\0" "5ms\0" "6ms\0" "7ms\0" "8ms\0" "9ms\0" "10ms\0" "11ms\0" "12ms\0" "13ms\0" "15ms\0" "17ms\0" "19ms\0" "21ms\0" "24ms\0" "27ms\0" "31ms\0" "35ms\0" "39ms\0" "44ms\0" "50ms\0" "56ms\0" "64ms\0" "72ms\0" "81ms\0" "91ms\0" "103ms\0" "116ms\0" "131ms\0" "148ms\0" "167ms\0" "189ms\0" "213ms\0" "241ms\0" "272ms\0" "307ms\0" "346ms\0" "391ms\0" "441ms\0" "498ms\0" "562ms\0" "634ms\0" "716ms\0" "808ms\0" "912ms\0" "1.03s\0" "1.16s\0" "1.31s\0" "1.48s\0"
                                       /* (0.8.4) past the line at the full rate (fx.c dly_lo): half rate to 2.97 s, then a quarter */
                                       "1.67s\0" "1.89s\0" "2.13s\0" "2.40s\0" "2.71s\0"
@@ -106,7 +109,15 @@ static const char PNB[] =
 #define N_CHRD_N 18u
 #define N_DTYPE ((const char *const *)(PNB + 1178))
 #define N_DTYPE_N 12u
-#define N_DTIME ((const char *const *)(PNB + 1237))
+#define N_LWAVE6 ((const char *const *)(PNB + 1237))
+#define N_LWAVE6_N 6u
+#define N_LWAVE N_LWAVE6
+#define N_LWAVE_N 5u
+#define N_FTYPE ((const char *const *)(PNB + 1263))
+#define N_FTYPE_N 5u
+#define N_RTYPE ((const char *const *)(PNB + 1283))
+#define N_RTYPE_N 5u
+#define N_DTIME ((const char *const *)(PNB + 1312))
 #define N_DTIME_N (DT_DOT + 3u)
 #define PN_AT(l, i) str_nth((const char *)(l), (unsigned)(i))   /* a packed list's name i */
 static const char *desc_nm(const param_desc_t *d, int32_t i)   /* an enum's name i (a list of PNB's or of pointers) */
@@ -114,8 +125,7 @@ static const char *desc_nm(const param_desc_t *d, int32_t i)   /* an enum's name
     const char *p = (const char *)d->names;
     return (uintptr_t)p - (uintptr_t)PNB < sizeof PNB || (uintptr_t)p - (uintptr_t)PNE < sizeof PNE ? str_nth(p, (unsigned)i) : d->names[i];
 }
-static const char *const N_LWAVE[] = {"SIN", "TRI", "SAW", "SQR", "S&H"};
-static const char *const N_LWAVE6[] = {"SIN", "TRI", "SAW", "SQR", "S&H", "DRIFT"};   /* (V10.36) the LFO's own: AUTO PAN keeps five */
+/* (V10.36) N_LWAVE6 the LFO's own, AUTO PAN keeps five (N_LWAVE); (V10.8.74) both PNB (packed, str_nth), with N_FTYPE and N_RTYPE */
 /* (JIANT 0.6.51) the LFO's RATE below 0: in time with the tempo, -1 the slowest (next to the slowest free rate) */
 static const char N_LSYNC[] = "4BAR\0" "2BAR\0" "1BAR\0" "1/2\0" "1/4\0" "1/8D\0" "1/4T\0" "1/8\0" "1/8T\0" "1/16\0"
                               "1/16T\0" "1/32\0" "8BAR\0" "16BAR";   /* (V10.27: -13 8BAR, -14 16BAR, a tester's; V10.8.71:
@@ -147,12 +157,12 @@ static const char *const N_DLYTYPE[] = {"ANALOG", "DIGITAL", "REVERS", 0};   /* 
 /* (V10.7.66) SCL > HARMONY: the progressions, gen_tables.c PROG's order (1 + PR_*) */
 /* seq.c kb_map; 1 = SNAP (stored projects: the former ON); 3 = SEQ: SNAP, and the sequencer's notes snap too as
  * they play (seq.c seq_step; the steps keep what was written). Append-only: older projects hold 0..2 */
-static const char *const N_FTYPE[] = {"LP", "HP", "BP", "COMB", "COMB-"};   /* (JIANT 0.5) P_FTYPE: eng_analog.c FT_*
+/* (V10.8.74) N_FTYPE: PNB */   /* (JIANT 0.5) P_FTYPE: eng_analog.c FT_*
                                                          * (0.9.9-snd1: COMB- the negative comb, MS20) */
 static const char N_NOTE_P[] = "C\0C#\0D\0D#\0E\0F\0F#\0G\0G#\0A\0A#\0B"; /* (V10.8.71: packed, str_nth; was a table of pointers) */
 #define NOTE_NM(i) str_nth(N_NOTE_P, (unsigned)(i))   /* note i's name (i < 12) */
 static const char *const N_DASH[] = {"--"};
-static const char *const N_RTYPE[] = {"ROOM", "SPRING", "SHIMR", "RESO", "CLOUD"};   /* (JIANT 0.5: + 3) */   /* G_RTYPE: the reverb bus's model (fx.c) */
+/* (V10.8.74) N_RTYPE: PNB */   /* (JIANT 0.5: + 3) */   /* G_RTYPE: the reverb bus's model (fx.c) */
 /* modulation matrix (mod.c): sources, destinations (E1..E8 = P_E0..P_E7: shown with the engine's labels; V10.8.70: in PNB)
  * (0.7.0) the FX buses' globals (DELAY TIME FDBK TONE MIX, REVERB SIZE DAMP, CHORUS RATE
                                                          * DEPTH): mod.c macro_master, fx.c GFX() */
@@ -185,7 +195,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_ED_SHP] = PD("SHAPE", F_BIPCT, -64, 63, 0),
     [P_ED_FX] = PE("LOOP", N_ONOFF, 0),          /* (JIANT 0.4, P_ELOOP) ON: held, the ENV starts again at the sustain */
     [P_LRATE] = PD("RATE", F_LFOHZ, -14, 127, 60),  /* (JIANT 0.6.51) below 0 in time: 4BAR .. 1/32 (N_LSYNC) */
-    [P_LWAVE] = PE("WAVE", N_LWAVE6, 0),
+    [P_LWAVE] = PEN("WAVE", N_LWAVE6, 0),
     [P_LPHASE] = PD("PHASE", F_INT, -1, 127, 0),   /* (JIANT 0.6.51) -1: FREE, never restarted by a note (0.9.18: nor its
                                                      * FADE); the pages show it as MODE TRIG / FREE and PHASE 0..127 */
     [P_LFADE] = PD("FADE", F_TIME, 0, 127, 0),
@@ -224,7 +234,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_MUTE] = PE("MUTE", N_ONOFF, 0),
     [P_APDEP] = PD("DEPTH", F_PCT, 0, 127, 0),       /* (JIANT 0.6.9) AUTO PAN (core.h: the old SLICER's slots) */
     [P_APRATE] = PD("RATE", F_LFOHZ, 0, 127, 2),    /* (BEAT: 0..7, page_desc AP_BEAT) */
-    [P_APWAVE] = PE("WAVE", N_LWAVE, 1),
+    [P_APWAVE] = PEN("WAVE", N_LWAVE, 1),
     [P_APSYNC] = PEN("SYNC", N_APSYNC, 1),
 #define MSLOT(k) [P_M##k##SRC] = PEN("SRC" #k, N_MSRC, 0), [P_M##k##DST] = PEN("DEST" #k, N_MDST, 0), \
                  [P_M##k##AMT] = PD("AMT" #k, F_BIPCT, -128, 127, 0)
@@ -257,7 +267,7 @@ static const param_desc_t TP[P_COUNT] = {
     MSTEP(0), MSTEP(1), MSTEP(2), MSTEP(3), MSTEP(4), MSTEP(5), MSTEP(6), MSTEP(7),
     MSTEP(8), MSTEP(9), MSTEP(10), MSTEP(11), MSTEP(12), MSTEP(13), MSTEP(14), MSTEP(15),
 #undef MSTEP
-    [P_FTYPE] = PE("TYPE", N_FTYPE, 0),         /* (JIANT 0.5) the filter: LP (as before) HP BP COMB */
+    [P_FTYPE] = PEN("TYPE", N_FTYPE, 0),         /* (JIANT 0.5) the filter: LP (as before) HP BP COMB */
     [P_FCUT] = PD("CUT", F_CUTOFF, 0, 127, 127),  /* .. the other engines' (on the part): open, */
     [P_FRES] = PD("RES", F_PCT, 0, 127, 0),       /* no resonance: out of the chain (its drive: DIST, the part's) */
 };
@@ -289,7 +299,7 @@ static const param_desc_t GP[G_COUNT] = {
     [G_CLRSEQ] = PEN("CLEAR SEQ", N_GO, 0),
     [G_INITSND] = PEN("INIT", N_GO, 0),
     /* the reverb's model on the REVERB page: the id of the old GM drum channel (G_DRCH, inert since 1.0) */
-    [G_RTYPE] = PE("TYPE", N_RTYPE, 0),
+    [G_RTYPE] = PEN("TYPE", N_RTYPE, 0),
     /* (JIANT) the drum bus and the kick's ducking (fx.c, eng_drum.c); the ids of the GM drum part's level and
      * reverb send, inert since 1.0 */
     [G_PUNCH] = PD("PUNCH", F_PCT, 0, 100, 0),    /* DRUM fattened: up to +5 dB the first 4 ms, the body +3 dB (0.5) */
@@ -752,6 +762,8 @@ extern int16_t dnz_v[NTRK];
 extern int16_t cho_mix;
 extern int16_t fx_gt[2];                                /* (V10.8.44) FX > REVERB's and FX > DLY's GATE (fx.c) */
 #define GATE_PG(pg) ((pg)->fam == FAM_FX && (pg)->scope == SC_GLOBAL && ((pg)->id[0] == G_RTYPE || (pg)->id[0] == G_DTIME))
+#define ID_GTR 0xE4u                                    /* (V10.8.74, the owner) FX > GATE: KNOB 1 the reverb's GATE, KNOB 2 */
+#define ID_GTD 0xE7u                                    /* the delay's (fx_gt[0], [1]; MUTATE's old ids, as DNZ and CMIX) */
 #define ID_GAIN 0xDFu                                   /* (V10.7.64) a track's GAIN (trk_gain) */
 static int16_t trk_gain[NTRK] __attribute__((section(".bss.tape")));   /* (V10.7.64, the owner: GAIN, not DRIVE)
                                                          * 0..12 dB clean on the track's level (fx.c) */
@@ -864,6 +876,10 @@ static const page_t PAGES[] = {
                                                                                  * in DLY's TONE; G_DHPF stored, unused) */
     {"REVERB", FAM_FX, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_RPRE}},   /* TYPE: ROOM / SPRING */
     {"REVERB 2", FAM_FX, SC_GLOBAL, GR_NONE, {G_RMOD, G_RRATE, G_RFILT, G_RWIDE}},   /* JIANT: modulation, tone, width */
+    {"GATE", FAM_FX, SC_GLOBAL, GR_NONE, {ID_GTR, ID_GTD, 0xFF, 0xFF}},   /* (V10.8.74, the owner: "es ridículo un comando
+                                                         * tan raro") the reverb's and the delay's GATE on a page of their
+                                                         * own, after REVERB 2 (REVERB's group: its third); OCT+ + KNOB 4
+                                                         * on REVERB / DLY still turns them */
     {"CHORUS", FAM_FX, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, G_CSTER, ID_CMIX}},   /* (V10.8.36) MIX */   /* (0.6.9: STEREO) */
     /* (0.6.81) the SLICER after the buses, before MASTER: DELAY, REVERB and CHORUS nearer at hand */
     {"SLICER", FAM_FX, SC_GLOBAL, GR_SLCR, {G_SLMODE, G_SLPAT, G_SLRATE, G_SLDEP}},   /* (0.6.3) one, on a bus */
@@ -1081,10 +1097,13 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         *valp = &trk_gain[(uint32_t)(TSEL - trk) % NTRK];
         return &TGAIN_DESC;
     }
-    if (eu_hold && slot == 3u && GATE_PG(pg)) {       /* (V10.8.44) FX > REVERB / DLY, OCT+ held: KNOB 4 the GATE */
-        static const param_desc_t GATE_DESC = {"GATE", F_INT, 0, 127, 0, 0};
-        *valp = &fx_gt[pg->id[0] == G_DTIME];
-        return &GATE_DESC;
+    if (id == ID_GTR || id == ID_GTD || (eu_hold && slot == 3u && GATE_PG(pg))) {   /* (V10.8.74) FX > GATE's REV, DLY;
+                                                         * (V10.8.44) FX > REVERB / DLY, OCT+ held: KNOB 4 the GATE */
+        static const param_desc_t GATE_DESC[3] = {{"REV", F_INT, 0, 127, 0, 0}, {"DLY", F_INT, 0, 127, 0, 0},
+                                                  {"GATE", F_INT, 0, 127, 0, 0}};
+        uint32_t k = id == ID_GTD || pg->id[0] == G_DTIME;
+        *valp = &fx_gt[k];
+        return &GATE_DESC[id == ID_GTR || id == ID_GTD ? k : 2u];
     }
     if (id == ID_CMIX) {                              /* (V10.8.36) FX > CHORUS's MIX: chorus .. vibrato */
         static const param_desc_t CMIX_DESC = {"MIX", F_PCT, 0, 100, 0, 0};

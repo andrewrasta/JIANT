@@ -1106,8 +1106,9 @@ static __attribute__((noinline)) void draw_crumbs(int32_t y, uint16_t fg, uint16
 /* (V10.8.54, the owner: "que cada función diga lo que hace") a lens page with OCT+ gestures: its footer says them, 1.5 s
  * on entering the page and while OCT+ is held, in place of the breadcrumb. Its page's title, then what OCT+ does */
 static const char LZ_HINT[] =   /* (V10.8.69: packed, str_nth; was a table of pointers) */
-    "EDIT 1\0" "HOLD: K4 GAIN\0" "FILTER\0" "HOLD: K2 KEY TRK\0" "REVERB\0" "HOLD: K4 GATE\0" "DLY\0"
-    "HOLD: K4 GATE\0" "EUCLID\0" "MUTATE \xB7 HOLD: K4 EVERY\0" "PRESETS\0" "KEEP\0" "SCENE\0" "DICE\0"
+                                 /* (V10.8.74: REVERB's and DLY's "HOLD: K4 GATE" gone: FX > GATE shows them, the
+                                  * gesture still turns them) */
+    "EDIT 1\0" "HOLD: K4 GAIN\0" "FILTER\0" "HOLD: K2 KEY TRK\0" "EUCLID\0" "MUTATE \xB7 HOLD: K4 EVERY\0" "PRESETS\0" "KEEP\0" "SCENE\0" "DICE\0"
     "PUNCH IN\0" "EDITOR\0" "TRACK GEN\0" "MAKE\0" "ARRANGE\0" "ADD ROW\0" "TAKE\0" "GO\0" "SYSTEM\0" "OPEN";
 static const char *lz_hint(void)
 {
@@ -1116,7 +1117,7 @@ static const char *lz_hint(void)
         return 0;
     if (ui.home)                                       /* (V10.8.56) HOME > VISUAL: OCT+ a new figure */
         return home_vis() ? "NEW FIGURE" : 0;
-    for (i = 0; i < 24u; i += 2u)
+    for (i = 0; i < 20u; i += 2u)
         if (str_eq(cur_page()->title, str_nth(LZ_HINT, i))) return str_nth(LZ_HINT, i + 1u);
     return 0;
 }
@@ -1438,8 +1439,8 @@ static void draw_columns(void)
         const fg_set_t *f = &fg_set[song.sel % NTRK][fg_ui % FG_HEADS];
         fmt_int(val, (int32_t)(fg_ui % FG_HEADS) + 2);
         hot_gauge_column(0, "HEAD", val, (int32_t)(fg_ui % FG_HEADS) * 500);
-        gauge_column(1, "RATE", N_FGRATE[f->rate % FG_NRATE], f->rate ? VAL(1u) : T_DIM, (int32_t)f->rate * 1000 / (FG_NRATE - 1));
-        gauge_column(2, "DIR", N_FGDIR[f->dir & 3u], f->rate ? VAL(2u) : T_DIM, (int32_t)(f->dir & 3u) * 333);
+        gauge_column(1, "RATE", str_nth(N_FGRATE, f->rate % FG_NRATE), f->rate ? VAL(1u) : T_DIM, (int32_t)f->rate * 1000 / (FG_NRATE - 1));
+        gauge_column(2, "DIR", str_nth(N_FGDIR, f->dir & 3u), f->rate ? VAL(2u) : T_DIM, (int32_t)(f->dir & 3u) * 333);
         val[0] = f->ivl > 0 ? '+' : 0;
         fmt_int(val + (f->ivl > 0), f->ivl);
         draw_column(3, "INTVL", val, "DEG", f->rate ? VAL(3u) : T_DIM, (int32_t)(f->ivl + 14) * 1000 / 28, ICON_PITCH);

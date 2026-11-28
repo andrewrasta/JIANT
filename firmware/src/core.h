@@ -121,6 +121,7 @@ static const char PNE[] =
     /* N_DKEYMODE (params.c) */ "BASIC\0" "EXTRA\0" "KICK\0" "SNARE\0" "CLAP\0" "HH CL\0" "HH OP\0" "TOM\0" "RIM\0" "BELL\0"
     /* N_PD_WAVE2 (eng_phase.c; N_PD_WAVE from its second) */ "-\0" "SAW\0" "SQR\0" "PLS\0" "DSIN\0" "SPLS\0" "RSAW\0" "RTRI\0" "RTRP\0"
     /* N_ANALOG_WAVE (eng_analog.c) */ "SAW\0" "SQR\0" "TRI\0" "SIN\0" "PWM\0" "SYNC\0" "RING\0" "SAW3\0" "PLS3\0"
+    /* CLAY_RESN (clay_form.c; V10.8.74) */ "HOLD\0" "1/64\0" "1/32\0" "1/16\0" "1/8\0" "1/4\0" "1/2\0" "1BAR\0" "2BAR\0" "4BAR\0" "1/32D\0" "1/16D\0" "1/8D\0" "1/4D\0" "1/2D\0" "1/32T\0" "1/16T\0" "1/8T\0" "1/4T\0" "1/2T\0" "1/5\0" "1/10\0" "1/20\0" "1/7\0" "1/14\0" "1/28\0"
     /* N_ENGNAME (params.c; the last: its second name by the build) */ "ANALOG\0"
 #if FELUCCA_FM4
     "DIGITAL\0"
@@ -166,7 +167,8 @@ static const char PNE[] =
 #define N_PD_WAVE2 ((const char *const *)(PNE + 1915))
 #define N_PD_WAVE ((const char *const *)(PNE + 1917))
 #define N_ANALOG_WAVE ((const char *const *)(PNE + 1954))
-#define N_ENGNAME ((const char *const *)(PNE + 1994))
+#define CLAY_RESN ((const char *const *)(PNE + 1994))
+#define N_ENGNAME ((const char *const *)(PNE + 2123))
 #define N_ENGNAME_N 16u
 static inline uint32_t desc_fmt(const param_desc_t *d) { return d->fmt >= F_INT_CT ? (uint32_t)F_INT : d->fmt; }
 static inline const char *desc_unit(const param_desc_t *d)   /* F_INT_CT .. F_REG64's, else 0 */

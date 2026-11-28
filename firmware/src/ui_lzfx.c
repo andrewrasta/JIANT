@@ -66,7 +66,7 @@ static void fxg_reverb(int32_t x, int32_t y, int32_t w, int32_t h)
         gx_col(x + i * 5, y + h, 4, h - 12, (i < 2 ? e / 2 : e) * n / 1000 * (en ? 168 + clamp(en, 0, 288) * 88 / 288 : 256) / 256,
                i == sweep ? HUD_YE : 0);
     }
-    fxg_label(x, y, N_RTYPE[ty], T_MID, 0);
+    fxg_label(x, y, PN_AT(N_RTYPE, ty), T_MID, 0);
     if (w > 120) {
         str_cpy(b, "PRE ", sizeof b);
         fmt_int(b + 4, song.g[G_RPRE]);
@@ -274,6 +274,19 @@ static void fxg_ott(uint32_t ti)                        /* (the TRACK panel's wh
         fxg_label(cx + 28, gh < 0 ? 78 : 96, b, T_TEXT, 0);   /* (on the side of the line the bar is not) */
     }
 }
+/* (V10.8.74, the owner: "es ridículo un comando tan raro para algo que debería estar ahí mientras escroleás") FX > GATE,
+ * REVERB's third page: its name large, OFF under it with both at 0; two columns, REV and DLY (KNOB 1, KNOB 2), each its
+ * value as a stack of cells on the thermal ramp (gx_col: cold low, hot high; 127 the longest hold, two beats). Nothing
+ * of the audio path */
+static void fxg_gate(void)
+{
+    int32_t c;
+    page_big("GATE", fx_gt[0] | fx_gt[1] ? 0 : "OFF");
+    for (c = 0; c < 2; c++) {
+        fxg_label(8 + c * 116, 44, c ? "DLY" : "REV", T_MID, 0);
+        gx_col(8 + c * 116, 136, 108, 78, fx_gt[c] * 1000 / 127, 0);
+    }
+}
 /* module m's picture */
 static void fxg_mod(uint32_t m, int32_t x, int32_t y, int32_t w, int32_t h)
 {
@@ -331,6 +344,10 @@ static __attribute__((noinline)) void graph_fx_lz(const track_t *t, const page_t
     } else {
         uint32_t m = fx_mod_of(ui.page), k = fx_mod_k(ui.page);
         fx_dots(fx_mod_n(m), k, FX_MOD[m], pg->title);
+        if (m == 1u && k == 2u) {                        /* (V10.8.74) GATE */
+            fxg_gate();
+            return;
+        }
         if (m == 4u)                                     /* (V10.8.65) PUNCH IN: no picture (V10.8.33): its name large */
             page_big(pg->title, 0);
         fxg_mod(m, 8, 12, 224, 120);

@@ -68,8 +68,7 @@ static const clay_res_t CLAY_RES[25] = {
     CR(5, 1, 5), CR(10, 1, 10), CR(20, 1, 20), CR(7, 1, 7), CR(14, 1, 14), CR(28, 1, 28)};
 #undef CR
 #define CLAY_NRES 25u
-static const char *const CLAY_RESN[]={"HOLD","1/64","1/32","1/16","1/8","1/4","1/2","1BAR","2BAR","4BAR",
- "1/32D","1/16D","1/8D","1/4D","1/2D","1/32T","1/16T","1/8T","1/4T","1/2T","1/5","1/10","1/20","1/7","1/14","1/28",0};
+/* (V10.8.74) CLAY_RESN: core.h PNE (packed, str_nth): HOLD 1/64 .. 4BAR, the dotted, the triplets, 1/5 .. 1/28 */
 /* the step of resolution r at the time e (Q16 beats from the bar's start of PLAY) */
 static uint32_t clay_step(uint32_t e, uint32_t r)
 {

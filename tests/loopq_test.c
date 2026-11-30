@@ -19,6 +19,8 @@ static uint32_t run(int16_t w, int16_t lp, uint32_t n, int bpm, uint32_t st, uin
     memset(&t, 0, sizeof t); memset(&v, 0, sizeof v); memset(&m, 0, sizeof m);
     t.p[P_E0] = 2; t.p[P_E1] = w; t.p[P_E2] = 4; t.p[P_E7] = lp; t.p[P_FCUT] = 127; t.p[P_FRES] = 50;
     m.amp0 = m.amp1 = 32767; m.shape = 64 << 8;
+    m.inc = w == RW_BLOCK ? 0u : pitch_inc((int32_t)n << 4);   /* (V10.8.77) the slow time's step, as lofi_render
+                                                         * hands it (TIME KEY: the note's; WAVE SYNC: 0, the song's clock) */
     tsvf_coef(&flt, 127 << 8, 50);
     song.g[G_BPM] = bpm;
     bar_n = 0; beat_n = 0; beat_pos = 0;

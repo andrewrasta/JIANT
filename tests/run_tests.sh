@@ -174,6 +174,7 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 
 $CC -O2 -o "$OUT/core1_stop_test" tests/core1_stop_test.c
 run "core 1 halt: delayed bus fault and restored protection" "$OUT/core1_stop_test"
+run "audio out: PC6 raised only after the zeros at power-on, lowered before every stop" python3 tests/audio_order_test.py
 
 $CC -o "$OUT/storage_test" tests/storage_test.c
 run "flash storage (A/B, torn writes)" "$OUT/storage_test"
@@ -342,6 +343,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/app_contract_test" tests/app_contract_test.c -lm
     run "app contract: the Stems app's requests vs golden replies, 1.0 pushes, engine ids, NRPN (docs/NRPN.md)" \
         "$OUT/app_contract_test"
+    $CC -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/math_user_test" tests/math_user_test.c -lm
+    run "MATH USER: JIANT BYTE's formula machine (BYTE's results), the check, a fuzz, the voice, the project" \
+        "$OUT/math_user_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/robust_test" tests/robust_test.c -lm
     run "robustness: engine numbers, retained old projects, preset patterns, malformed requests" \
         "$OUT/robust_test"

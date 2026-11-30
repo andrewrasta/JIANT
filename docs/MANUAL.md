@@ -762,6 +762,15 @@ before loads as it was. PROGRAM CHANGE keeps 0.9.8's numbers (see [14](#14-midi-
   - **FLOAT** (floatbeat): CHIP becomes the resolution (4BIT, 4B/2, FULL, 1BIT), KNOB 3 **ALGO** (32 formulas made of
     sines), KNOB 4 **VAR**; EDIT 2: **MOTION, FEEDBK, BEND, LOOP**. Hold a key: the formula plays in that key.
   - **RETRIG** page (BYTE / FLOAT): **RTRG ON** restarts the formula from the top on every note.
+  - **USER** (V10.8.75): a formula of your own. Write it in the web editor's MATH tab (the language of JIANT BYTE:
+    `t`, `w`, `a`, `n`, `v`, C's operators, `sin cos tri saw sqr abs min max floor int fix rnd sat clip`, a string as a
+    table `"36364689"[t>>11&7]`) and send it to a track: each track holds one, up to 64 bytes. On that track ALGO's first
+    detent is **USER** (before B01 / F01); VAR, MOTION, BEND, GRIT, LOOP and CHIP work on it as on MATH's own. An integer
+    formula plays as bytebeat on BYTE, a formula with points (`sin(w * 2.)`) as floatbeat on FLOAT. The project keeps it;
+    a user preset keeps ALGO USER (the track's formula plays). At most four voices play formulas of one's own at once, and
+    each is read at most 11025 times a second (above about F4 the formula is held a little longer than JIANT BYTE holds it).
+  - (V10.8.75) ALGO 128 .. 191 (B33 .. B48, F33 .. F48) is now saved in projects and user presets (it was refused:
+    SAVE FORMAT ERROR 4).
 - **MORPH** (EDIT > MORPH, on ANALOG and PHASE; LOFI's went with its chip waves): the wave slides continuously toward the next ones (on ANALOG
   SAW > SQR > TRI > SIN, on PHASE toward its next shape). 0 = the wave as
   chosen. On ANALOG the **SHAPE** modulation moves the morph too, so an LFO or envelope sweeps the wave. The

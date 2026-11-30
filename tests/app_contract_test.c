@@ -218,6 +218,7 @@ static void golden_info(void)
     g_b(0x4A, "tag J"); g_b(1, "J"); g_b(1, "JIANT");
     g_b(0x4F, "tag O"); g_b(1, "O"); g_b(LM_N, "lane modes");
     g_b(0x58, "tag X (1.3)"); g_b(1, "X"); g_b(1, "Bluetooth segment: this build's (the host: one image)");
+    g_b(0x45, "tag E (1.5)"); g_b(2, "E"); g_b(64, "formula bytes"); g_b(12, "formula stack");
     g_b(0x43, "tag C (1.0)"); g_b(2, "C"); g_b(1, "protocol major"); g_any("protocol minor");
     g_b(0x59, "tag Y (the web editor reads it last)"); g_b(1, "Y"); g_b(LYR_LEN - 1u, "lyric");
 }
@@ -316,6 +317,29 @@ static void requests(void)
         APP0(C_PING);
         ok("the editor answers after it", frame(C_PING, &n) != 0);
         ota_frame_done();
+    }
+    /* (V10.8.75, 1.5) FORMULA (100): MATH USER's formula of a track, its bytes pack7'd (as BACKUP_PUT's groups) */
+    {
+        const uint8_t *q;
+        enum { C_FORMULA = 100 };
+        ok("FORMULA is command 100; INFO's 'E' 64 bytes, a stack of 12 (MU_MAX, MU_DEPTH); protocol 1.5 at least",
+           ED_FORMULA == C_FORMULA && MU_MAX == 64u && MU_DEPTH == 12u && ED_PROTO_MINOR >= 5u);
+        APP(C_FORMULA, 4, 0);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 0 (query): T5 none (4, rc 0, length 0)", q && n == 3 && q[0] == 4 && !q[1] && !q[2]);
+        /* t * (t >> 8 | t >> 9) & 46: 00  F4  49 08  F4  49 09  06  C2  45 2E; pack7: a group's msb mask, then its 7 */
+        APP(C_FORMULA, 4, 1, 0x12, 0x00, 0x74, 0x49, 0x08, 0x74, 0x49, 0x09, 0x02, 0x06, 0x42, 0x45, 0x2E);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 1 pack7(11 bytes): set, read back (4, 0, 11, the same groups)", q && n == 3 + 13 && q[0] == 4 && !q[1] &&
+           q[2] == 11 && q[3] == 0x12 && q[10] == 0x09 && q[11] == 0x02 && q[13] == 0x42 && mu_c[4][0] == 11 && mu_c[4][2] == 0xF4);
+        APP(C_FORMULA, 4, 1, 0x00, 0x00, 0x34, 0x00);    /* PUSH with no operand: not a formula */
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 1 (a malformed one): rc 1, the track's formula as it was", q && q[1] == 1 && q[2] == 11 && mu_c[4][0] == 11);
+        APP(C_FORMULA, 9, 0);
+        ok("FORMULA 9 (no such track): no reply", !frame(C_FORMULA, &n));
+        APP(C_FORMULA, 4, 2);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 2 (clear): none", q && n == 3 && !q[1] && !q[2] && !mu_c[4][0]);
     }
     /* (V10.8.71, 1.4) a track's special ids P_COUNT + 0 .. 3: FX > OTT's DEPTH TIME UP/DN X-OVER, through TRACK_PARAM and
      * DESC; INFO's UI caps bit 4 says so; GET / SET keep to the parameters */

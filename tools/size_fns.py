@@ -48,7 +48,9 @@ SIZE_FILES = ["ui.c", "favorites.c", "menu_items.c", "icons.c", "ui_graph.c", "u
               "ui_gx.c", "editor_screen.c", "seq_preview.c",
               # (V10.8.71, as JIANT BYTE: flash for OTT) DRONE CLAY's pages and composer, their main-loop side (clay_tick,
               # what the audio runs, an interrupt reaches: -Os, isr_reach)
-              "clay.c", "clay_form.c"]
+              "clay.c", "clay_form.c",
+              # (V10.8.75) MATH USER: its main-loop side (a formula checked and set; the machine an interrupt reaches: -Os)
+              "math_user.c"]
 ISR_ROOTS = ("fm1_alnk0_irq", "fm1_timer5_irq")      # hal/fm1_isr.S: the audio ISR, the key / LED scan (+ USB poll)
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
@@ -199,7 +201,22 @@ def main(src, dst):
                   "panic_block", "motion_lock_at", "scene_follow_off", "mo_koff", "vel_sound",
                   # .. and a block's control (none in HOT_FNS, none a sample loop): a track's queued notes due (STRUM,
                   # HUMAN TIME, the gate's end), the held kit hits' next, LIFE's routes, REVERSE's grains set
-                  "seq_due", "dxo_tick", "life_mod", "dly_rev_set"}
+                  "seq_due", "dxo_tick", "life_mod", "dly_rev_set",
+                  # (V10.8.75, flash for MATH USER) MATH's 48 floatbeats (a sample each: the sines a call each instead
+                  # of inlined, half its size; not in HOT_FNS, the lines model reads it the same) and MATH USER's voice cap
+                  # (once a note on such a track)
+                  "lofi_float", "mu_cap",
+                  # .. and more once-an-event ones: a punch-in's SLICER let go, a quiet tail looked for (once a note), a
+                  # fitted span, a punch-in slot, a kit step's hit, a note's VEL and HUMAN, a key's MIDI out
+                  "perf_drop_slicer", "quiet_tail_lv", "fit_span", "perf_slot", "dxp_step", "vel_note", "hum_pm", "tvel",
+                  "mo_kon",
+                  # .. and two once-a-block ones: the kit's sounds (a voice's block), the master's
+                  # TAPE (cpu_lines: every scene as before)
+                  "dx_run_fx", "tape_block",
+                  # .. and two of a block's control: DRONE CLAY's composer, the punch-in lane's step
+                  "clay_tick", "pfx_block",
+                  # .. and a track's COMB filter, the kit's bus (a block each)
+                  "track_comb", "drum_bus"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

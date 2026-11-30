@@ -26,9 +26,12 @@ static const param_desc_t LOFI_NONE = {"-", F_INT, 0, 0, 0, 0};
  * well-worn one-liners (t * (42 & t >> 10), t & t >> 8 ..): rhythms and arpeggios after Tejeez, xpansive's
  * "lost in space", a melody of t >> 9 modulo 13, textures of t % 24 and t % 19 */
 static const uint8_t BYTE_T0[32] = {0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 4, 2, 0, 0, 0, 16, 0, 7, 16, 0, 1, 8, 15, 8, 0, 15, 23, 8, 0};
+#include "math_user.c"                                  /* (V10.8.75) MATH USER: a formula of one's own (ALGO -4) */
 static __attribute__((noinline)) uint32_t lofi_byte(uint32_t f, uint32_t t, uint32_t a)
 {
     switch (f & 63u) {
+    case 63: return mu_byte(t, a);                      /* (V10.8.75) USER: ALGO -4 .. -1 (f = p >> 2, unsigned: 63); in
+                                                         * the table, no test a sample for the others */
     case 0: return (~t >> 2) * ((127u & t * (7u & t >> 10)) < (245u & t * (2u + (5u & t >> 14))));   /* (Tejeez) */
     case 1: return (t * ((3u + (1u ^ (t >> 10 & 5u))) * (5u + (3u & t >> 14)))) >> (t >> 8 & 3u);   /* (Tejeez) */
     case 2: return ((-t & 4095u) * (255u & t * (t & t >> 13)) >> 12) + (127u & t * (234u & t >> 8 & t >> 3) >> (3u & t >> 14));   /* (xpansive) */
@@ -89,6 +92,9 @@ static __attribute__((noinline)) uint32_t lofi_byte(uint32_t f, uint32_t t, uint
  * holds it in a window; FBK (E5, 0.6.4) feeds the output back into t, from a shimmer to chaos; CHIP the bits, RES the
  * filter's */
 /* (V10.8.72) N_FLOAT: core.h PNE (packed, str_nth) */   /* (p6: 48) */
+static const param_desc_t LOFI_ALGOU = {"ALGO", F_INT, MU_ALGO, 191, 64, N_BYTEU};   /* (V10.8.75) a track with a
+                                                         * formula of its own (or USER): USER first, -4 .. -1 */
+static const param_desc_t LOFI_FALGOU = {"ALGO", F_INT, MU_ALGO, 191, 64, N_FLOATU};
 static const param_desc_t LOFI_ALGO = {"ALGO", F_INT, 0, 191, 64, N_BYTE};    /* (p6: 48; the knob's: edit[2] keeps
                                                          * 0..127, FUN7's byte) */
 static const param_desc_t LOFI_MOTN = {"MOTION", F_INT, 0, 255, 0, 0};   /* (p6: 128 .. 255 SYNC; V10.6d: 0) */
@@ -147,6 +153,7 @@ static __attribute__((noinline)) int32_t lofi_float(uint32_t f, uint32_t t, uint
     uint32_t st = t >> 11, fr = t & 2047u, h;
     int32_t E = 32767 - (int32_t)(fr << 4), a, b;          /* (a step's envelope: 1 .. 0) */
     switch (f & 63u) {
+    case 63: return mu_float(t, x);                     /* (V10.8.75) USER (as BYTE's) */
     case 0: return S(x * (((t >> 11) ^ (t >> 13)) & 7u) + x) * E >> 15;                       /* sin(t (t>>11 ^ t>>13 & 7)) */
     case 1: return S(x + PM(S(x * 3u), (int32_t)((t >> 10) & 15u) * 3));                      /* FM, its index walking */
     case 2: return S((x >> 4) * R[(0x36364689u >> ((st & 7u) * 4u)) & 7u]) * E >> 15;         /* a melody, a nibble table */
@@ -398,13 +405,15 @@ static const char N_LOOPQ[] = "OFF\0" "4 BAR\0" "2 BAR\0" "1 BAR\0" "1/2\0" "1/4
 static const param_desc_t LOFI_LOOPQ = {"LOOP", F_PCT, 0, 127, 0, 0};
 static const param_desc_t *lofi_desc(const track_t *t, uint32_t k)
 {
+    uint32_t u;
     if (k == 4u)                                        /* (the knobs' ranges past edit[]'s, as before) */
         return &LOFI_MOTN;
     if (k == 7u && t->p[P_E1] == RW_BLOCK)              /* (V10.8.66: LOOP in SYNC, the song's divisions) */
         return &LOFI_LOOPQ;
+    u = mu_c[(uint32_t)(t - trk) % NTRK][0] || t->p[P_E2] < 0;   /* (V10.8.75) USER on the knob: a formula held */
     if (t->p[P_E1] != RW_FLOAT)
-        return k == 2u ? &LOFI_ALGO : 0;
-    return k == 0u ? &LOFI_FALGB : k == 2u ? &LOFI_FALGO : k == 5u ? &LOFI_FDCY : k == 6u ? &LOFI_FMRPH : 0;
+        return k == 2u ? (u ? &LOFI_ALGOU : &LOFI_ALGO) : 0;
+    return k == 0u ? &LOFI_FALGB : k == 2u ? (u ? &LOFI_FALGOU : &LOFI_FALGO) : k == 5u ? &LOFI_FDCY : k == 6u ? &LOFI_FMRPH : 0;
 }
 
 static void lofi_note_on(track_t *t, voice_t *v)
@@ -431,6 +440,8 @@ static void lofi_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     vmod_t mg = *m;                                     /* (0.9.11) the engine's level: on the block's amplitude ramp */
     mg.amp0 = mulq15(m->amp0, LOFI_GAIN);
     mg.amp1 = mulq15(m->amp1, LOFI_GAIN);
+    if (p[P_E2] < 0)                                    /* (V10.8.75) USER: this core's voice for its formula */
+        mu_voice(t, v);
     inc = pitch_inc(clamp(mg.pitch16, 0, 2047));       /* (the track's LFO in m->pitch16 already) */
     tsvf_coef(&flt, (p[P_FCUT] << 8) + mg.cutoff, rs);   /* (JIANT 0.5: the FILTER page's CUT) */
     if (p[P_E1] == RW_FLOAT)                            /* (JIANT 0.5.1) floatbeat */
@@ -497,7 +508,8 @@ static const engine_t ENG_LOFI = {
     .edit = {
         {"CHIP", F_ENUM, 0, 3, 2, N_CHIP},           /* (FLOAT: 8BIT reads FULL, lofi_desc) */
         {"WAVE", F_ENUM, RW_BYTE, RW_BLOCK, RW_BYTE, N_RWAVE},   /* (V10.8.62: SYNC, the time locked) */
-        {"ALGO", F_INT, 0, 127, 64, 0},              /* (the knob 0..191 and the names: lofi_desc) */
+        {"ALGO", F_INT, 0, 127, 64, 0},              /* (the knob 0..191 and the names: lofi_desc; V10.8.75: -4 .. -1
+                                                         * USER, kept by params.c param_fit) */
         {"VARIANT", F_PCT, 0, 127, 0, 0},
         {"MOTION", F_INT, 0, 127, 0, 0},             /* (V10.6d: 0 the default; the knob to 255 SYNC: lofi_desc) */
         {"GRIT", F_PCT, 0, 127, 0, 0},               /* (FLOAT: FEEDBK) */

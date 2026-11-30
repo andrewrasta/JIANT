@@ -249,6 +249,11 @@ jobs:
           set -euo pipefail
           cc -O1 -g -w -Wno-implicit-function-declaration -fsanitize=address,bounds -Ibuild/gen -Ifirmware/src tests/app_contract_test.c -lm -o build/song-check/app-contract
           ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/song-check/app-contract | tee build/song-check/app-contract.log
+      - name: MATH USER, a formula of one's own (V10.8.75, JIANT BYTE's formula machine; the ALGO > 127 save)
+        run: |
+          set -euo pipefail
+          cc -O1 -g -w -Wno-implicit-function-declaration -fsanitize=address,bounds -Ibuild/gen -Ifirmware/src -Itests tests/math_user_test.c -lm -o build/song-check/math-user
+          ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/song-check/math-user | tee build/song-check/math-user.log
       - name: FX > OTT, a track's two-band compressor (V10.8.71, JIANT BYTE's; V10.8.72 extreme, in GEN; V10.8.73 DEPTH 85 .. 100 for dubstep)
         run: |
           set -euo pipefail

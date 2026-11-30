@@ -147,6 +147,11 @@ typedef struct {
                                                 * MACROS', when any is set; absent: all 0 (off) */
     uint32_t sum;
 } project_t;
+/* (V10.8.75) MATH USER: each track's formula (math_user.c mu_c's: its length, its bytes), FUNC's 'F' 'U' block after
+ * 'O' 'T' (the last: an older firmware stops before it), when a track holds one; absent: none. Beside the project, not
+ * in it (the pool has no room for it): the firmware's one project_t, proj_scratch, reads and writes it (capture,
+ * pack, unpack, restore) */
+static uint8_t proj_mu[NTRK][MU_MAX + 1u];
 _Static_assert(sizeof(gcomp_t) == 5u, "the global lane as stored");
 /* Serialized FUN7 keeps the retained cache's exact extent. Params are biased
  * bytes, steps pack n/time/flags. Reserved tail is zero and covered by hash.
@@ -569,6 +574,26 @@ static __attribute__((noinline)) uint32_t proj_get(void *d, const uint8_t *b, ui
     memcpy(d, b + pos + 2u, n);
     return pos + 2u + n;
 }
+/* (V10.8.75) the formulas' block ('F' 'U', then each track's length and bytes) at b + pos when a track holds one (b 0:
+ * only counted): the next pos */
+static __attribute__((noinline)) uint32_t proj_mu_blk(uint8_t *b, uint32_t pos)
+{
+    uint32_t k, n = 0;
+    for (k = 0; k < NTRK; k++)
+        n += proj_mu[k][0];
+    if (!n)
+        return pos;
+    if (b) {
+        b[pos] = 'F'; b[pos + 1u] = 'U';
+        for (k = 0, n = pos + 2u; k < NTRK; k++) {
+            memcpy(b + n, proj_mu[k], 1u + proj_mu[k][0]);
+            n += 1u + proj_mu[k][0];
+        }
+    }
+    for (k = 0; k < NTRK; k++)
+        pos += 1u + proj_mu[k][0];
+    return pos + 2u;
+}
 static uint32_t proj_packed_size(const project_t *q)
 {
     uint32_t n = (proj_sc_used(q) ? 6u : 0u) + (q->g[G_DRTIM] ? 3u : 0u) + 68u + sizeof q->chain + 4u + q->motion.count * sizeof q->motion.event[0] + 2u + G_SL_N, t, i;
@@ -621,7 +646,8 @@ static uint32_t proj_packed_size(const project_t *q)
         if (q->clay[t][CL_ON]) n += 4u + CLAY_NF;
     n = proj_blk(0, n, 0, q->dnz, sizeof q->dnz);       /* (V10.8.36) DIST NOISE, CHORUS MIX; (V10.8.37) KEY TRK */
     n = proj_blk(0, n, 0, q->gt, sizeof q->gt);         /* (V10.8.44) GATE */
-    return proj_blk(0, n, 0, q->ott, sizeof q->ott);    /* (V10.8.71) OTT */
+    n = proj_blk(0, n, 0, q->ott, sizeof q->ott);       /* (V10.8.71) OTT */
+    return proj_mu_blk(0, n);                           /* (V10.8.75) MATH USER */
 }
 static int proj_split_ok(const uint8_t *s)
 {
@@ -646,7 +672,9 @@ static int proj_pack(project_store_t *out, const project_t *q)
             if (q->fm6[t][i] > 127u) return 0;
         proj_why = '4';
         for (i = 0; i < P_COUNT; i++)
-            if (q->t[t].p[i] < -128 || q->t[t].p[i] > 127) return 0;   /* (V10.8.51: -128, a matrix AMT's -200 %) */
+            if (q->t[t].p[i] < -128 || q->t[t].p[i] > (i == P_E2 && q->t[t].engine == ENGI_LOFI ? 191 : 127)) return 0;   /*
+                                                         * (V10.8.51: -128, a matrix AMT's -200 %; V10.8.75: MATH's ALGO
+                                                         * to 191, its byte 255: mu_algo_in) */
         for (i = 0; i < NSTEP; i++) {
             const step_t *s = &q->t[t].step[i];
             proj_why = '5';
@@ -821,6 +849,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
     pos = proj_blk(b, pos, PB('G', 'T'), q->gt, sizeof q->gt);   /* (V10.8.44) GATE (the last) */
     pos = proj_blk(b, pos, PB('O', 'T'), q->ott, sizeof q->ott);   /* (V10.8.71) the tracks' OTT (the last: an older
                                                          * firmware stops before it) */
+    pos = proj_mu_blk(b, pos);                          /* (V10.8.75) MATH USER's formulas (the last) */
     memcpy(b + PROJC_PFX_OFF, q->pfx_lane, sizeof q->pfx_lane);
     b[PROJC_PFX_OFF + sizeof q->pfx_lane] = q->pfx_ltgt > 2u ? 0u : q->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -939,6 +968,7 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
             values[i] = (int8_t)(b[pos++] - 64);        /* (V10.8.51: 192..255 are -128..-65, a matrix AMT's) */
         }
         params_by_count(q->t[t].p, values, np, def);
+        mu_algo_in(e, q->t[t].p);                       /* (V10.8.75) MATH's ALGO 128 .. 191 */
         if (b[65] != PROJ_VEL_MARK && e != ENGI_DIGITAL)   /* (V10.7.6) a FUNC of before VEL: its slot was MUTATE's */
             q->t[t].p[P_TVEL] = 127;                    /* config (127 - cfg), VEL 100 % (PROJ_VEL_MARK) */
         if (pos + 8u > room) return 0;
@@ -1192,6 +1222,16 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
     }
     memset(q->ott, 0, sizeof q->ott);                   /* (V10.8.71) OTT: as saved (ott_put clamps), else off */
     pos = proj_get(q->ott, b, pos, room, PB('O', 'T'), sizeof q->ott);
+    memset(proj_mu, 0, sizeof proj_mu);                 /* (V10.8.75) MATH USER: each formula as saved (checked), else none */
+    if (proj_at(b, pos, room, 2u + NTRK, PB('F', 'U')))
+        for (t = 0, pos += 2u; t < NTRK && pos < room; t++) {
+            uint32_t n = b[pos++];
+            if (n > MU_MAX || pos + n > room)
+                break;
+            if (mu_check(b + pos, n))
+                memcpy(proj_mu[t], b + pos - 1u, 1u + n);
+            pos += n;
+        }
     proj_new_tracks(q, nt);                             /* (a FUNC of fewer tracks: the rest at power-on) */
     for (t = nt; t < NTRK; t++)
         memcpy(q->fm6[t], FM6_INIT, FM6_PACKED);
@@ -1387,6 +1427,8 @@ static void project_capture(project_t *p)
     p->gmode = gl_mono;
     for (i = 0; i < NTRK; i++)                          /* (0.8.5) VOICE's lyrics */
         memcpy(p->lyr[i], lyr_get(i), LYR_LEN);
+    for (i = 0; i < NTRK; i++)                          /* (V10.8.75) MATH USER's formulas */
+        memcpy(proj_mu[i], mu_c[i], MU_MAX + 1u);
     motion_unguard(f);
     memcpy(p->name, proj_name, str_len(proj_name));
     p->sum = proj_sum(p);
@@ -1621,6 +1663,8 @@ static int project_restore_runtime(const project_t *input)
     memcpy(glane, p->gl, sizeof glane);                 /* (0.9.9-seq2f) the global lane (none: an older project) */
     gl_mono = p->gmode & 1u;
     gl_touch();
+    for (k = 0; k < NTRK; k++)                          /* (V10.8.75) MATH USER's formulas (none: an older project) */
+        (void)mu_set(k, proj_mu[k] + 1, proj_mu[k][0]);
     for (k = 0; k < NTRK; k++) {                        /* (0.8.5) VOICE's lyrics (none: an older project) */
         char ly[LYR_LEN];
         memcpy(ly, p->lyr[k], LYR_LEN);
@@ -1725,6 +1769,7 @@ static __attribute__((noinline)) void system_init(void)   /* (snd8: out of its c
     mx_defaults();                                      /* (V10.7.59) the MACROS' routes, the defaults */
     for (i = 0; i < NTRK; i++) trk[i].seq_fit = 0;
     for (i = 0; i < NTRK; i++) lyr_set(i, "");          /* (0.8.5) no lyrics */
+    memset(mu_c, 0, sizeof mu_c);                       /* (V10.8.75) no formulas of one's own */
     memset(glane, 0, sizeof glane);                     /* (0.9.9-seq2f) no global component, POLY */
     gl_mono = 0;
     gl_touch();

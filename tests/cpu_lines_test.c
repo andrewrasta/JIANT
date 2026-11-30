@@ -65,6 +65,32 @@ static uint32_t scene(uint32_t mask, uint32_t nblk)
     } else {                                             /* SAVE > TOOLS 6 CPU TEST's song, TRACKS 4 (the device's measure) */
         ui_rec_prefs &= (uint8_t)~(PREF_SIX >> 8); rp_apply();
         cpu_test_song();
+        if (mask == 0x0du || mask == 0x0eu) {            /* (V10.8.75) its three synths MATH, their chords and steps
+                                                         * kept: 0d BYTEBEAT (B02), MATH KEYS (F28), MATH PAD (F12);
+                                                         * 0e the first two MATH USER (B03 as BYTE's bytecode, 37 B;
+                                                         * F20 in FIX, 63 B: FLOAT), four voices of them at most */
+            static const uint8_t PRE[3] = {0, 3, 5};
+            uint32_t k;
+            for (k = 0; k < 3u; k++) {
+                static step_t keep[NSTEP];
+                memcpy(keep, trk[k].step, sizeof keep);
+                set_engine_of(&trk[k], ENGI_LOFI);
+                apply_preset_to(&trk[k], PRE[k]);
+                memcpy(trk[k].step, keep, sizeof keep);
+                trk[k].p[P_VOICE] = V_POLY; trk[k].p[P_SLEN] = 32; trk[k].p[P_SGATE] = 120;
+            }
+#ifdef MU_MAX
+            if (mask == 0x0eu) {
+                static const uint8_t B03[] = {0,244,33,69,255,31,244,73,13,197,194,69,255,1,2,73,12,244,73,8,69,234,1,244,
+                                              73,3,5,194,244,73,14,69,3,9,69,127,0};
+                static const uint8_t F20[] = {1,116,3,180,129,41,244,73,11,69,3,76,0,116,3,155,129,41,93,3,116,0,53,0,244,
+                                              73,11,69,3,76,1,116,5,155,129,41,93,5,116,0,53,0,244,73,11,69,3,76,2,116,7,
+                                              155,129,41,93,7,116,0,53,0,27,93,4};
+                if (mu_set(0, B03, sizeof B03) || mu_set(1, F20, sizeof F20)) { printf("cpu_lines: a formula refused\n"); exit(1); }
+                trk[0].p[P_E2] = MU_ALGO; trk[1].p[P_E2] = MU_ALGO;
+            }
+#endif
+        }
     }
     song.master_q12 = 4096;
     if (getenv("CL_OTT")) {                              /* (V10.8.71, as JIANT BYTE's) every track's OTT at this DEPTH (the

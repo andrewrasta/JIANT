@@ -795,6 +795,16 @@ click; las notas siguen.
     hechas de senos), KNOB 4 **VAR**; EDIT 2: **MOTION, FEEDBK, BEND, LOOP**. Mantené una tecla: la fórmula suena en
     esa tonalidad.
   - Página **RETRIG** (BYTE / FLOAT): **RTRG ON** reinicia la fórmula desde el principio en cada nota.
+  - **USER** (V10.8.75): una fórmula tuya. La escribís en la pestaña MATH del editor web (el lenguaje de JIANT BYTE:
+    `t`, `w`, `a`, `n`, `v`, los operadores de C, `sin cos tri saw sqr abs min max floor int fix rnd sat clip`, un texto
+    como tabla `"36364689"[t>>11&7]`) y la mandás a una pista: cada pista tiene una, de hasta 64 bytes. En esa pista el
+    primer paso de ALGO es **USER** (antes de B01 / F01); VAR, MOTION, BEND, GRIT, LOOP y CHIP la afectan como a las de
+    MATH. Una fórmula entera suena como bytebeat en BYTE, una con puntos (`sin(w * 2.)`) como floatbeat en FLOAT. El
+    proyecto la guarda; un preset de usuario guarda ALGO USER (suena la fórmula de la pista). Como mucho cuatro voces
+    tocan fórmulas propias a la vez, y cada una se lee como mucho 11025 veces por segundo (por encima de un F4, más o
+    menos, la fórmula se sostiene un poco más de lo que la sostiene JIANT BYTE).
+  - (V10.8.75) ALGO 128 .. 191 (B33 .. B48, F33 .. F48) ahora se guarda en proyectos y presets de usuario (antes se
+    rechazaba: SAVE FORMAT ERROR 4).
 - **MORPH** (EDIT > MORPH, en ANALOG y PHASE; el de LOFI se fue con sus ondas de chip): la onda se desliza de forma
   continua hacia las siguientes (en ANALOG SAW > SQR > TRI > SIN, en PHASE hacia su forma siguiente). 0 = la
   onda tal como la elegiste. En ANALOG la modulación **SHAPE** también mueve el morph, así un LFO o una

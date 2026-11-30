@@ -479,6 +479,10 @@ static int param_kept(uint32_t i)
  * loaded */
 static int32_t param_fit(const param_desc_t *d, int32_t v)
 {
+    if (d == &ENG_LOFI.edit[2] && v >= MU_ALGO && v <= 191)   /* (V10.8.75) MATH's ALGO: USER (a formula of one's own,
+                                                         * -4 .. -1) and B33 .. B48 (128 .. 191, the knob's) kept: the
+                                                         * stored range was edit[]'s 0 .. 127 (a load cut them to B32) */
+        return v;
     v = clamp(v, d->min, d->max);
     return d->names == N_FM6_PATCH && v > (int32_t)FM6_OWN ? (int32_t)FM6_OWN : v;
 }

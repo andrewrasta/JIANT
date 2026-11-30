@@ -169,6 +169,7 @@ regenerated from `params.c` and compared.
 | 1.2 | V10.6z7 | `VEL` ops 4 and 5: the keys' velocity, calibration and pressure (below); MENU ids 27..30 (VELOCITY, VEL MIN, AFTERTOUCH, VEL LEARN); `INFO` tag `43 02 01 02` |
 | 1.3 | V10.7.22 | `INFO` tag `58 01 s`: the Bluetooth segment (below); `INFO` tag `43 02 01 03` |
 | 1.4 | V10.8.71 | a track's special ids (below): `TRACK_PARAM` and `DESC` scope 0 at `P_COUNT` + 0..3, FX > OTT; `UI_STATE` / `INFO` `55` caps bit 4; `INFO` tag `43 02 01 04` |
+| 1.5 | V10.8.75 | `FORMULA` (100): MATH USER, a track's formula of its own (JIANT BYTE's bytecode); ALGO −4 USER; `INFO` tag `45 02 64 12`; `INFO` tag `43 02 01 05` |
 
 ## 1.0: performance pushes (40-42)
 
@@ -252,6 +253,47 @@ Bluetooth segment is installed: the code is there; otherwise the reply ends here
 
 The velocity is continuous: piecewise linear through the three references, half the slope past either end, clamped
 1..127; SOFT `v + v (127 - v) / 254`, HARD `v - v (127 - v) / 254`; VEL MIN scales 1..127 onto MIN..127.
+
+## 1.5: MATH USER, a formula of one's own (100; V10.8.75)
+
+`INFO` says `43 02 01 05`, and the tag `45 02 64 12` ('E', before `43`): the device takes formulas of up to 64 bytes
+with a stack of 12. An editor without it keeps a formula of its own in the browser, as before 1.5.
+
+A MATH track holds one formula of its own (`firmware/src/math_user.c`), played at **ALGO USER**: `P_E2` = −4 (−4..−1),
+before B01 / F01. `DESC` of a track that holds one (or is at USER) gives ALGO −4..191, its names `USER`, `B01` ..
+(`F01` .. on FLOAT); a track without one keeps 0..191 as before. Through MATH's BYTE voice (WAVE 5 or 7 SYNC) an INT
+formula plays as bytebeat (its low byte), with VARIANT (`a` = 1 + VARIANT / 8, and its mutation of t), MOTION, LOOP,
+BEND, GRIT, CHIP as for MATH's own; through FLOAT (WAVE 6) a FIX formula plays as floatbeat (−1 .. 1; an INT one as
+bytebeat), with `w` the note's phase. The device reads a formula at most 11025 times a second (a held value between)
+and sounds at most four voices of such formulas at once (every track's together; a fifth fades the oldest out).
+
+| cmd | Request args | Reply args |
+| --- | --- | --- |
+| 100 FORMULA | track, op: 0 query; 1 set, then pack7 of the bytes; 2 clear | track, rc (0 done, 1 refused: not a formula the device runs, the track's as it was), length, pack7 of the bytes |
+
+pack7 is `BACKUP_PUT`'s: groups of a byte holding the group's bit 7s (bit j for its byte j), then up to 7 bytes.
+
+**The bytes** are JIANT BYTE's formula machine (`fvm.c`): the instructions its compiler makes from a text,
+serialized, with BYTE's operator numbers and meaning, so a formula is the same in both (`web/editor.html` `FVM`, the
+compiler's port, gives BYTE's own bytes for every formula of `web/math_fvm_gold.json`):
+
+- byte 0: bit 0 the result's type (0 INT: unsigned 32 bits; 1 FIX: Q16.16), bit 1 a table pool follows: then its
+  length (1..32) and its bytes (the formula's strings, `"36364689"[t>>11&7]`); the other bits 0;
+- then each instruction `op | md << 6`: `op` BYTE's `FO_*`: 0 ADD 1 SUB 2 MUL 3 DIVU 4 MODU 5 AND 6 OR 7 XOR 8 SHL 9 SHR
+  10 LTU 11 LEU 12 GTU 13 GEU 14 EQ 15 NE 16 LTS 17 LES 18 GTS 19 GES 20 LAND 21 LOR 22 MINU 23 MAXU 24 MINS 25 MAXS
+  26 MULF 27 MULIF 28 DIVF 29 DIVFI 30 MODF (binary: the stack's top and the operand), 33 NEG 34 NOT 35 LNOT 36 ITOF
+  37 FTOI 38 ABS 39 FLOOR 40 SINI 41 SINF 42 TRII 43 TRIF 44 SAWI 45 SAWF 46 SQRI 47 SQRF 48 RNDI 49 RNDF 50 SAT (unary),
+  52 PUSH, 53 SEL (`c ? x : y`), 54 TAB (the top an index into a table: its `offset << 8 | length` follows as a number);
+  `md` the operand: 0 the stack (popped), 1 a number (LEB128: 7 bits a byte, the low first, bit 7 "more"), 2 a variable
+  (a byte: bit 7 set a per-sample one, BYTE's `FA_*`: 128 t, 129 w; else a per-block one, `FU_*`: 0 a, 8 n the note,
+  9 v the velocity; any other reads 0), 3 t (no byte).
+- / and % by 0 give 0, a shift takes its count & 31, FIX's products and quotients are BYTE's (64-bit, truncated).
+
+The device checks a formula when it arrives: every op one of the above, its operand whole, the stack never under 1
+nor over 12, one value left, a table inside its pool; and its machine stays inside its stack and its bytes whatever
+they are. Not in JIANT FM (BYTE's, refused): `ph()` `lp()` `hp()` (a state per voice), `eu()`, FUNC's calls and
+`func{}`. A project keeps each track's formula in a block of its own (`F` `U`, after `O` `T`: an older firmware stops
+before it and loads ALGO −4 as B01); a user preset keeps ALGO USER, not the formula (the track's plays).
 
 ## NRPN (1.0)
 

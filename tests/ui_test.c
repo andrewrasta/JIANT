@@ -214,6 +214,8 @@ static void ui_power_on(void)
         if ((dice_secs >> i) & 1u) memset(proj_slot[i].raw, 0, 4);
     dice_secs = 0;
     memset(&ui, 0, sizeof ui);
+    seq_tip_n = 3;                                /* (V10.8.76) SEQ's PRESETS tip as said: the scenes and checks before it
+                                                   * as they were (test_seq_tip and the toast_seq_tip renders: 0) */
     cin_left = cin_total = 0;                     /* (no count-in) */
     memset(&nm, 0, sizeof nm);                    /* NAME closed, no project name */
     memset(glane, 0, sizeof glane); gl_mono = 0; gl_touch();   /* (seq2f) no global lane; V10.8.21: G.COMP gone */
@@ -14253,6 +14255,47 @@ static int test_split_scope(void)
 
 #include "song_save_ui_cases.h"
 
+/* (V10.8.76, the owner: "un cartelito cuando ponés SEQ que diga move steps with preset knob") a SEQ page with the
+ * 16-step window entered with LEN over 16: "PRESETS: STEPS a-b OF n", the window shown; not at LEN 16, not on a page
+ * without the window (EUCLID), the first three entries a power-on; PRESETS' own "BAR 2/4  STEP 17" as it moves */
+static int test_seq_tip(void)
+{
+    int bad = 0, ok;
+    ui_power_on();
+    seq_tip_n = 0;
+    my_steps(TSEL);                                    /* (LEN 32) */
+    TSEL->p[P_SLEN] = 16;
+    go_page(GR_ROLL);
+    bad += check("V10.8.76 SEQ tip: LEN 16, STEP entered: nothing said", !ui.msg_t && seq_tip_n == 0u);
+    go_home(); frame();
+    TSEL->p[P_SLEN] = 64;
+    go_page(GR_ROLL);
+    bad += check("V10.8.76 SEQ tip: LEN 64, STEP entered: PRESETS: STEPS 1-16 OF 64", msg_is("PRESETS: STEPS 1-16 OF 64"));
+    frame();
+    turn(EN_PRESET, 4);                                /* (fast: the next bar) */
+    ok = ui.bank == 1u && msg_is("BAR 2/4  STEP 17");
+    bad += check("V10.8.76 SEQ tip: PRESETS moves the window, its bar said (BAR 2/4  STEP 17)", ok);
+    go_home(); frame();
+    TSEL->p[P_SLEN] = 40;
+    go_page(GR_ROLL);
+    bad += check("V10.8.76 SEQ tip: the window shown, LEN 40: STEPS 17-32 OF 40", msg_is("PRESETS: STEPS 17-32 OF 40"));
+    cursor_set(35); go_home(); frame();
+    go_page(GR_EUCLID);
+    bad += check("V10.8.76 SEQ tip: EUCLID (no step window): nothing said", seq_tip_n == 2u);
+    go_home(); frame();
+    set_engine_of(TSEL, ENGI_DRUM);
+    TSEL->engine = TSEL->eng_req;
+    TSEL->p[P_SLEN] = 40;
+    go_page(GR_ROLL); frame();
+    bad += check("V10.8.76 SEQ tip: the DRUM grid, its last window: STEPS 33-40 OF 40", grid_on() &&
+                 msg_is("PRESETS: STEPS 33-40 OF 40"));
+    go_home(); frame();
+    ui.msg_t = 0;
+    go_page(GR_ROLL);
+    bad += check("V10.8.76 SEQ tip: three a power-on, the fourth entry says nothing", seq_tip_n == 3u && !ui.msg_t);
+    ui_power_on();
+    return bad;
+}
 int main(void)
 {
 #ifdef SONG_SAVE_ONLY
@@ -14266,6 +14309,7 @@ int main(void)
     int bad = 0;
     bad += test_song_save_ui();
     bad += test_seg_missing();
+    bad += test_seq_tip();
     bad += test_eq_tape_load();
     bad += test_comp_cards();
     bad += test_string_excite();

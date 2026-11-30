@@ -711,6 +711,8 @@ static int lens_on(void) { return fam_on(FAM_SEQ); }
 static int save_on(void) { return fam_on(FAM_SAVE); }
 static void page_entered(void);
 static uint32_t lz_hint_ms __attribute__((section(".pool")));   /* (V10.8.54) the page entered at: its OCT+ hint (ui_draw.c lz_hint) */
+static uint8_t seq_tip_n __attribute__((section(".pool")));   /* (V10.8.76) SEQ's PRESETS tip said, this power-on (page_entered) */
+static int seq_roll_view(const page_t *pg);        /* (ui_graph.c) */
 static void page_flash(void);
 #define FX_NMOD 6u
 static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "PUNCH IN", "MASTER"};   /* (snd2: MASTER */
@@ -928,6 +930,22 @@ static void page_entered(void)
     ui.hot_t = 0;                                /* clear the previous page's emphasis */
     ui.act = pg->graph == GR_USER ? 4u : 0u;     /* the save screen is ready for OCT+ */
     ui.force = 1;
+    if (song.seq_mode && seq_roll_view(pg) && TSEL->p[P_SLEN] > 16 && seq_tip_n < 3u) {   /* (V10.8.76, the owner: "un
+                                                 * cartelito cuando ponés SEQ") a SEQ page with the 16-step window, LEN
+                                                 * over 16: the knob that moves it said, the window shown; the first 3
+                                                 * entries a power-on (PRESETS: "BAR 2/4  STEP 17" as it moves) */
+        char b[24], *p;
+        int32_t n = TSEL->p[P_SLEN], s = (int32_t)ui.bank * 16;
+        seq_tip_n++;
+        fmt_int(b, s + 1);
+        p = b + str_len(b);
+        *p++ = '-';
+        fmt_int(p, s + 16 < n ? s + 16 : n);
+        p += str_len(p);
+        str_cpy(p, " OF ", 5);
+        fmt_cat(p, n);
+        ui_say("PRESETS: STEPS ", b);
+    }
 }
 
 static int step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }

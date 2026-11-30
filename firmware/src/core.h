@@ -122,6 +122,7 @@ static const char PNE[] =
     /* N_PD_WAVE2 (eng_phase.c; N_PD_WAVE from its second) */ "-\0" "SAW\0" "SQR\0" "PLS\0" "DSIN\0" "SPLS\0" "RSAW\0" "RTRI\0" "RTRP\0"
     /* N_ANALOG_WAVE (eng_analog.c) */ "SAW\0" "SQR\0" "TRI\0" "SIN\0" "PWM\0" "SYNC\0" "RING\0" "SAW3\0" "PLS3\0"
     /* CLAY_RESN (clay_form.c; V10.8.74) */ "HOLD\0" "1/64\0" "1/32\0" "1/16\0" "1/8\0" "1/4\0" "1/2\0" "1BAR\0" "2BAR\0" "4BAR\0" "1/32D\0" "1/16D\0" "1/8D\0" "1/4D\0" "1/2D\0" "1/32T\0" "1/16T\0" "1/8T\0" "1/4T\0" "1/2T\0" "1/5\0" "1/10\0" "1/20\0" "1/7\0" "1/14\0" "1/28\0"
+    /* N_CHIP N_RWAVE (eng_lofi.c), N_MTIME (params.c; math-pitch: packed, was three tables of pointers) */ "4BIT\0" "4B/2\0" "8BIT\0" "1BIT\0" "-\0" "-\0" "-\0" "-\0" "-\0" "BYTE\0" "FLOAT\0" "SYNC\0" "KEY\0" "LOCK\0" "TEMPO\0"
     /* N_ENGNAME (params.c; the last: its second name by the build) */ "ANALOG\0"
 #if FELUCCA_FM4
     "DIGITAL\0"
@@ -170,7 +171,10 @@ static const char PNE[] =
 #define N_PD_WAVE ((const char *const *)(PNE + 1927))
 #define N_ANALOG_WAVE ((const char *const *)(PNE + 1964))
 #define CLAY_RESN ((const char *const *)(PNE + 2004))
-#define N_ENGNAME ((const char *const *)(PNE + 2133))
+#define N_CHIP ((const char *const *)(PNE + 2133))
+#define N_RWAVE ((const char *const *)(PNE + 2153))
+#define N_MTIME ((const char *const *)(PNE + 2179))
+#define N_ENGNAME ((const char *const *)(PNE + 2194))
 #define N_ENGNAME_N 16u
 static inline uint32_t desc_fmt(const param_desc_t *d) { return d->fmt >= F_INT_CT ? (uint32_t)F_INT : d->fmt; }
 static inline const char *desc_unit(const param_desc_t *d)   /* F_INT_CT .. F_REG64's, else 0 */
@@ -272,6 +276,11 @@ enum {                          /* per-track parameters */
 #define P_VLANG P_LRTRG
 #define P_DKEYMODE P_LRTRG        /* DRUM-X only: 0 classic, 1 extended performance octaves. */
 #define P_VLYR P_DXIMG
+/* (math-pitch, the owner: "que las fórmulas no cambien su time con las notas") MATH's TIME, on its MORE page by RESTART, in
+ * DRUM's IMAGE / VOICE's LYRIC slot (DIGITAL's OP3 REL: 0 on every MATH track before it): 0 KEY (the note's speed, the
+ * formula's rhythm with it: every project and user preset before it), 1 LOCK (the slow bits, its rhythm, at C4's pace
+ * whatever the key; the note its pitch: the factory default), 2 TEMPO (the slow bits the song's, WAVE SYNC's clock) */
+#define P_MTIME P_DXIMG
 /* (V10.6y, alex.knip) VOICE's CONS (EDIT > WORDS KNOB 3): its consonants' length, 50 .. 400 %, in DRUM-X's lane 2 level
  * slot. 127 there (what every synth part holds) is 100 %, so a project or preset of before sings as it did: the knob's
  * place (vcons_rank, params.c param_turn) is the value + 33, mod 128 (127 at 32: 50 .. 98 % left of it, 103 .. 400 %

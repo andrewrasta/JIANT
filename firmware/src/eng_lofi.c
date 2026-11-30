@@ -5,8 +5,8 @@
  * NOIS WRAM, the STEP envelope) were redundant beside ANALOG (the user's call): a sound of theirs that arrives -- a
  * project, a user preset -- plays as ANALOG's nearest (core.h analog_from_chip). The engine's number (3) and its stored
  * values stay: WAVE 5 BYTE, 6 FLOAT; CHIP 0..3 the bits (STEP, 4, read as 4BIT: the same sound on BYTE and FLOAT) */
-static const char *const N_CHIP[] = {"4BIT", "4B/2", "8BIT", "1BIT"};
-static const char *const N_RWAVE[] = {"-", "-", "-", "-", "-", "BYTE", "FLOAT", "SYNC"};   /* (WAVE 5, 6: the stored numbers;
+/* (math-pitch) N_CHIP, N_RWAVE: core.h PNE (packed, str_nth) */
+/* N_RWAVE: "-" x 5, BYTE FLOAT SYNC (WAVE 5, 6: the stored numbers;
                                                          * V10.8.62 7: SYNC, BYTE with its time locked) */
 enum { CHIP_4BIT, CHIP_4B2, CHIP_8BIT, CHIP_1BIT };
 enum { RW_BYTE = 5, RW_FLOAT = 6, RW_BLOCK = 7 };   /* (V10.8.62) SYNC: BYTE, its rhythm locked to the tempo */
@@ -116,6 +116,15 @@ static const param_desc_t LOFI_FDCY = {"FEEDBK", F_PCT, 0, 127, 0, 0};          
  * sample (Q16) */
 static volatile uint32_t beat_pos, beat_n;
 static volatile uint32_t bar_n;
+/* (math-pitch, the owner: "que las fórmulas no cambien su time con las notas") TIME (core.h P_MTIME, MORE's KNOB 2 by
+ * RESTART): KEY 0, LOCK 1, TEMPO 2. The renders' t is two clocks already (MOTION's): the note's low 8 bits (the wave, its
+ * pitch) and the slow bits above (the rhythm, the phrase), ts. KEY runs ts at the note's pace (a key up, the formula
+ * faster: every project and user preset before TIME); LOCK at C4's whatever the key (at C4 the two the same, bit for bit:
+ * the shortcut te = tt kept where the two paces are one); TEMPO on the song's clock (MOTION's SYNC, 128 .. 255, as it
+ * was: t >> 13 a beat at MOTION 64; WAVE SYNC keeps its own). lofi_render gives the renders ts's increment in m->inc
+ * (the note's, LOFI_C4 = pitch_inc(960) doubled at half the rate as the note's is, 0 for TEMPO) */
+enum { MT_KEY, MT_LOCK, MT_TEMPO };
+#define LOFI_C4 25480118u
 static __attribute__((noinline)) uint32_t lofi_sync(uint32_t *rate)
 {
     uint32_t bl = (uint32_t)FS * 60u / (uint32_t)clamp(song.g[G_BPM], 20, 300);
@@ -260,7 +269,8 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
     uint32_t vr = (uint32_t)clamp(p[P_E3] + ((m->shape - (64 << 8)) >> 8), 0, 127);   /* (0.6.81) LFO / ENV ->
                                                          * SHAPE move VAR (SHAPE did nothing on BYTE) */
     uint32_t f = (uint32_t)p[P_E2] >> 2, a = 1u + (vr >> 3), tt = (uint32_t)v->s[2], tf = v->ph[0], i;
-    uint32_t ti = (inc >> 8) * 31u;                     /* t a sample, Q24: C4 (inc ~2.55e7) ~0.18 = 8 kHz */
+    uint32_t ti = (inc >> 8) * 31u, si = (m->inc >> 8) * 31u;   /* t a sample, Q24: C4 (inc ~2.55e7) ~0.18 = 8 kHz;
+                                                         * (math-pitch) si the slow time's (TIME) */
     uint32_t ft = ft_voice(p);            /* (JIANT 0.5) the FILTER's type (COMB: open, voice.c combs) */
     int32_t kd = 8192 - (p[P_FRES] > 50 ? p[P_FRES] : 50) * 7600 / 127;   /* (0.5.4: the FILTER page's RES alone) */
     uint32_t bs = p[P_E6] ? 13u - (uint32_t)p[P_E6] / 11u : 0u;   /* BEND: the fold's shift, 13 .. 2 (0: none) */
@@ -268,7 +278,8 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
     uint32_t lm = p[P_E7] ? (1u << (17u - (uint32_t)p[P_E7] * 12u / 127u)) - 1u : 0xFFFFFFFFu;   /* LOOP: t's window */
     uint32_t t0 = (uint32_t)(f < 32u ? BYTE_T0[f] : 0u) << 9;    /* (0.5.1: the formula's start) */
     uint32_t mul = lofi_motion(p[P_E4]), ts = v->ph[1], var = vr;   /* (0.5.4) MOTN: the slow time, Q8 */
-    uint32_t lk = p[P_E1] == RW_BLOCK, sy = p[P_E4] >= 128 || lk, sr = 0, sb = sy ? lofi_sync(&sr) : 0u;   /* (p6) SYNC;
+    uint32_t lk = p[P_E1] == RW_BLOCK, sy = !si, sr = 0, sb = sy ? lofi_sync(&sr) : 0u;   /* (p6) SYNC (math-pitch:
+                                                         * lofi_render's m->inc 0, as for TIME TEMPO);
                                                          * (V10.8.62, a user: "the bpm is not the same from a note to
                                                          * another") WAVE SYNC: the time locked, the slow bits (the rhythm) from
                                                          * the tempo (at 120 BPM as C4's own), the fast
@@ -310,7 +321,7 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
             uint32_t te;
             if (sy)                                      /* (SYNC: the slow bits at the bar's position) */
                 ts = (sb + ((i * sr) >> 16)) * mul;
-            te = mul == 256u && !sy ? tt : (tt & 255u) | ((ts >> 8) & ~255u);   /* (MOTN: the slow bits at their own
+            te = mul == 256u && si == ti ? tt : (tt & 255u) | ((ts >> 8) & ~255u);   /* (MOTN: the slow bits at their own
                                                          * speed; 64: t as written) */
             uint32_t tl = lofi_mut((te & lm) + t0, var), tw = bs ? tl ^ (tl >> bs) : tl;   /* (VAR: mutated) */
             int32_t s = (int32_t)(lofi_byte(f, tw, a) & 255u) * 256 - 32640;
@@ -323,7 +334,7 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
         tt += tf >> 24;
         tf &= 0xFFFFFFu;
         if (!lk)
-            ts += ((ti >> 8) * mul) >> 16;
+            ts += ((si >> 8) * mul) >> 16;
         l1 += (((held >> 1) - l1) * sk) >> 2;           /* (JIANT 0.5) the 8-bit steps rounded: two one-poles before
                                                          * the filter (BYTE was knife-sharp); 0.9.11: at ~4.9 kHz, were
                                                          * ~6.3 (x 0.6): their images softer, the steps' edges filed */
@@ -348,8 +359,8 @@ static __attribute__((noinline)) void lofi_float_render(track_t *t, voice_t *v, 
 {
     const int16_t *p = t->p;
     uint32_t f = (uint32_t)p[P_E2] >> 2, tt = (uint32_t)v->s[2], tf = v->ph[0], ts = v->ph[1], i;
-    uint32_t ti = inc >> 3;                             /* (t a sample, Q24: 32 a cycle of the note) */
-    uint32_t sy = p[P_E4] >= 128, sr = 0, sb = sy ? lofi_sync(&sr) : 0u, vsh = VH_SH();   /* (p6) SYNC */
+    uint32_t ti = inc >> 3, si = m->inc >> 3;           /* (t a sample, Q24: 32 a cycle of the note; si the slow time's) */
+    uint32_t sy = !si, sr = 0, sb = sy ? lofi_sync(&sr) : 0u, vsh = VH_SH();   /* (p6) SYNC, TIME TEMPO (lofi_render) */
     uint32_t mul = lofi_motion(p[P_E4]), var = (uint32_t)clamp(p[P_E3] + ((m->shape - (64 << 8)) >> 8), 0, 127);   /*
                                                          * (0.6.81: SHAPE moves VAR, as BYTE's) */
     uint32_t fb2 = (uint32_t)p[P_E0] >> 2, mo = (uint32_t)clamp(p[P_E6], 0, 127);   /* (V10.7.69, the owner) FLOAT: ALGO B
@@ -365,7 +376,7 @@ static __attribute__((noinline)) void lofi_float_render(track_t *t, voice_t *v, 
         int32_t s;
         if (sy)                                          /* (p6 SYNC: the slow bits at the bar's position) */
             ts = (sb + ((i * sr) >> 16)) * mul;
-        te = mul == 256u && !sy ? tt : (tt & 255u) | ((ts >> 8) & ~255u);
+        te = mul == 256u && si == ti ? tt : (tt & 255u) | ((ts >> 8) & ~255u);
         tl = lofi_mut(te & lm, var);
         {   /* FBK: the last output moves t, up to +-16 t (half a turn of the sines, Q8): the formula modulates itself,
              * FM-like; (V10.7.69) MORPH: A and B both only between the ends, B alone at the top */
@@ -382,7 +393,7 @@ static __attribute__((noinline)) void lofi_float_render(track_t *t, voice_t *v, 
         tf += ti;
         tt += tf >> 24;
         tf &= 0xFFFFFFu;
-        ts += ((ti >> 8) * mul) >> 16;
+        ts += ((si >> 8) * mul) >> 16;
         sm = vsh ? sm + ((((s >> 1) - sm) * 55) >> 6) : LOFI_SOFT(s >> 1, sm);   /* (V10.7.56: at half the rate the
                                                          * pole squared, 1 - (3/8)^2) */
         out[i] += voice_amp(soft_knee(svf_mode(flt, sm, &y1, &y2, ft, kd), 16000) << 1, m, i);
@@ -443,6 +454,9 @@ static void lofi_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     if (p[P_E2] < 0)                                    /* (V10.8.75) USER: this core's voice for its formula */
         mu_voice(t, v);
     inc = pitch_inc(clamp(mg.pitch16, 0, 2047));       /* (the track's LFO in m->pitch16 already) */
+    mg.inc = p[P_E4] >= 128 || p[P_E1] == RW_BLOCK || p[P_MTIME] == MT_TEMPO ? 0u :   /* (math-pitch) the slow time's
+                                                         * step: 0 the song's clock (MOTION's SYNC, WAVE SYNC, TIME TEMPO), */
+             p[P_MTIME] == MT_LOCK ? LOFI_C4 << VH_SH() : inc;   /* LOCK C4's, KEY the note's */
     tsvf_coef(&flt, (p[P_FCUT] << 8) + mg.cutoff, rs);   /* (JIANT 0.5: the FILTER page's CUT) */
     if (p[P_E1] == RW_FLOAT)                            /* (JIANT 0.5.1) floatbeat */
         lofi_float_render(t, v, out, n, &mg, inc, &flt);

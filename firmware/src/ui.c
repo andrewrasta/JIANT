@@ -967,7 +967,7 @@ static void rate_name(const track_t *t, uint32_t n, char *b)
     static const uint8_t BASE[10] = {4, 8, 16, 32, 0, 0, 2, 1, 0, 0};   /* N_DIV: 1/4 1/8 1/16 1/32 8T 16T 1/2 1/1 2BAR 4BAR */
     uint32_t d = (uint32_t)clamp(t->p[P_SDIV], 0, 9), base = BASE[d], v = 0;
     const char *tr = "";
-    if (n == 1u && (d == 4u || d == 5u)) { str_cpy(b, N_DIV[d], 8); return; }   /* (8T 16T; a bar DIV x1) */
+    if (n == 1u && (d == 4u || d == 5u)) { str_cpy(b, str_nth((const char *)N_DIV, d), 8); return; }   /* (8T 16T; a bar DIV x1) */
     if (base && (n == 1u || n == 2u || n == 4u || n == 8u)) v = base * n;
     else if (base && (n == 3u || n == 6u)) { v = base * n * 2u / 3u; tr = "T"; }
     if (!v || v > 64u) { b[0] = 'x'; fmt_int(b + 1, (int32_t)n); return; }   /* (past 1/64: "x6") */
@@ -1642,8 +1642,11 @@ static void apply_preset_to(track_t *t, uint32_t pi)
     t->p[P_VOICE] = PR_MONO(&e->presets[pi]) ? V_LEGATO : V_POLY;   /* mono presets keep the legato feel */
     if (PR_TAG(&e->presets[pi]) == PT_BASS)           /* (VEL, the owner: a bass is better even) a bass's VEL 0 %: */
         t->p[P_TVEL] = 0;                             /* every note at 100, its ACCENTs still 127 */
-    if (e == &ENG_LOFI || e == &ENG_DRUM)             /* (V10.6d) MATH: RTRG on, each note the formula from its start */
+    if (e == &ENG_LOFI || e == &ENG_DRUM) {           /* (V10.6d) MATH: RTRG on, each note the formula from its start; */
         t->p[P_LRTRG] = e == &ENG_DRUM ? km : 1;
+        t->p[P_MTIME] = e == &ENG_LOFI;               /* (math-pitch) TIME LOCK (MT_LOCK): the note its pitch, not its
+                                                         * rhythm (DRUM's IMAGE: 0, as the loop above left it) */
+    }
     if (e == &ENG_FORMANT) {                          /* (0.8.5) VOICE's words: LANG, LYRIC (0: its vowels) */
         t->p[P_VLANG] = (int16_t)(e->presets[pi].xp & 3u);
         t->p[P_VLYR] = (int16_t)(e->presets[pi].xp >> 2);

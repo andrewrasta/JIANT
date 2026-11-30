@@ -34,7 +34,7 @@ animal_init 136 text
 animal_note_on 32 text * an_mode
 animal_render 3806 text * an_exp2n an_inc
 apply_preset 72 text apply_preset_to drum_elsewhere trk_eng tsel_p ui_message
-apply_preset_to 526 text eng_gone fm6_adopt fm6_load_slot load_begin param_kept trk_eng trk_engp tsel_p
+apply_preset_to 538 text eng_gone fm6_adopt fm6_load_slot load_begin param_kept trk_eng trk_engp tsel_p
 arp_chord 188 text rec_note rec_on seq_note_on tvel
 arp_chord_off 50 text rec_release seq_note_off
 arp_off 68 text arp_chord_off rec_on rec_release seq_note_off
@@ -169,7 +169,7 @@ cm_one 894 text
 comp_any 22 text
 comp_arg 20 text comp_slot
 comp_col 60 text
-comp_columns 1594 text comp_arg comp_slot comp_view empty_column fmt_int hot_unit_column motion_lock_at str_cat str_cpy str_len str_nth text_column tsel_p unit_column val_col
+comp_columns 1602 text comp_arg comp_slot comp_view empty_column fmt_int hot_unit_column motion_lock_at str_cat str_cpy str_len str_nth text_column tsel_p unit_column val_col
 comp_knob 1022 text chain_busy comp_slot comp_view cond_at cond_idx motion_lock_at tsel_p ui_message
 comp_legacy 26 text
 comp_migrate 298 text cm_one
@@ -403,7 +403,7 @@ eng_vis 24 text
 eng_voice_weight 48 text
 ent_commit 456 text cursor_set memset rng tsel_p
 ent_message 210 text fmt_cat str_cat str_cpy str_nth
-enum_order 56 text
+enum_order 54 text
 enum_rank 94 text enum_order
 enum_skip 32 text fm6_slot_ok
 ep4_fill 622 text sie_wr uac_squeeze
@@ -859,7 +859,7 @@ kc_w 22 text
 kern 78 text glyph_at
 key_black 28 text
 key_next 336 text drum_oct_note dxo_on midi_local_held mo_key mo_kon
-key_off 278 text drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_note_off
+key_off 278 text * drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_note_off
 key_place 46 text key_black
 keys_mode 32 text ckeys_on grid_on name_on skeys_on
 keys_pg 56 text cur_page
@@ -945,13 +945,13 @@ lock_held 198 text cur_page grid_on key_black key_place live_rec_sel name_on tse
 lock_id 84 text lock_page_ok motion_param trk_engp tsel_p
 lock_page_ok 68 text motion_param
 lofi_byte 1408 text
-lofi_byte_render 1260 text lofi_byte lofi_mut lofi_sync
+lofi_byte_render 1256 text lofi_byte lofi_mut lofi_sync
 lofi_desc 174 text *
 lofi_float 1842 text mul64_sh15 sine_i
-lofi_float_render 964 text lofi_float lofi_mut lofi_sync
+lofi_float_render 960 text lofi_float lofi_mut lofi_sync
 lofi_mut 126 text
 lofi_note_on 40 text *
-lofi_render 324 text * lofi_byte_render lofi_float_render memcpy mu_voice
+lofi_render 392 text * lofi_byte_render lofi_float_render memcpy mu_voice
 lofi_sync 84 text
 lowest_held 80 text
 lv_neutral 44 text
@@ -1215,7 +1215,7 @@ ott_defaults 20 text ott_put
 ott_get 56 text
 ott_lin 44 text
 ott_log2 38 text
-ott_put 80 text *
+ott_put 80 text
 page_big 92 text cv_text face_has text_w
 page_desc 2432 text eu_of page_desc_v str_cpy str_len str_nth track_desc tsel_p
 page_desc_v 298 text
@@ -1241,7 +1241,7 @@ param_fit 58 text
 param_format 834 text desc_nm desc_unit fmt_fix fmt_int name_of str_cpy str_nth vcons_q6
 param_kept 52 text
 param_store_def 18 text param_desc_of
-param_turn 370 text enum_order enum_rank enum_skip name_of
+param_turn 372 text enum_order enum_rank enum_skip name_of
 params_by_count 58 text
 part_dice 754 text apply_preset_to chain_busy confirm_open dice_by dk_vis_take drum_elsewhere rng semi_pick track_desc trk_eng tsel_p undo_mark
 pb_loop 228 text
@@ -1273,7 +1273,7 @@ perf_rtp 648 text pb_ring_f perf_str
 perf_slot 26 text key_black key_place
 perf_str 402 text pb_loop
 perf_switch 194 text perf_len
-perf_unhush 72 text *
+perf_unhush 72 text
 pf_column 56 text draw_column param_format ratio_d
 pfx_block 1412 text beat_samples div_samples memset pfx_fire pfx_hush pfx_lane_at pfx_lane_put pfx_rec_ok
 pfx_end 142 text
@@ -1442,10 +1442,10 @@ sc_track 334 text input_on midi_local_held mo_key mo_kon rec_note rec_on scn_not
 scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
-scene_drum_tick 272 text div_samples trk_note_off trk_note_on
+scene_drum_tick 272 text * div_samples trk_note_off trk_note_on
 scene_follow 156 text sc_track scene_follow_off
-scene_follow_off 82 text input_off mo_koff
-scene_key 322 text input_off kb_map midi_local_held mo_koff sc_track
+scene_follow_off 82 text * input_off mo_koff
+scene_key 322 text * input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 280 text chord_build_mode
 scope_at 238 text cv_rect scope_lod scope_seg
 scope_lod 110 text scope_seg
@@ -1682,7 +1682,7 @@ track_col6 1238 text cur_page cv_begin cv_blit cv_pset cv_rect cv_rrect cv_text 
 track_comb 662 text pitch_inc soft_knee
 track_defaults 26 text
 track_defaults_steps 114 text chain_busy motion_reset step_clear
-track_desc 226 text !
+track_desc 230 text !
 track_dist 816 hot_text ! dist_amp dist_shape
 track_filter 478 text tf_run
 track_follow_peak 310 text *

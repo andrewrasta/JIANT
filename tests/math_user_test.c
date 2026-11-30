@@ -64,7 +64,7 @@ static void golden(void)
         run++;
     }
     fails += check("BYTE: every formula of the golden set (BYTE's 96 factory, every operator) runs as BYTE's fvm runs it", !bad && run > 120u);
-    fails += check("BYTE: the ones over 64 bytes (B16 65, F43 125) refused", refused == NELEM(MU_GOLD) - run && refused >= 2u);
+    fails += check("BYTE: the ones over 64 bytes (B16 65, F32 125) refused", refused == NELEM(MU_GOLD) - run && refused >= 2u);
     printf("math-user: %u formulas as BYTE's, %u over 64 bytes refused, %u of BYTE's not in this machine (ph lp hp eu)\n",
            run, refused, (uint32_t)NELEM(MU_GOLD_NO));
 }

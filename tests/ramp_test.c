@@ -121,8 +121,8 @@ static int ramp_tests(void)
         seq_start();
         rrun(t, 20, v);
         for (i = 0; i < 20u; i++) ok &= v[i] == 40;
-        ok &= !rmp[0].id;
-        rcheck("a STOP puts the knob's value back; a RAMP without a LOCK does nothing", ok);
+        ok &= rmp[0].id == RAMP_MOD;                    /* (V10.8.78: MOD's RAMP alone; no slot reads it) */
+        rcheck("a STOP puts the knob's value back; a RAMP without a LOCK moves no parameter", ok);
     }
     {   /* the knob's value back without a jump: RAMP_BACK samples of a line */
         int32_t mx = 0, pv;
@@ -186,8 +186,8 @@ static int ramp_tests(void)
         go_page(GR_COMP); cursor_set(0); frame();
         for (a = 0; a < 40u && comp_view() != CA_RAMP; a++) turn(EN_K1, 1);
         frame();
-        ok = comp_view() == CA_RAMP && t->step[0].clen[0] == 15u && strstr(ui.msg, "LOCK A PARAM") != 0;
-        ok &= !strncmp(ui.col[3], "NO LOCK|LIN|", 12);
+        ok = comp_view() == CA_RAMP && t->step[0].clen[0] == 15u && strstr(ui.msg, "LOCK A PARAM OR MOD>RAMP") != 0;
+        ok &= !strncmp(ui.col[3], "KNOB|LIN|", 9);    /* (V10.8.78: no NO LOCK, MOD's RAMP without one) */
         motion_set_lock(t, 0, P_E4, 100);
         turn(EN_K4, 7); frame();                        /* OPP EXP */
         ok &= t->step[0].carg == 7u && !strncmp(ui.col[3], "OPP|EXP|", 8);
@@ -216,6 +216,108 @@ static int ramp_tests(void)
             ui_prefs &= ~PREF_LARGE;
             rcheck("  every LENGTH in bars x every VALUE, plain and LARGE: the cards whole", !cut);
         }
+    }
+    {   /* (V10.8.78) end to end as on the FM-1: a DRUM track's step 1 (a hit), SEQ > COMP KNOB 1 to RAMP, SEQ > STEP the
+         * step's key held + KNOB 1 (a lock of HOME's first knob), PLAY: it glides there over the RAMP's 16 steps */
+        uint32_t a, k0, id;
+        int16_t base;
+        ui_power_on(); song.sel = 3; t = &trk[3];
+        track_defaults_steps(t); t->p[P_SLEN] = 16; grid_hit(t, 0, 0, 1);
+        go_page(GR_COMP); cursor_set(0); frame();
+        for (a = 0; a < 40u && comp_view() != CA_RAMP; a++) turn(EN_K1, 1);
+        go_page(GR_ROLL); frame();
+        k0 = key_at(0, 0); id = lock_id(0);
+        fm1_in.notes |= 1u << k0; host_notes |= 1u << k0; frame();
+        turn(EN_K1, 20);
+        fm1_in.notes &= ~(1u << k0); frame();
+        base = t->p[id];
+        seq_start();
+        for (i = 0; i < 16u; i++) {
+            uint32_t b, per = div_samples((uint32_t)t->p[P_SDIV]);
+            for (b = 0; b < per / CTL; b++) seq_tick(t, CTL);
+            v[i] = t->p[id];
+        }
+        seq_stop();
+        ok = CO_ACT(t->step[0].comp) == CA_RAMP && motion_lock_count(t) == 1u && v[0] > base && v[15] >= base + 18 &&
+             v[7] > v[0] && v[15] > v[7] && t->p[id] == base;
+        printf("ramp:   the UI's lock (id %u, %d -> %d):", id, base, base + 20); for (i = 0; i < 16u; i++) printf(" %d", v[i]); printf("\n");
+        rcheck("the FM-1's way: COMP KNOB 1 RAMP, STEP a step held + KNOB 1 its lock, PLAY: the lock glides there", ok);
+    }
+    {   /* (V10.8.78, the owner) RAMP as a MOD source (mod.c MS_RAMP): a step's RAMP drives the matrix, with or without a
+         * lock; nothing routed: as before */
+        int32_t sg[40];
+        uint32_t a;
+        t = rpat(16, 0, 7, 0, 0);                       /* (LIN from KNOB, 8 steps, no lock) */
+        t->p[P_M2SRC] = MS_RAMP; t->p[P_M2DST] = MD_E1 + 4; t->p[P_M2AMT] = 64;   /* (slot 2: RAMP -> E5, ANALOG's CUT) */
+        seq_start();
+        for (i = 0; i < 20u; i++) {
+            rrun(t, 1, v);
+            sg[i] = mod_tsrc(t, MS_RAMP, 0);
+            if (i == 3u) {                              /* (the matrix moves CUT this block, mod_end puts the knob's back) */
+                mod_begin(t); v[30] = t->p[P_E4]; mod_end(t);
+            }
+        }
+        seq_stop();
+        ok = sg[0] > 3000 && sg[0] < 5000 && sg[7] >= 32000 && sg[8] == 0 && sg[15] == 0 && sg[16] > sg[0] - 200 && sg[16] < sg[0] + 200;
+        for (i = 1; i < 8u; i++) ok &= sg[i] > sg[i - 1u];
+        ok &= v[30] > 40 + 50 && t->p[P_E4] == 40 && !motion_lock_count(t) && mod_tsrc(t, MS_RAMP, 0) == 0;
+        if (!ok) printf("  mod: %d %d %d %d %d | %d %d\n", sg[0], sg[7], sg[8], sg[15], sg[16], v[30], t->p[P_E4]);
+        printf("ramp:   MOD RAMP by step:"); for (i = 0; i < 18u; i++) printf(" %d", (int)(sg[i] >> 8)); printf("  (CUT moved: %d)\n", v[30]);
+        rcheck("MOD SRC RAMP, no lock: 0 -> 1 over its 8 steps, back to 0, again each pass; CUT moved by the slot; STOP: 0", ok);
+        {   /* a lock's glide on its way: a RAMP without a lock on a later step does not cut it (a project of before the
+             * same), the matrix's RAMP follows the glide */
+            int16_t w[24];
+            t = rpat(16, 0, 11, 120, 1);
+            seq_start(); rrun(t, 24, w); seq_stop();
+            t = rpat(16, 0, 11, 120, 1);
+            t->step[4].comp = CO_MAKE(CA_RAMP, CC_ALWAYS); t->step[4].clen[0] = 1;
+            seq_start(); rrun(t, 24, v); seq_stop();
+            ok = !memcmp(v, w, sizeof w) && v[10] > 100;
+            rcheck("  a RAMP without a lock while a lock's glide runs: the glide goes on, the values as before", ok);
+        }
+        t = rpat(16, 6u | CV_RAMP_ENDV(1), 3, 0, 0);    /* (OPP, HOLD, 4 steps) */
+        t->p[P_M1SRC] = MS_RAMP; t->p[P_M1DST] = MD_PAN; t->p[P_M1AMT] = -40;
+        seq_start();
+        for (i = 0; i < 10u; i++) { rrun(t, 1, v); sg[i] = mod_tsrc(t, MS_RAMP, 0); }
+        seq_stop();
+        ok = sg[0] > 24000 && sg[1] < sg[0] && sg[3] < 600 && sg[4] == 0 && sg[9] == 0;
+        t = rpat(16, CV_RAMP_ENDV(1), 3, 0, 0);         /* (KNOB, HOLD) */
+        t->p[P_M1SRC] = MS_RAMP; t->p[P_M1DST] = MD_PAN; t->p[P_M1AMT] = 40;
+        motion_set_enabled(t, 0);                       /* (AUTOMATION off: its locks off, the matrix's RAMP not) */
+        seq_start();
+        for (i = 0; i < 10u; i++) { rrun(t, 1, v); sg[i] = mod_tsrc(t, MS_RAMP, 0); }
+        seq_stop();
+        ok &= sg[3] > 32000 && sg[9] == 32767;
+        rcheck("  FROM OPP: 1 -> 0; HOLD: 1 held; AUTOMATION off: the matrix's RAMP still runs", ok);
+        {   /* with a lock: the lock glides as before (the same values); MOD's RAMP is the RAMPs without one */
+            int16_t w[24];
+            t = rpat(16, 1u, 3, 100, 1);
+            seq_start(); rrun(t, 24, w); seq_stop();
+            t = rpat(16, 1u, 3, 100, 1);
+            t->p[P_M1SRC] = MS_RAMP; t->p[P_M1DST] = MD_PAN; t->p[P_M1AMT] = 40;
+            seq_start();
+            for (i = 0, ok = 1; i < 24u; i++) { rrun(t, 1, v); ok &= v[0] == w[i]; sg[i] = mod_tsrc(t, MS_RAMP, 0); }
+            seq_stop();
+            if (!ok) printf("  lock+mod: glide differs\n");
+            for (i = 0; i < 24u; i++) ok &= sg[i] == 0;
+            rcheck("  a step with a lock: the lock's glide the same as before, MOD's RAMP 0 (a RAMP drives one or the other)", ok);
+        }
+        /* the UI: MOD's SRC to RAMP (KNOB 2), its names; SEQ > COMP: RAMP with no lock, its card FROM + CURVE */
+        t = rpat(16, 0, 7, 0, 0);
+        t->step[0].comp = t->step[0].carg = t->step[0].clen[0] = 0;
+        go_page(GR_MOD); frame();
+        turn(EN_K1, 1); frame();                        /* (slot 2) */
+        for (a = 0; a < 40u && t->p[P_M2SRC] != MS_RAMP; a++) turn(EN_K2, 1);
+        turn(EN_K3, 16); turn(EN_K4, 30); frame();
+        ok = t->p[P_M2SRC] == MS_RAMP && str_eq(PN_AT(N_MSRC, MS_RAMP), "RAMP") && strstr(ui.col[1], "RAMP") == ui.col[1] + 4 &&
+             str_eq(str_nth(MX_SRC_FULL, MS_RAMP), "STEP RAMP") && t->p[P_M2DST] && t->p[P_M2AMT];
+        printf("ramp:   MOD cards: [%s] [%s] [%s] [%s]\n", ui.col[0], ui.col[1], ui.col[2], ui.col[3]);
+        go_page(GR_COMP); cursor_set(0); frame();
+        for (a = 0; a < 40u && comp_view() != CA_RAMP; a++) turn(EN_K1, 1);
+        frame();
+        ok &= comp_view() == CA_RAMP && !strncmp(ui.col[3], "KNOB|LIN|", 9);
+        printf("ramp:   COMP cards: [%s] [%s] [%s] [%s]\n", ui.col[0], ui.col[1], ui.col[2], ui.col[3]);
+        rcheck("  MOD: KNOB 2 SRC to RAMP (named so, STEP RAMP in full); SEQ > COMP: RAMP without a lock, FROM + CURVE", ok);
     }
     return rbad;
 }

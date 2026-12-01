@@ -1403,8 +1403,13 @@ timing. Una nota tocada justo en el primer instante después de PLAY va al paso 
   - **RAMP** (V10.6v, en el lugar de JUMP: un JUMP de antes se descarta): el primer lock de parámetro del paso es el
     parámetro y su destino; el valor se desliza hasta ahí **FROM KNOB** (desde el valor de la perilla) u **OPP** (desde
     el otro extremo del rango), en 1–32 pasos o 1–16 compases, con una CURVE: LIN, EXP, LOG, S, STEPS, ZIGZAG. Mientras
-    corre no se reinicia solo, y al final y con STOP vuelve deslizándose a la perilla. Sin lock en el paso: nada. No
-    está en GLO > G.COMP.
+    corre no se reinicia solo, y al final y con STOP vuelve deslizándose a la perilla. No está en GLO > G.COMP.
+    (V10.8.78) **Sin lock en el paso, RAMP es una fuente de modulación.** La fuente **RAMP** de la matriz MOD lo sigue:
+    0 → 1 (FROM OPP: 1 → 0) con su CURVE durante su LENGTH, desde el paso donde está, y después lo que diga su END
+    (vuelve a 0, HOLD, PING); ruteala en MOD (SRC RAMP, cualquier DEST, AMT) para barrer un filtro, un envío, una perilla
+    EDIT, el tiempo del delay, una macro... Un paso con lock desliza el lock como antes (la RAMP de MOD queda en 0). Una
+    RAMP por pista (la última lanzada; una sin lock no corta el deslizamiento de un lock en camino). Puesta sin lock,
+    SEQ > COMP dice LOCK A PARAM OR MOD>RAMP.
   - **SHIFT**: los pasos que siguen suenan desde otro lugar, en ronda dentro del patrón (un mapa de reproducción: los
     pasos no se mueven), en las pasadas que elige su condición. **CHORD**: la nota del paso suena como acorde.
   - **SOUND** (pista DRUM): golpes SHORT, GHOST o FLAM. **BEND** (queda de antes): la nota se desliza ±12 semitonos.
@@ -2461,7 +2466,9 @@ pequeña curva de respuesta donde iría la barra.
   - Fuentes: OFF, LFO, ENV, VEL, KEY, RAND, MODW (MIDI CC1), AT (aftertouch), EXPR (CC11), **M1–M4**, **STEP** (MSEQ), **NOISE** (un vagar aleatorio suave, un valor nuevo cada
     ~46 ms: un temblor vivo sobre el filtro, el paneo, un envío), PROX, ENV2, IN ENV, T1 ENV–T6 ENV y (V10.7.22) **OCT+** /
     **OCT-** (las teclas de expresión, una nota mantenida + OCT+ / OCT−: OCT+ la curva suave 0→1 del bend, OCT- el vibrato
-    entrando; ruteadas, mueven el DEST en vez de la afinación; para un trémolo sobre AMP usá un AMT negativo).
+    entrando; ruteadas, mueven el DEST en vez de la afinación; para un trémolo sobre AMP usá un AMT negativo) y
+    (V10.8.78) **RAMP** (el componente de paso RAMP de la pista en un paso sin lock: 0→1 durante su LENGTH con su CURVE,
+    lanzado cada vez que suena ese paso; 0 en STOP).
   - Destinos: PITCH, CUT, SHP, AMP, PAN, DIST, CHO, DLY, REV, RATE (velocidad del LFO), VIB, **E1–E8** (las perillas
     EDIT propias del motor, mostradas por nombre), **CLIP** y **PNCH** (el master), y (0.7.0) los buses de FX: **D.TIM D.FB
     D.TON D.MIX** (DELAY TIME, FDBK, TONE, MIX), **R.SIZ R.DMP** (REVERB SIZE, DAMP), **C.RAT C.DEP** (CHORUS RATE,

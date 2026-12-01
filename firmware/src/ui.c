@@ -1066,56 +1066,68 @@ static uint32_t comp_vat(uint32_t a, uint32_t i)
 }
 static void rate_name(const track_t *t, uint32_t n, char *b);
 /* KNOB 4's column: its label, value, unit */
+static const char ENT_ORD[] = "UP\0" "DOWN\0" "UP-DN\0" "RND";   /* (ARP's ORDER, ui_input.c's entry's too; V10.8.78: packed) */
+static const char GRID_HIT[] = "--\0" "ON\0" "x2\0" "x4\0" "x8\0" "SHORT\0" "GHOST\0" "FLAM";   /* (0.8.5) the grid's HIT of a
+                                                     * lane: --, ON, then its modes; SOUND's from 5 (V10.8.78: packed) */
 static void comp_vname(const track_t *t, const step_t *s, uint32_t a, uint32_t v, char *lb, char *val, char *un)
 {
-    static const char *const ORD[4] = {"UP", "DOWN", "UP-DN", "RND"};
-    static const char *const DEC[3] = {"FLAT", "FADE", "RISE"};
-    static const char *const HIT[3] = {"SHORT", "GHOST", "FLAM"};
+    static const char DEC[] = "FLAT\0" "FADE\0" "RISE";   /* (V10.8.78: packed, str_nth) */
     int32_t m;
+    const char *L = 0, *V = 0, *U = 0;
     lb[0] = val[0] = un[0] = 0;
     switch (a) {
     case CA_ARP:
         str_cpy(lb, v & CV_ARP_SCALE ? "SCALE " : "NOTES ", 8);
         fmt_int(lb + 6, v & CV_ARP_SCALE ? CP_DEGS[CP_RNG(v)] : (int32_t)CP_RNG(v) + 1);
-        str_cpy(val, ORD[CP_ORD(v)], 8);               /* (gen3: ui_draw.c comp_value says DOWN UP-DN as DN UD) */
+        V = str_nth(ENT_ORD, (unsigned)CP_ORD(v));     /* (gen3: ui_draw.c comp_value says DOWN UP-DN as DN UD) */
         rate_name(t, CP_RATES[CP_RATE(v) % CP_NRATE], un);
         break;
-    case CA_SEQ: str_cpy(lb, "FROM", 8); fmt_int(val, (int32_t)(v & 63u) + 1); str_cpy(un, v & CV_SEQ_BOUNCE ? "PING" : "LOOP", 8); break;
-    case CA_OCTU: case CA_OCTD: str_cpy(lb, "OCTAVES", 8); fmt_int(val, (int32_t)(v % 3u) + 1); break;
-    case CA_RATCH: str_cpy(lb, "RATE", 8); val[0] = 'x'; fmt_int(val + 1, (int32_t)CV_RAT_HITS(v)); str_cpy(un, DEC[CV_RAT_DEC(v)], 8); break;
-    case CA_STUT: str_cpy(lb, "EVERY", 8); fmt_int(val, (int32_t)(v % 4u) + 1); str_cpy(un, v % 4u ? "STEPS" : "STEP", 8); break;
-    case CA_MUTE: str_cpy(lb, "MODE", 8); str_cpy(val, v ? "CUT" : "MUTE", 8); break;
+    case CA_SEQ: L = "FROM"; m = (int32_t)(v & 63u); U = v & CV_SEQ_BOUNCE ? "PING" : "LOOP"; goto num;
+    case CA_OCTU: case CA_OCTD: L = "OCTAVES"; m = (int32_t)(v % 3u); goto num;
+    case CA_RATCH: L = "RATE"; val[0] = 'x'; fmt_int(val + 1, (int32_t)CV_RAT_HITS(v)); U = str_nth(DEC, (unsigned)CV_RAT_DEC(v)); break;
+    case CA_STUT: L = "EVERY"; m = (int32_t)(v % 4u); U = m ? "STEPS" : "STEP"; goto num;
+    case CA_MUTE: L = "MODE"; V = v ? "CUT" : "MUTE"; break;
     case CA_TRANS:
-        str_cpy(lb, "MOVE", 8); m = CV_TR_MOVE(v);
-        val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m);
-        if (CV_TR_RANGE(v) > 1u) { un[0] = 'R'; fmt_int(un + 1, (int32_t)CV_TR_RANGE(v)); } else str_cpy(un, "FIX", 8);
+        L = "MOVE"; m = CV_TR_MOVE(v);
+        if (CV_TR_RANGE(v) > 1u) { un[0] = 'R'; fmt_int(un + 1, (int32_t)CV_TR_RANGE(v)); } else U = "FIX";
+        goto sgn;
+    case CA_RAND: L = "RANGE"; m = (int32_t)(v % 7u); U = "DEG";
+    num:                                               /* (V10.8.78: VALUE 1.., one copy) */
+        fmt_int(val, m + 1);
         break;
-    case CA_RAND: str_cpy(lb, "RANGE", 8); fmt_int(val, (int32_t)(v % 7u) + 1); str_cpy(un, "DEG", 8); break;
     case CA_LOCK: {                                    /* (V10.7.59) FILL: BANK, its name (a kit's / a synth's), STAIR xN */
         static const char DB[] = "SNARE\0" "TOMS\0" "HATS\0" "KICK\0" "CLAPS\0" "BREAK\0" "RIM\0" "MIX";   /* (V10.8.71: packed, str_nth) */
         static const char SB[] = "ROLL\0" "UP\0" "DOWN\0" "OCTAVE\0" "TRIPLET\0" "FADE\0" "RANDOM\0" "RISE";   /* (V10.8.71: packed, str_nth) */
-        str_cpy(lb, "BANK", 8);
-        if (v < 8u) str_cpy(val, t->engine == ENGI_DRUM ? str_nth(DB, (unsigned)(v)) : str_nth(SB, (unsigned)(v)), 8);
-        else if (v == 8u) str_cpy(val, "RANDOM", 8);
-        else { str_cpy(val, "STAIR", 8); un[0] = 'x'; fmt_int(un + 1, (int32_t)(v - 8u)); }
+        L = "BANK";
+        if (v < 8u) V = str_nth(t->engine == ENGI_DRUM ? DB : SB, (unsigned)(v));
+        else if (v == 8u) V = "RANDOM";
+        else { V = "STAIR"; un[0] = 'x'; fmt_int(un + 1, (int32_t)(v - 8u)); }
         break;
     }
-    case CA_RAMP: {                                    /* (V10.6v) FROM over its CURVE ("KNOB" "EXP"); no LOCK on the step:
-                                                         * NO LOCK (it does nothing) */
+    case CA_RAMP: {                                    /* (V10.6v) FROM over its CURVE ("KNOB" "EXP") */
         static const char CRV[] = "LIN\0" "EXP\0" "LOG\0" "S\0" "STEPS\0" "ZIGZAG";   /* (V10.8.71: packed, str_nth) */
-        static const char *const FR[2][3] = {{"KNOB", "HOLD", "PING"}, {"OPP", "OP HOLD", "OP PING"}};   /* (V10.7.62) its
-                                                         * END on the label (BACK: FROM alone, as before): the card's
-                                                         * value has no room for a unit beside EXP or ZIGZAG */
-        str_cpy(lb, !motion_lock_at(t, (uint32_t)(s - t->step) % NSTEP) ? "NO LOCK" : FR[CV_RAMP_OPP(v)][CV_RAMP_END(v) % 3u], 8);
-        str_cpy(val, str_nth(CRV, (unsigned)(CV_RAMP_CURVE(v))), 8);
+        static const char FR[] = "KNOB\0" "HOLD\0" "PING\0" "OPP\0" "OP HOLD\0" "OP PING";   /* (V10.7.62) its END on the
+                                                         * label (BACK: FROM alone, as before): the card's value has no
+                                                         * room for a unit beside EXP or ZIGZAG (V10.8.78: packed, str_nth) */
+        L = str_nth(FR, (unsigned)(CV_RAMP_OPP(v) * 3u + CV_RAMP_END(v) % 3u));   /* (V10.8.78: no NO LOCK; without one
+                                                         * it is MOD's source RAMP) */
+        V = str_nth(CRV, (unsigned)(CV_RAMP_CURVE(v)));
         break;
     }
-    case CA_SOUND: str_cpy(lb, "HIT", 8); str_cpy(val, HIT[v % 3u], 8); break;
-    case CA_CHORD: str_cpy(lb, "CHORD", 8); str_cpy(val, PN_AT(N_CHRD, 1u + v % CD_POW), 8); break;
-    case CA_SHIFT: str_cpy(lb, "MOVE", 8); m = (int32_t)(v % 127u) - 63; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;   /* (ST as BEND: "-63 STEPS" was cut to "-.." on the card) */
-    case CA_BEND: str_cpy(lb, "BEND", 8); m = (int32_t)(v % 25u) - 12; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;
+    case CA_SOUND: L = "HIT"; V = str_nth(GRID_HIT, 5u + v % 3u); break;
+    case CA_CHORD: L = "CHORD"; V = PN_AT(N_CHRD, 1u + v % CD_POW); break;
+    case CA_SHIFT: case CA_BEND:                       /* (SHIFT's ST as BEND's: "-63 STEPS" was cut to "-.." on the card) */
+        L = a == CA_SHIFT ? "MOVE" : "BEND";
+        m = a == CA_SHIFT ? (int32_t)(v % 127u) - 63 : (int32_t)(v % 25u) - 12;
+        U = "ST";
+    sgn:                                               /* (V10.8.78: the signed VALUEs, one copy) */
+        val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m);
+        break;
     default: break;
     }
+    if (L) str_cpy(lb, L, 8);                          /* (V10.8.78: the labels, values and units, one copy each) */
+    if (V) str_cpy(val, V, 8);
+    if (U) str_cpy(un, U, 8);
 }
 static int keys_pg(uint32_t g) { return !ui.home && !ui.menu && !ui.confirm && !ui.layer && cur_page()->graph == g; }   /* (V10.6o) */
 static int ckeys_on(void) { return keys_pg(GR_COMP); }   /* (seq2g) */
@@ -1205,8 +1217,8 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
             step_clear(s);
     }
 }
-/* (0.8.5) the grid's HIT of lane l at step i as one list: --, ON, then its modes x2 x4 x8 SHORT GHOST FLAM (0..7) */
-static const char *const GRID_HIT[LM_N + 1] = {"--", "ON", "x2", "x4", "x8", "SHORT", "GHOST", "FLAM"};
+/* (0.8.5) the grid's HIT of lane l at step i as one list (GRID_HIT, above: 0..7) */
+_Static_assert(LM_N == 7, "GRID_HIT: --, ON and the modes");
 static uint32_t grid_hit_of(const step_t *s, uint32_t l)
 {
     return (step_lanes_of(TSEL,s) >> (l % NLANE)) & 1u ? 1u + step_lmode(s, l) : 0u;

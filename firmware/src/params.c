@@ -31,7 +31,7 @@ static const char PNB[] =
     /* N_MXM */ "M1\0" "M2\0" "M3\0" "M4\0"
     /* N_VPAL */ "MIXED\0" "THERMAL\0" "ORG/BLUE\0" "GRN/RED\0" "AMBER\0" "MONO\0"
     /* N_RFOLW */ "OFF\0" "T1\0" "T2\0" "T3\0" "T4\0" "T5\0" "T6\0"
-    /* N_MSRC */ "OFF\0" "LFO\0" "ENV\0" "VEL\0" "KEY\0" "RAND\0" "MODW\0" "AT\0" "EXPR\0" "M1\0" "M2\0" "M3\0" "M4\0" "MSEQ\0" "NOISE\0" "PROX\0" "ENV2\0" "IN ENV\0" "T1 ENV\0" "T2 ENV\0" "T3 ENV\0" "T4 ENV\0" "T5 ENV\0" "T6 ENV\0" "OCT+\0" "OCT-\0"
+    /* N_MSRC */ "OFF\0" "LFO\0" "ENV\0" "VEL\0" "KEY\0" "RAND\0" "MODW\0" "AT\0" "EXPR\0" "M1\0" "M2\0" "M3\0" "M4\0" "MSEQ\0" "NOISE\0" "PROX\0" "ENV2\0" "IN ENV\0" "T1 ENV\0" "T2 ENV\0" "T3 ENV\0" "T4 ENV\0" "T5 ENV\0" "T6 ENV\0" "OCT+\0" "OCT-\0" "RAMP\0"
     /* N_MDST */ "OFF\0" "PITCH\0" "CUT\0" "SHP\0" "AMP\0" "PAN\0" "DIST\0" "CHO\0" "DLY\0" "REV\0" "L.RATE\0" "L.PIT\0" "E1\0" "E2\0" "E3\0" "E4\0" "E5\0" "E6\0" "E7\0" "E8\0" "CLIP\0" "PNCH\0" "D.TIM\0" "D.FB\0" "D.TON\0" "D.MIX\0" "R.SIZ\0" "R.DMP\0" "C.RAT\0" "C.DEP\0" "F.CUT\0" "LEVEL\0" "M1\0" "M2\0" "M3\0" "M4\0"
     /* N_CHRD */ "OFF\0" "TRIAD\0" "7TH\0" "ADD9\0" "SUS2\0" "SUS4\0" "MAJ\0" "MIN\0" "7\0" "MAJ7\0" "MIN7\0" "POWER\0" "POP\0" "JAZZ\0" "SOUL\0" "DREAM\0" "QUART\0" "\0"
     /* N_DTYPE (V10.8.72: BYTE's formulas appended) */ "SOFT\0" "HARD\0" "FOLD\0" "CRUSH\0" "RECT\0" "AMP\0" "RING\0" "STEPS\0" "XOR\0" "WOB\0" "SFOLD\0" "SAT\0"
@@ -102,22 +102,22 @@ static const char PNB[] =
 #define N_RFOLW ((const char *const *)(PNB + 783))
 #define N_RFOLW_N 7u
 #define N_MSRC ((const char *const *)(PNB + 805))
-#define N_MSRC_N 26u
-#define N_MDST ((const char *const *)(PNB + 935))
+#define N_MSRC_N 27u
+#define N_MDST ((const char *const *)(PNB + 940))
 #define N_MDST_N 36u
-#define N_CHRD ((const char *const *)(PNB + 1096))
+#define N_CHRD ((const char *const *)(PNB + 1101))
 #define N_CHRD_N 18u
-#define N_DTYPE ((const char *const *)(PNB + 1178))
+#define N_DTYPE ((const char *const *)(PNB + 1183))
 #define N_DTYPE_N 12u
-#define N_LWAVE6 ((const char *const *)(PNB + 1237))
+#define N_LWAVE6 ((const char *const *)(PNB + 1242))
 #define N_LWAVE6_N 6u
 #define N_LWAVE N_LWAVE6
 #define N_LWAVE_N 5u
-#define N_FTYPE ((const char *const *)(PNB + 1263))
+#define N_FTYPE ((const char *const *)(PNB + 1268))
 #define N_FTYPE_N 5u
-#define N_RTYPE ((const char *const *)(PNB + 1283))
+#define N_RTYPE ((const char *const *)(PNB + 1288))
 #define N_RTYPE_N 5u
-#define N_DTIME ((const char *const *)(PNB + 1312))
+#define N_DTIME ((const char *const *)(PNB + 1317))
 #define N_DTIME_N (DT_DOT + 3u)
 #define PN_AT(l, i) str_nth((const char *)(l), (unsigned)(i))   /* a packed list's name i */
 static const char *desc_nm(const param_desc_t *d, int32_t i)   /* an enum's name i (a list of PNB's or of pointers) */

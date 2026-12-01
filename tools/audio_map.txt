@@ -944,16 +944,16 @@ load_take 18 text load_cost_q8
 lock_held 198 text cur_page grid_on key_black key_place live_rec_sel name_on tsel_p
 lock_id 84 text lock_page_ok motion_param trk_engp tsel_p
 lock_page_ok 68 text motion_param
-lofi_bmorph 46 text lofi_byte
-lofi_bsel 110 text
-lofi_byte 1408 text *
-lofi_byte_render 1268 text ! lofi_bsel lofi_mut lofi_sync
+lofi_bmorph 134 text lofi_byte lofi_mut
+lofi_bmr 208 text
+lofi_byte 1416 text
+lofi_byte_render 1256 text lofi_byte lofi_mut lofi_sync
 lofi_desc 158 text * trk_slot
 lofi_float 1842 text mul64_sh15 sine_i
 lofi_float_render 960 text lofi_float lofi_mut lofi_sync
 lofi_mut 126 text
 lofi_note_on 40 text *
-lofi_render 392 text * lofi_byte_render lofi_float_render memcpy mu_voice
+lofi_render 422 text * lofi_bmr lofi_byte_render lofi_float_render memcpy mu_voice
 lofi_sync 84 text
 lowest_held 80 text
 lv_neutral 44 text

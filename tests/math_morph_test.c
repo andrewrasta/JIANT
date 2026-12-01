@@ -7,7 +7,7 @@
  *   MORPH 0     A alone, bit for bit as before (the hashes of b983fbb3, V10.8.77: with VAR, BEND, LOOP, ALGO 128 ..
  *               191, WAVE SYNC), whatever ALGO B holds
  *   MORPH 127   B alone, as ALGO = B (its own start, BYTE_T0; with VAR BEND LOOP; SYNC too)
- *   between     neither; B from its own start (lofi_bsel packs B's start less A's); USER as A morphs as its bytecode's
+ *   between     neither; B from its own start (lofi_bmr, lofi_bmorph: each formula's own start, VAR and BEND); USER as A morphs as its bytecode's
  *               formula does
  *   a factory sound, a store of before: MORPH 0; the knobs on BYTE's MORE (none on FLOAT's); a track of zeros: A
  * Built and run by CI (voice-user-check.yml) */
@@ -66,12 +66,6 @@ static uint32_t bhash(int16_t w, int16_t a, int16_t bs, int16_t ms, int16_t var,
     vh_sh_c[0] = 0;
     return h;
 }
-static uint32_t bsel2(const int16_t *p, uint32_t *t0)  /* lofi_bsel: f, *t0 its start */
-{
-    uint64_t r = lofi_bsel(p);
-    *t0 = (uint32_t)(r >> 32);
-    return (uint32_t)r;
-}
 #define BS(f) ((int16_t)(((f) * 8 + 2) / 3))            /* ALGO B's stored value for formula f (0 .. 47: B01 .. B48) */
 #define M(x) ((int16_t)(x))                             /* MORPH x */
 
@@ -102,27 +96,26 @@ static int byte_morph(void)
     mid = bhash(5, 4, BS(7), M(64), 0, 0, 0, 60);
     ab = bhash(5, 4, BS(7), M(1), 0, 0, 0, 60);
     bad += check("MATH BYTE MORPH 1, 64: between, neither A nor B; 64 not 1", mid != a0 && mid != b0 && ab != a0 && ab != mid);
-    {   /* lofi_bsel: the block's formula, its start, B's start less A's */
-        int16_t p[P_COUNT];
-        uint32_t t0, g;
-        memset(p, 0, sizeof p);
-        p[P_E2] = 4; p[P_MALGB] = BS(7); p[P_MMRPH] = M(0);
-        g = bsel2(p, &t0);
-        ok = g == 1u && t0 == 0u;
-        p[P_MMRPH] = M(127);
-        g = bsel2(p, &t0);
-        ok &= g == 7u && t0 == 31u << 9;
-        p[P_MMRPH] = M(64);
-        g = bsel2(p, &t0);
-        ok &= (g & 63u) == 62u && (g >> 6 & 63u) == 1u && (g >> 12 & 63u) == 7u && (g >> 18 & 127u) == 64u &&
-              ((int32_t)g >> 26) == 31 && t0 == 0u;
-        p[P_E2] = 28; p[P_MALGB] = BS(0);               /* (B08 to B01: B's start before A's) */
-        g = bsel2(p, &t0);
-        ok &= ((int32_t)g >> 26) == -31 && t0 == 31u << 9;
-        p[P_E2] = MU_ALGO;                              /* (USER: its start 0, its formula 63) */
-        g = bsel2(p, &t0);
-        ok &= (g >> 6 & 63u) == 63u && ((int32_t)g >> 26) == 0 && t0 == 0u;
-        bad += check("MATH BYTE MORPH between: A, B, MORPH and B's own start (less A's) packed once a block", ok);
+    {   /* lofi_bmr: the render's shadow (its formula; between, 62 and no start VAR BEND) and this core's lofi_mx */
+        track_t *t = &trk[2], *r;
+        int16_t sh[P_E7 - P_FTYPE + 1];
+        vmod_t m;
+        const uint32_t *k = lofi_mx[0];
+        memset(t->p, 0, sizeof t->p); memset(&m, 0, sizeof m);
+        m.shape = 64 << 8;
+        t->p[P_E1] = RW_BYTE; t->p[P_E2] = 4; t->p[P_E3] = 40; t->p[P_E6] = 70; t->p[P_E7] = 30; t->p[P_MALGB] = BS(7);
+        t->p[P_MMRPH] = M(127);
+        r = lofi_bmr(t, sh, &m);
+        ok = r->p[P_E2] == 28 && r->p[P_E3] == 40 && r->p[P_E6] == 70 && r->p[P_E7] == 30 && r->p[P_E1] == RW_BYTE;
+        t->p[P_MMRPH] = M(64);
+        r = lofi_bmr(t, sh, &m);
+        ok &= r->p[P_E2] == 248 && r->p[P_E3] == 0 && r->p[P_E6] == 0 && r->p[P_E7] == 30 && t->p[P_E2] == 4;
+        ok &= (k[0] & 63u) == 1u && (k[0] >> 6 & 63u) == 7u && (k[0] >> 12 & 127u) == 64u && (k[0] >> 19 & 127u) == 40u &&
+              (k[0] >> 26 & 15u) == 13u - 70u / 11u && k[1] == (31u << 9) << 16;
+        t->p[P_E2] = MU_ALGO;                           /* (USER as A: its formula 63, its start 0) */
+        r = lofi_bmr(t, sh, &m);
+        ok &= (k[0] & 63u) == 63u && (k[1] & 0xFFFFu) == 0u;
+        bad += check("MATH BYTE MORPH: the render's shadow (127: B; between: 62, no start VAR BEND), A B MORPH VAR BEND starts", ok);
     }
     {   /* USER as A: its bytecode (B01's) morphs as B01 does (at C4, under the 11 kHz cap: B01 bit for bit) */
         const mu_gold_t *b01 = &MU_GOLD[0];
@@ -155,13 +148,8 @@ static int byte_morph(void)
     set_engine_of(&trk[0], ENGI_ANALOG);
     ok &= str_eq(track_desc(&trk[0], P_MORPH)->label, "MORPH") && track_desc(&trk[0], P_MORPH)->max == 127;
     bad += check("MATH: ALGO B, MORPH (0 %, a knob right 1, a record's) on BYTE's MORE; none on FLOAT's; WHEEL ANALOG as before", ok);
-    {                                                   /* (a track of zeros, as tests build them: A alone) */
-        int16_t z[P_COUNT];
-        uint32_t t0;
-        memset(z, 0, sizeof z);
-        z[P_E2] = 28;
-        ok = bsel2(z, &t0) == 7u && t0 == 31u << 9;
-    }
+    ok = bhash(5, 4, 0, 0, 0, 0, 0, 60) == 0x31976fa8u;   /* (a track of zeros, as tests build them: ALGO B and MORPH
+                                                         * 0, A alone as before) */
     bad += check("MATH: a track of zeros plays ALGO A alone (MORPH 0)", ok);
     return bad;
 }

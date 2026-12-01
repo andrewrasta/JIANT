@@ -1203,7 +1203,10 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
     if (s->time != ST_NOTE) {                    /* a REST or a TIE: an empty step (nothing to turn off) */
         if (!on)
             return;
-        step_clear(s);
+        s->n = s->flags = s->vel = s->hit = s->acc = 0;   /* (V10.8.78, the RAMP's tester: was step_clear, a RAMP put on
+                                                         * the empty step gone when it was held to lock it) its notes and
+                                                         * hits; its components and CHANCE kept */
+        s->lm[0] = s->lm[1] = s->lm[2] = 0;
         s->time = ST_NOTE;
     }
     grid_own(t,s, l % NLANE);
@@ -1656,6 +1659,7 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         t->p[P_TVEL] = 0;                             /* every note at 100, its ACCENTs still 127 */
     if (e == &ENG_LOFI || e == &ENG_DRUM) {           /* (V10.6d) MATH: RTRG on, each note the formula from its start; */
         t->p[P_LRTRG] = e == &ENG_DRUM ? km : 1;
+        t->p[P_MALGB] = 0;                            /* (byte-morph) ALGO B B01 (DRUM: the ROTOR slot, none of its) */
         t->p[P_MTIME] = e == &ENG_LOFI;               /* (math-pitch) TIME LOCK (MT_LOCK): the note its pitch, not its
                                                          * rhythm (DRUM's IMAGE: 0, as the loop above left it) */
     }

@@ -569,10 +569,10 @@ static void rec_clear(void)
     load_begin(t, LOAD_PAT);
     track_defaults_steps(t);
     load_end(t);
-    latch_drop_req |= (uint8_t)(1u << (t - trk));       /* (0.6.19) the latched chord too (events_block) */
+    latch_drop_req |= (uint8_t)(1u << trk_slot(t));       /* (0.6.19) the latched chord too (events_block) */
     {   /* (0.6.28) which track: the others play on */
         char cb[16] = "T1 CLEARED";
-        cb[1] = (char)('1' + (t - trk));
+        cb[1] = (char)('1' + trk_slot(t));
         ui_say(cb, "");
     }
     ui.force = 1;

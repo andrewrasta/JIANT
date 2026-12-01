@@ -118,7 +118,7 @@ typedef struct {                 /* per voice */
 static drw_trk_t drw_t[NPART];
 static drw_vc_t drw_v[NPART][NVOICE];
 
-static uint32_t drw_part(const track_t *t) { return (uint32_t)(t - trk) % NPART; }
+#define drw_part trk_slot                               /* (byte-morph, flash: the same function, core.h's) */
 
 /* the bar level 0..8 of partial k: the registration plus SUB / BODY / TOP */
 static __attribute__((noinline)) int32_t drw_level(const int16_t *p, uint32_t k)   /* (0.8.5: noinline, as it was compiled while the

@@ -224,7 +224,7 @@ static void chord_label(const uint8_t *pn, uint32_t n, char *o)
 static __attribute__((noinline)) void graph_chord(const track_t *t)
 {
     uint32_t mask = scale_mask(t), c = 0, i, d, rt = (uint32_t)clamp(t->p[P_ROOT], 0, 11);
-    uint16_t tc = TRK_COL[(uint32_t)(t - trk) % 6u];
+    uint16_t tc = TRK_COL[trk_slot(t)];
     uint32_t key = last_note, kd, pd = 99u, snd = 0, k, n;
     uint8_t deg[12], pn[8];
     char nm[24];

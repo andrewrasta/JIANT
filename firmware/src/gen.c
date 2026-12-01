@@ -1742,7 +1742,7 @@ static __attribute__((noinline)) void gen_sound(track_t *t, uint32_t role, uint3
         }
     }
     if (e == EG_FM) t->p[P_E2] = (int16_t)clamp(t->p[P_E2] - grr(4, 20), -64, 63);   /* (warmer) */
-    uint32_t ti = (uint32_t)(t - trk);
+    uint32_t ti = trk_slot(t);
     int16_t *tg = &trk_gain[ti];
     *tg = (int16_t)((64 - clamp(t->p[P_SUS], 0, 64)) >> (role == RL_BASS ? (e == EG_A ? 7 : 4) : role == RL_PAD ? 4 : 3));   /* (V10.8.48: the track's GAIN the piece's, not a piece before's:
                                                          * what a low sustain takes made up: a lead's, an arp's 0 .. +8 dB,
@@ -2143,7 +2143,7 @@ static __attribute__((noinline)) void gfxs_own(track_t *t, uint32_t r, uint32_t 
  * envelope on the shape too */
 static __attribute__((noinline)) void gen_evolve(track_t *t, uint32_t r)
 {
-    uint32_t k = (uint32_t)(t - trk);
+    uint32_t k = trk_slot(t);
     if (r == RL_DRUM || r >= RL_N) return;
     if (!t->p[P_LD_PIT]) {
         if (!t->p[P_LD_FLT] && !t->p[P_LD_AMP]) {

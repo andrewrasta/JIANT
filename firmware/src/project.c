@@ -345,6 +345,10 @@ static void proj_phys_gone(project_t *q)
         for (k = 0; k < NTRK; k++)
             if (q->t[k].engine == ENGI_WEST)
                 west_from_noise(&q->t[k].p[P_E0]);
+            else if (q->t[k].engine == ENGI_LOFI)       /* (byte-morph) EDIT > MORPH's slot, BYTE's MORPH now: what a LOFI
+                                                         * track of before V10.6e kept there (its chip waves' morph, set
+                                                         * before WAVE BYTE) played nothing: 0, A alone as then */
+                q->t[k].p[P_MMRPH] = 0;
         q->phys = PROJ_PHYS;
         hit = 1;
     }

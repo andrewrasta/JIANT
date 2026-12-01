@@ -1314,7 +1314,7 @@ static VX_CODE void vx_fm6env(const track_t *t)
 {
     static const char *const STG[4] = {"ATK", "DEC", "SUS", "REL"};
     static const int32_t A[4] = {4, 12, 232, 126};
-    const uint8_t *op = fop_bytes((uint32_t)(t - trk));
+    const uint8_t *op = fop_bytes(trk_slot(t));
     vxfm_t o;
     vxf_t f = vx_uf(A, 100, 0);
     int32_t x[6], y[6], k, i, en = vx_level(t, 4, -1), px, py, e, a, r, u, sg = fop_stg & 3u;

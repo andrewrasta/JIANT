@@ -2906,7 +2906,7 @@ static void ui_input_frame(void)
                 load_begin(t, LOAD_PAT);
                 track_defaults_steps(t);
                 load_end(t);
-                latch_drop_req |= (uint8_t)(1u << (t - trk));   /* and the latched chord (events_block) */
+                latch_drop_req |= (uint8_t)(1u << trk_slot(t));   /* and the latched chord (events_block) */
                 if (kind == CF_CLEAR_TRK) {
                     char b[12] = "1 CLEARED";
                     b[0] = (char)('1' + ui.confirm_trk);

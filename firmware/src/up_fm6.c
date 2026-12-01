@@ -175,7 +175,7 @@ static int upf_lyric_store(uint32_t k, uint32_t tr)
 static void upf_track_load(track_t *t, uint32_t k)
 {
     uint8_t pk[FM6_PACKED], v[FP_SIZE + 1u];
-    uint32_t tr = (uint32_t)(t - trk);
+    uint32_t tr = trk_slot(t);
     if (tr >= NTRK) return;
     if (t->eng_req == ENGI_VOICE) { lyr_set(tr, upf_lyric(k)); return; }
     if (t->eng_req != ENGI_FM6) return;

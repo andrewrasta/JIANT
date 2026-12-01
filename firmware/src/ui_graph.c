@@ -154,7 +154,7 @@ static void graph_lfo(const track_t *t, uint16_t c)
     int32_t cy = graph_ht / 2, a = 38 * graph_ht / 100, ox = PANEL_X0 + a + 6, x0 = ox + a + 12, x, py = cy, i;
     int32_t val = mulq15(t->lfo_val, t->lfo_fade), sx = ox + (og_cos(t->lfo_ph >> 16) * a >> 15), sy = cy - val * a / 32768;
     uint32_t span = 0xFFFFFFFFu / (uint32_t)(PANEL_W - (x0 - PANEL_X0)) * 3u / 2u;
-    uint16_t tc = TRK_COL[(uint32_t)(t - trk) % 6u];
+    uint16_t tc = TRK_COL[trk_slot(t)];
     char b[16];
     (void)c;
     /* (V10.8.53) the axis (its orbit's dots gone: the room) */
@@ -221,8 +221,8 @@ static void graph_sing(const track_t *t)
     }
     str_cpy(b, PN_AT(N_LANG, lang), sizeof b);
     str_cat(b, " \xB7 ", 4);
-    str_cat(b, lyr == 0u && !lyr_get((uint32_t)(t - trk))[0] ? "W1" : PN_AT(N_LYRIC, lyr), 8);
-    if (lyr <= LYR_NW && (lyr || !lyr_get((uint32_t)(t - trk))[0])) {
+    str_cat(b, lyr == 0u && !lyr_get(trk_slot(t))[0] ? "W1" : PN_AT(N_LYRIC, lyr), 8);
+    if (lyr <= LYR_NW && (lyr || !lyr_get(trk_slot(t))[0])) {
         str_cat(b, " \xB7 ", 4);
         str_cat(b, PN_AT(N_THEME, (uint32_t)clamp(t->p[P_E1], 0, 127) >> 4), 8);
     }
@@ -243,8 +243,8 @@ static void graph_sing(const track_t *t)
         cv_text_in(x, 49 - AF_X_CAP_Y, w, &AF_X, b, k == s->i ? T_INK : k < s->i ? T_DIM : T_TEXT, f);
         x += w + 2;
     }
-    if (!lyr && lyr_get((uint32_t)(t - trk))[0]) {       /* the text from the word on */
-        sing_up(b, lyr_get((uint32_t)(t - trk)) + (s->to < LYR_LEN ? s->to : 0u), sizeof b);
+    if (!lyr && lyr_get(trk_slot(t))[0]) {       /* the text from the word on */
+        sing_up(b, lyr_get(trk_slot(t)) + (s->to < LYR_LEN ? s->to : 0u), sizeof b);
         cv_free_text(PANEL_X0, 68 - AF_X_CAP_Y, &AF_X, b, T_DIM, bg, lw);
     }
     /* the vowel chart: F2 2500 .. 600 Hz across, F1 250 .. 850 Hz down */

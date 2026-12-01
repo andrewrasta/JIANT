@@ -243,6 +243,34 @@ static int ramp_tests(void)
         printf("ramp:   the UI's lock (id %u, %d -> %d):", id, base, base + 20); for (i = 0; i < 16u; i++) printf(" %d", v[i]); printf("\n");
         rcheck("the FM-1's way: COMP KNOB 1 RAMP, STEP a step held + KNOB 1 its lock, PLAY: the lock glides there", ok);
     }
+    {   /* (V10.8.78, the RAMP's tester) a RAMP put on an EMPTY step of a DRUM track, then the step held + KNOB 1 to lock it:
+         * the hit the hold adds keeps the step's components (ui.c grid_hit cleared the whole step: the RAMP vanished) */
+        uint32_t a, k0, id;
+        ui_power_on(); song.sel = 3; t = &trk[3];
+        track_defaults_steps(t); t->p[P_SLEN] = 16;
+        go_page(GR_COMP); cursor_set(0); frame();
+        for (a = 0; a < 40u && comp_view() != CA_RAMP; a++) turn(EN_K1, 1);
+        ok = t->step[0].time != ST_NOTE && CO_ACT(t->step[0].comp) == CA_RAMP;
+        go_page(GR_ROLL); frame();
+        k0 = key_at(0, 0); id = lock_id(0);
+        fm1_in.notes |= 1u << k0; host_notes |= 1u << k0; frame();
+        turn(EN_K1, 20);
+        fm1_in.notes &= ~(1u << k0); frame();
+        ok &= CO_ACT(t->step[0].comp) == CA_RAMP && motion_lock_count(t) == 1u && t->step[0].time == ST_NOTE && t->step[0].hit;
+        {   /* grid_hit itself: a REST step with both components and a CHANCE: the hit added, the components and CHANCE kept */
+            step_t *s = &t->step[5];
+            step_clear(s);
+            s->comp = t->step[0].comp; s->carg = 9; s->comp2 = 3; s->carg2 = 4; s->cwhen = 5; s->ctime = 6;
+            s->clen[0] = 7; s->clen[1] = 8; s->cnm[0] = 1; s->cnm[1] = 2; s->probability = 50;
+            grid_hit(t, 5, 2, 1);
+            ok &= s->time == ST_NOTE && s->hit == 4u && s->carg == 9 && s->comp2 == 3 && s->carg2 == 4 && s->cwhen == 5 &&
+                  s->ctime == 6 && s->clen[0] == 7 && s->clen[1] == 8 && s->cnm[0] == 1 && s->cnm[1] == 2 &&
+                  s->probability == 50 && s->comp == t->step[0].comp && !s->n;
+        }
+        printf("ramp:   empty step + RAMP, then held + KNOB 1 (id %u): comp %u, locks %u\n", id, CO_ACT(t->step[0].comp),
+               motion_lock_count(t));
+        rcheck("a RAMP on an empty DRUM step stays when the step is held to lock it (grid_hit keeps the components)", ok);
+    }
     {   /* (V10.8.78, the owner) RAMP as a MOD source (mod.c MS_RAMP): a step's RAMP drives the matrix, with or without a
          * lock; nothing routed: as before */
         int32_t sg[40];

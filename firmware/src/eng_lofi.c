@@ -165,18 +165,17 @@ static uint32_t lofi_mut(uint32_t t, uint32_t v)
 /* (byte-morph) MORPH between the ends, lofi_byte's 62: t the window's time (LOOP's; lofi_bmr gave the render no start, VAR
  * nor BEND), each formula's own time made here as lofi_byte_render makes it for one alone (its start, VAR, BEND: A
  * exactly as at MORPH 0, B as at 127), the two bytes blended. This core's lofi_mx (lofi_bmr): [0] A (bits 0..5), B (6..11),
- * MORPH (12..18), VAR (19..25), BEND's shift (26..29); [1] A's start, B's start << 16 */
+ * MORPH (12..18), VAR (19..25), BEND's shift (26..); [1] A's start, B's start << 16 */
 static __attribute__((noinline)) uint32_t lofi_bmorph(uint32_t t, uint32_t a)
 {
     const uint32_t *k = lofi_mx[MC_CPU() & 1u];
-    uint32_t w = k[0], var = w >> 19 & 127u, bs = w >> 26 & 15u, ta, tb, x, y;
-    (void)a;
+    uint32_t w = k[0], st = k[1], var = w >> 19 & 127u, bs = w >> 26, x[2], j, u;
     a = 1u + (var >> 3);
-    ta = lofi_mut(t + (k[1] & 0xFFFFu), var);
-    tb = lofi_mut(t + (k[1] >> 16), var);
-    x = lofi_byte(w & 63u, bs ? ta ^ (ta >> bs) : ta, a) & 255u;
-    y = lofi_byte(w >> 6 & 63u, bs ? tb ^ (tb >> bs) : tb, a) & 255u;
-    return LOFI_BMIX(x, y, w >> 12 & 127u);
+    for (j = 0; j < 2u; j++, w >>= 6, st >>= 16) {     /* (A, then B) */
+        u = lofi_mut(t + (st & 0xFFFFu), var);
+        x[j] = lofi_byte(w & 63u, bs ? u ^ (u >> bs) : u, a) & 255u;
+    }
+    return LOFI_BMIX(x[0], x[1], k[0] >> 12 & 127u);
 }
 #define S(x) sine_i((uint32_t)(x) << 19)                 /* sin of x (t in Q8): a turn every 32 t */
 #define PM(y, k) ((uint32_t)(((int32_t)(y) * (int32_t)(k)) >> 6))   /* a sine (Q15) times k: k / 16 of a turn */

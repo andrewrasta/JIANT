@@ -130,8 +130,9 @@ static int byte_morph(void)
     /* a factory sound, a store of before: MORPH 0; the knobs on BYTE's MORE page, none on FLOAT's */
     ui_power_on();
     set_engine_of(&trk[0], ENGI_LOFI);
-    bad += check("MATH: a factory sound's MORPH 0 (TP's default, every store of before)",
-                 trk[0].p[P_MMRPH] == 0 && TP[P_MMRPH].def == 0 && param_store_def(ENGI_LOFI, P_MMRPH) == 0);
+    bad += check("MATH: a factory sound's MORPH 0 (TP's default, every store of before), its ALGO B B01; a kit's slot as before",
+                 trk[0].p[P_MMRPH] == 0 && TP[P_MMRPH].def == 0 && param_store_def(ENGI_LOFI, P_MMRPH) == 0 &&
+                 trk[0].p[P_MALGB] == 0 && (set_engine_of(&trk[1], ENGI_DRUM), trk[1].p[P_MALGB] == 127));
     trk[0].p[P_E1] = RW_BYTE;
     param_format(track_desc(&trk[0], P_MMRPH), trk[0].p[P_MMRPH], val, &u);
     ok = str_eq(track_desc(&trk[0], P_MALGB)->label, "ALGO B") && str_eq(track_desc(&trk[0], P_MMRPH)->label, "MORPH") &&

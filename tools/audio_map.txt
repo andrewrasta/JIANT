@@ -34,7 +34,7 @@ animal_init 136 text
 animal_note_on 32 text * an_mode
 animal_render 3806 text * an_exp2n an_inc
 apply_preset 72 text apply_preset_to drum_elsewhere trk_eng tsel_p ui_message
-apply_preset_to 544 text eng_gone fm6_adopt fm6_load_slot load_begin param_kept trk_eng trk_engp tsel_p
+apply_preset_to 550 text eng_gone fm6_adopt fm6_load_slot load_begin param_kept trk_eng trk_engp tsel_p
 arp_chord 188 text rec_note rec_on seq_note_on tvel
 arp_chord_off 50 text rec_release seq_note_off
 arp_off 68 text arp_chord_off rec_on rec_release seq_note_off
@@ -1636,7 +1636,7 @@ sw_timbre 262 bt clamp sw_family
 sw_ui_cards_bt 220 bt fmt_int hot_gauge_column str_nth sw_sv tsel_p
 sw_ui_knob_bt 136 bt accel clamp sw_sv sw_sv_put tsel_p
 sy_enter 248 text ph_fric sy_ms
-sy_entry 112 text sy_norm sy_word
+sy_entry 112 text * sy_norm sy_word
 sy_es_tok 470 text sy_isv
 sy_gen_word 1220 text ly_meta ly_pick ly_word str_cpy str_nth sy_phrase_len sy_rnd
 sy_isv 34 text

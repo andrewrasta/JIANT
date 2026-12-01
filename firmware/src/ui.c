@@ -1659,7 +1659,7 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         t->p[P_TVEL] = 0;                             /* every note at 100, its ACCENTs still 127 */
     if (e == &ENG_LOFI || e == &ENG_DRUM) {           /* (V10.6d) MATH: RTRG on, each note the formula from its start; */
         t->p[P_LRTRG] = e == &ENG_DRUM ? km : 1;
-        t->p[P_MALGB] = 0;                            /* (byte-morph) ALGO B B01 (DRUM: the ROTOR slot, none of its) */
+        t->p[P_MALGB] = e == &ENG_DRUM ? 127 : 0;     /* (byte-morph) MATH's ALGO B B01 (DRUM: TP's, as before) */
         t->p[P_MTIME] = e == &ENG_LOFI;               /* (math-pitch) TIME LOCK (MT_LOCK): the note its pitch, not its
                                                          * rhythm (DRUM's IMAGE: 0, as the loop above left it) */
     }

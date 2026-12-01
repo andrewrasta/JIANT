@@ -1168,7 +1168,7 @@ static __attribute__((noinline)) void comp_knob(uint32_t slot, int32_t steps)
         if (na == CA_ARP || na == CA_STUT) *lp = 3;     /* (an ARP, a STUTTER: four steps to start with) */
         if (na == CA_RAMP) {                            /* (V10.6v: a RAMP 16 steps; the step's LOCK is what it moves) */
             *lp = 15;
-            if (!motion_lock_at(TSEL, ui.cursor % NSTEP)) ui_message("LOCK A PARAM");
+            if (!motion_lock_at(TSEL, ui.cursor % NSTEP)) ui_message("LOCK A PARAM OR MOD>RAMP");   /* (V10.8.78) */
         }
         return;
     }
@@ -2005,13 +2005,12 @@ static void rec_clear_auto(uint32_t b)
  * keys moves on one step (wrapping inside LEN) */
 /* (0.6.37) the entry let go: a chord held for LEN steps (TIEs after it), or arpeggiated (ARP pressed while held): its
  * notes over the octaves in the ORDER, one every RES steps; the cursor after it */
-static const char *const ENT_ORD[4] = {"UP", "DOWN", "UP-DN", "RND"};
 static const char ENT_RES[] = "1/16\0" "1/8\0" "1/8.\0" "1/4";   /* (V10.8.71: packed, str_nth) */
 static void ent_message(void)
 {
     char a[24], b[24];
     if (ui.ent_arp) {
-        str_cpy(a, "ARP ", sizeof a); str_cat(a, ENT_ORD[ui.ent_ord & 3u], 8);
+        str_cpy(a, "ARP ", sizeof a); str_cat(a, str_nth(ENT_ORD, ui.ent_ord & 3u), 8);   /* (ui.c) */
         str_cpy(b, str_nth(ENT_RES, (unsigned)((ui.ent_res - 1u) & 3u)), 8); str_cat(b, " x", 4);
         fmt_cat(b, ui.ent_oct); str_cat(b, " OCT", 6);
     } else {
@@ -2481,7 +2480,7 @@ static const char MX_SRC_FULL[] =   /* (V10.8.69: packed, str_nth; was a table o
     "OFF\0" "LFO\0" "ENVELOPE\0" "VELOCITY\0" "KEY TRACK\0" "RANDOM\0" "MOD WHEEL\0" "AFTERTOUCH\0"
     "EXPRESSION\0" "MACRO 1\0" "MACRO 2\0" "MACRO 3\0" "MACRO 4\0" "MOD SEQUENCE\0" "NOISE\0" "PROXIMITY\0"
     "ENVELOPE 2\0" "INPUT LEVEL\0" "T1 LEVEL\0" "T2 LEVEL\0" "T3 LEVEL\0" "T4 LEVEL\0" "T5 LEVEL\0"
-    "T6 LEVEL\0" "OCT+ KEY\0" "OCT- KEY";
+    "T6 LEVEL\0" "OCT+ KEY\0" "OCT- KEY\0" "STEP RAMP";   /* (V10.8.78: RAMP, the step component's) */
 static const char MX_DST_FULL[] =   /* (V10.8.69: packed, str_nth; was a table of pointers) */
     "OFF\0" "PITCH\0" "FILTER CUTOFF\0" "SHAPE\0" "AMP\0" "PAN\0" "DIST SEND\0" "CHORUS SEND\0" "DELAY SEND\0"
     "REVERB SEND\0" "LFO RATE\0" "VIBRATO\0" "\0" "\0" "\0" "\0" "\0" "\0" "\0" "\0" "MASTER CLIP\0"

@@ -1344,7 +1344,13 @@ to the last step).
   - **RAMP** (V10.6v, in JUMP's place: a JUMP of before is dropped): the step's first parameter lock is the parameter
     and its target; the value glides there **FROM KNOB** (the knob's value) or **OPP** (the other end of its range),
     over 1–32 steps or 1–16 bars, along a CURVE: LIN, EXP, LOG, S, STEPS, ZIGZAG. It never restarts itself while it
-    runs, and glides back to the knob at its end and on STOP. No lock on the step: nothing. Not on GLO > G.COMP.
+    runs, and glides back to the knob at its end and on STOP. Not on GLO > G.COMP.
+    (V10.8.78) **No lock on the step: RAMP is a modulation source.** The MOD matrix's source **RAMP** follows it: 0 → 1
+    (FROM OPP: 1 → 0) along its CURVE over its LENGTH, from the step it is on, then as its END says (back to 0, HOLD,
+    PING); route it in MOD (SRC RAMP, any DEST, AMT) to sweep a filter, a send, an EDIT knob, the delay time, a macro...
+    A step with a lock glides the lock as before (MOD's RAMP stays 0 then). One RAMP runs per track (the last launched;
+    a lockless one does not cut a lock's glide on its way). Placed without a lock, SEQ > COMP says
+    LOCK A PARAM OR MOD>RAMP.
   - **SHIFT**: the steps after it played from another place, round within the pattern (a playback map: the steps
     themselves never move), on the passes its condition picks. **CHORD**: the step's note played as a chord.
   - **SOUND** (a DRUM track): SHORT, GHOST or FLAM hits. **BEND** (kept from before): the note glides ±12 semitones.
@@ -2334,7 +2340,9 @@ curve where the bar would be.
   - Sources: OFF, LFO, ENV, VEL, KEY, RAND, MODW (MIDI CC1), AT (aftertouch), EXPR (CC11), **M1–M4**, **STEP** (MSEQ), **NOISE** (a smooth random wander, a new value about every 46 ms: a living wobble on
     the filter, the pan, a send), PROX, ENV2, IN ENV, T1 ENV–T6 ENV, and (V10.7.22) **OCT+** / **OCT-** (the expression
     keys, a note held + OCT+ / OCT−: OCT+ the bend's eased 0→1 curve, OCT- the vibrato faded in; routed, they move the DEST
-    instead of the pitch; for a tremolo on AMP use a negative AMT).
+    instead of the pitch; for a tremolo on AMP use a negative AMT), and (V10.8.78) **RAMP** (the track's step component
+    RAMP on a step without a lock: 0→1 over its LENGTH along its CURVE, launched each time that step plays; 0 when
+    stopped).
   - Destinations: PITCH, CUT, SHP, AMP, PAN, DIST, CHO, DLY, REV, RATE (LFO rate), VIB, **E1–E8** (the engine's own
     EDIT knobs, shown by name), **CLIP** and **PNCH** (the master), and (0.7.0) the FX buses: **D.TIM D.FB D.TON D.MIX**
     (DELAY TIME, FDBK, TONE, MIX), **R.SIZ R.DMP** (REVERB SIZE, DAMP), **C.RAT C.DEP** (CHORUS RATE, DEPTH). AMT 64 at a

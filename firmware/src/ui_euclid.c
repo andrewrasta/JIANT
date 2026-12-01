@@ -454,7 +454,7 @@ static param_desc_t eu_d;
 static const param_desc_t *eu_desc(uint32_t k, int16_t **valp)
 {
     static const char *const LN[NLANE + 1] = {"ALL", "BD", "SD", "CP", "CH", "OH", "TM", "RS", "CB"};
-    static const char *const MD[2][EU_M] = {{"CONTOUR", "RANGE", "MOTIF", "VARY"}, {"ACCENT", "GHOST", "RATCHET", "VARY"}};
+    static const char MD[] = "CONTOUR\0" "RANGE\0" "MOTIF\0" "VARY\0" "ACCENT\0" "GHOST\0" "RATCHET\0" "VARY";   /* (V10.8.78: packed, str_nth) */
     static const char *const CT[7] = {"WALK", "UP", "DOWN", "ARCH", "WAVE", "LEAP", "RANDOM"};   /* (V10.7.66, the owner) */
     static const char *const MO[5] = {"OFF", "2", "3", "4", "8"};
     static const char *const RO[4] = {"MELODY", "CHORDS", "BASS", "ARP"};   /* (V10.7.67, the owner) */
@@ -472,7 +472,7 @@ static const param_desc_t *eu_desc(uint32_t k, int16_t **valp)
     else if (k == EK_K4) { eu_d.label = "ROLE"; eu_d.fmt = F_ENUM; eu_d.max = 3; eu_d.names = RO; eu_v[k] = e->role; }   /* (V10.8.35, the
                                                          * owner: what the track plays, up front; VARY on MELODY) */
     else {
-        eu_d.label = MD[dr][k - EK_M0]; eu_d.max = 100; eu_v[k] = e->m[k - EK_M0];
+        eu_d.label = str_nth(MD, dr * EU_M + (k - EK_M0)); eu_d.max = 100; eu_v[k] = e->m[k - EK_M0];
         if (!dr && k == EK_M0) { eu_d.fmt = F_ENUM; eu_d.max = 6; eu_d.names = CT; }   /* (a melody: CONTOUR RANGE MOTIF CHORD) */
         else if (!dr && k == EK_M0 + 1u) { eu_d.min = 2; eu_d.max = 15; eu_v[k] = e->m[1] ? e->m[1] : 5; }
         else if (!dr && k == EK_M0 + 2u) { eu_d.fmt = F_ENUM; eu_d.max = 4; eu_d.names = MO; }

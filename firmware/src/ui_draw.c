@@ -1679,7 +1679,7 @@ static void draw_columns(void)
         fmt_int(sl + 1, TSEL->p[P_SLEN]);
         jam_card();
         hot_text_column(1, "LANE", drum_lane_name(TSEL, ui.lane));
-        text_column(2, "HIT", GRID_HIT[grid_hit_of(st, ui.lane)], on ? VAL(2u) : T_DIM);   /* (0.8.5: its mode) */
+        text_column(2, "HIT", str_nth(GRID_HIT, grid_hit_of(st, ui.lane)), on ? VAL(2u) : T_DIM);   /* (0.8.5: its mode) */
         text_column(3, "ACC", ac ? "ON" : "--", ac ? VAL(3u) : T_DIM);
         return;
     }

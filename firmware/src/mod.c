@@ -38,7 +38,16 @@
  * and the engines read t->p as before. An engine reads its parameters in note_on (events_block) unmodulated.
  * Nothing active (every slot with SRC, DST or AMT at 0): no work, and the sound is bit-identical. */
 enum { MS_OFF, MS_LFO, MS_ENV, MS_VEL, MS_KEY, MS_RAND, MS_MODW, MS_AT, MS_EXPR, MS_M1, MS_STEP = MS_M1 + 4, MS_NOISE, MS_PROX, MS_ENV2,
-       MS_FOLLOW, MS_T1, MS_OCTUP = MS_T1 + NTRK, MS_OCTDN, MS_N };   /* (V10.54) FOLLOW: the audio input's envelope */
+       MS_FOLLOW, MS_T1, MS_OCTUP = MS_T1 + NTRK, MS_OCTDN, MS_RAMP, MS_N };   /* (V10.54) FOLLOW: the audio input's envelope */
+/* (V10.6v) RAMP (core.h CV_RAMP_*, seq.c ramp_run): a track's one gliding parameter (the RAMP launched last): its id + 1 (0
+ * none), the step that launched it, VALUE, LENGTH - 1; how far, Q24 of the way (past RAMP_ONE: the knob's value coming
+ * back, in samples); the lock's value it goes to. (V10.8.78, the owner) id RAMP_MOD: a RAMP on a step without a lock, the
+ * matrix's source RAMP (MS_RAMP, kx_src): `to` its value, Q15, 0 -> 1 along its CURVE over its LENGTH (FROM OPP: 1 -> 0;
+ * END: BACK to 0, HOLD, PING), as a lock's value would glide */
+typedef struct { uint8_t id, st, val, len; uint32_t pos; int16_t to; uint8_t back; } ramp_t;   /* (back: BOUNCE on its
+                                                     * way back, V10.7.62) */
+static ramp_t rmp[NTRK] __attribute__((section(".bss.swarm")));   /* (out of the merged statics, as fx.c's djf; seq.c's) */
+#define RAMP_MOD 0xFFu
 /* (V10.7.22, the owner) OCT+ / OCT-: the expression keys as sources (seq.c kx_block), 0..1 / bipolar; a route from one on
  * the track takes it off the pitch (OCT+ no bend, OCT- no pitch vibrato) */   /* (V10.22) ENV2: ENV > ENV 2, per voice */
 static volatile int16_t mod_prox;   /* (V10.14) PROX, the Bluetooth proximity: 0..32767 (bt.c bt_prox_step, the main loop; 0
@@ -224,11 +233,14 @@ static __attribute__((noinline)) int32_t kx_shape(uint32_t i, uint32_t k)
     int32_t x = (kx_amt[i][1] + 8) >> 4, q = (int16_t)kx_ph[i];
     return k ? (x * x >> 12) * (3 * 4096 - 2 * x) >> 12 : q * (32768 - (q < 0 ? -q : q)) >> 13;
 }
-/* (V10.7.22) the sources: OCT+ the bend's curve, Q15 (OCT BEND OFF: 0), OCT- the vibrato, its depth faded in, bipolar.
+/* (V10.7.22) the sources: OCT+ the bend's curve, Q15 (OCT BEND OFF: 0), OCT- the vibrato, its depth faded in, bipolar;
+ * (V10.8.78) RAMP (rmp[], seq.c ramp_run).
  * (Out of line, as kx_shape and kx_route: new code at the image's end, the sound's code where it was) */
 static __attribute__((noinline)) int32_t kx_src(const track_t *t, uint32_t s)
 {
     uint32_t i = (uint32_t)(t - trk);
+    if (s == MS_RAMP)                                   /* (V10.8.78) the step component RAMP running (stopped: 0) */
+        return song.playing && rmp[i].id == RAMP_MOD ? rmp[i].to : 0;
     return s == MS_OCTUP ? (kx_semi ? kx_shape(i, 1u) << 3 : 0) : kx_shape(i, 0u) * (kx_amt[i][0] >> 1) >> 15;
 }
 /* track i's slots routing OCT- (bit 0) / OCT+ (bit 1): those keys are off its pitch (seq.c kx_block) */
@@ -244,7 +256,8 @@ static __attribute__((noinline)) uint32_t kx_route(uint32_t i)
 /* source s of the track: the per-track ones, the per-voice ones of the latest note-on */
 static int32_t mod_tsrc(const track_t *t, uint32_t s, int32_t lfo)
 {
-    if (s >= MS_T1) return s < MS_OCTUP ? track_env[s - MS_T1] : kx_src(t, s);   /* (V10.7.22 OCT+ OCT-: the keys) */
+    if (s >= MS_T1) return s < MS_OCTUP ? track_env[s - MS_T1] : kx_src(t, s);   /* (V10.7.22 OCT+ OCT-: the keys; V10.8.78
+                                                         * RAMP) */
     if ((s == MS_ENV || s == MS_ENV2) && (t->m_vi >= NVOICE || !t->v[t->m_vi].active)) return 0;
     switch (s) {
     case MS_LFO:

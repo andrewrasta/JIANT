@@ -121,10 +121,9 @@ static uint32_t layer_btn(void) { return LAYERS[ui.layer % LAYER_N].btn; }
 static uint32_t layer_open(void);
 static const char *layer_head(void)                     /* FX: LATCH, and the MIDI effects' tracks (A#4) */
 {
-    static const char *const H[3][3] = {{"[FX] HOLD", "[FX] HOLD", "[FX] HOLD"},   /* (V10.7.59: every track, no SYN DRM) */
-                                        {"[FX] LATCH", "[FX] LATCH", "[FX] LATCH"},
-                                        {"[FX] LOCKED", "[FX] LOCKED", "[FX] LOCKED"}};
-    return ui.layer == LAYER_FX ? H[fx_lock && !ui.ly ? 2 : perf_latch_on ? 1 : 0][pfx_tgt % 3u] : LAYERS[ui.layer % LAYER_N].head;
+    static const char H[] = "[FX] HOLD\0" "[FX] LATCH\0" "[FX] LOCKED";   /* (V10.7.59: every track, no SYN DRM; V10.8.78:
+                                                         * one per state, packed) */
+    return ui.layer == LAYER_FX ? str_nth(H, fx_lock && !ui.ly ? 2u : perf_latch_on ? 1u : 0u) : LAYERS[ui.layer % LAYER_N].head;
 }
 static uint32_t layer_open(void)
 {

@@ -1065,12 +1065,12 @@ static uint32_t comp_vat(uint32_t a, uint32_t i)
     }
 }
 static void rate_name(const track_t *t, uint32_t n, char *b);
+static const char *const GRID_HIT[LM_N + 1];                 /* (byte-morph: comp_vname's HIT its last three) */
 /* KNOB 4's column: its label, value, unit */
 static void comp_vname(const track_t *t, const step_t *s, uint32_t a, uint32_t v, char *lb, char *val, char *un)
 {
     static const char *const ORD[4] = {"UP", "DOWN", "UP-DN", "RND"};
     static const char *const DEC[3] = {"FLAT", "FADE", "RISE"};
-    static const char *const HIT[3] = {"SHORT", "GHOST", "FLAM"};
     int32_t m;
     lb[0] = val[0] = un[0] = 0;
     switch (a) {
@@ -1110,7 +1110,7 @@ static void comp_vname(const track_t *t, const step_t *s, uint32_t a, uint32_t v
         str_cpy(val, str_nth(CRV, (unsigned)(CV_RAMP_CURVE(v))), 8);
         break;
     }
-    case CA_SOUND: str_cpy(lb, "HIT", 8); str_cpy(val, HIT[v % 3u], 8); break;
+    case CA_SOUND: str_cpy(lb, "HIT", 8); str_cpy(val, GRID_HIT[5u + v % 3u], 8);   /* (SHORT GHOST FLAM) */ break;
     case CA_CHORD: str_cpy(lb, "CHORD", 8); str_cpy(val, PN_AT(N_CHRD, 1u + v % CD_POW), 8); break;
     case CA_SHIFT: str_cpy(lb, "MOVE", 8); m = (int32_t)(v % 127u) - 63; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;   /* (ST as BEND: "-63 STEPS" was cut to "-.." on the card) */
     case CA_BEND: str_cpy(lb, "BEND", 8); m = (int32_t)(v % 25u) - 12; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;

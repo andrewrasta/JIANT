@@ -449,7 +449,7 @@ static int32_t accel(uint32_t role, int32_t s, int32_t range)
  * TRIG's phase in lfo_ph_mem for TRIG again; FREE begun fades the LFO in from 0 (its FADE, once: it is turned on) */
 static void lfo_view_put(track_t *t, int mode, int32_t v)
 {
-    uint32_t k = (uint32_t)(t - trk) % NTRK;
+    uint32_t k = trk_slot(t);
     if (!mode) {
         if (t->p[P_LPHASE] >= 0)
             t->p[P_LPHASE] = (int16_t)v;
@@ -480,7 +480,7 @@ static void excite_turn(track_t *t, const int16_t *vp, int32_t old)
 {
     static int16_t side[NTRK][2][4];
     static uint8_t had[NTRK];
-    uint32_t k = (uint32_t)(t - trk) % NTRK, i, was = old == 5, now = t->p[P_E0] == 5;   /* (eng_string.c SX_FDBK) */
+    uint32_t k = trk_slot(t), i, was = old == 5, now = t->p[P_E0] == 5;   /* (eng_string.c SX_FDBK) */
     if (vp == &t->p[P_E0] && t->eng_req % NENGINES == 0u &&   /* (V10.39) ANALOG into / out of SAW3 PLS3: NOISE <-> INT 3 */
         (old == 7 || old == 8) != AN_OSC3(t->p)) {      /* (the knob changes meaning: from 0, no noise, unison) */
         t->p[P_E3] = 0;

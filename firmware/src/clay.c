@@ -173,7 +173,7 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
                                               "REVERB", "LFO RATE", "VIBRATO", 0, 0, 0, 0, 0, 0, 0, 0, "VOICE CUT", "LEVEL"};   /* (FM: no LIFE
                                                          * destination: its own HOME > LIFE) */
     static const char EN[] = "E1\0" "E2\0" "E3\0" "E4\0" "E5\0" "E6\0" "E7\0" "E8";   /* (V10.8.71: packed, str_nth) */
-    uint32_t tr = (uint32_t)(t - trk) % NTRK, i;
+    uint32_t tr = trk_slot(t), i;
     d.def = 0; d.names = 0; d.fmt = F_ENUM; d.min = 0;
     if (f == CL_SEL) {                                   /* (BYTE, the owner: one MOD, scrolled, as the sequences are) */
         *valp = &clay_km[tr];

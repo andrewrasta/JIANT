@@ -98,6 +98,13 @@ static uint32_t scene(uint32_t mask, uint32_t nblk)
         uint32_t k;
         for (k = 0; k < NTRK; k++) ott_v[k][OT_DEPTH] = (int16_t)atoi(getenv("CL_OTT"));
     }
+#ifdef P_MMRPH
+    if (getenv("CL_BMORPH") && (mask == 0x0du || mask == 0x0eu)) {   /* (byte-morph) 0d / 0e's BYTE (T1) at this MORPH,
+                                                         * ALGO B B08: its cost between the ends (0: as before) */
+        trk[0].p[P_MMRPH] = (int16_t)atoi(getenv("CL_BMORPH"));
+        trk[0].p[P_MALGB] = 19;
+    }
+#endif
     if (getenv("CL_OTTB")) {                             /* (V10.8.73) one track's OTT alone at this DEPTH (100: the extreme
                                                          * zone): GEN's bass tracks; the CPU TEST's song its FM6 (T2: its
                                                          * chords sounding in the measured blocks) */

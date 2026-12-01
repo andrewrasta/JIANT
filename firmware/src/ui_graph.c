@@ -80,7 +80,7 @@ static void graph_adsr(const track_t *t, uint16_t c)
     int32_t sus = t->p[pg->id[2]] * 1000 / 127, sl = 150 - a - d - r, x0 = 12, bot = 94 * graph_ht / 100, H = 52 * graph_ht / 100;
     int16_t lv[160];
     int32_t n = 0, i, k, e = 32768;
-    uint32_t tr = (uint32_t)(t - trk) % NTRK;
+    uint32_t tr = trk_slot(t);
     uint16_t tc = TRK_COL[tr % 6u];
     (void)c;
     if (sl < 8) sl = 8;
@@ -941,7 +941,7 @@ static uint32_t fm6_car_ops(uint32_t a)
 /* the algorithm FM6 plays on track t (0..31): ALG, or the patch's at PAT */
 static uint32_t fm6_alg_of(const track_t *t)
 {
-    return t->p[P_E0] >= 1 && t->p[P_E0] <= 32 ? (uint32_t)t->p[P_E0] - 1u : fm6_patch[(t - trk) % NTRK][FP_ALG] & 31u;
+    return t->p[P_E0] >= 1 && t->p[P_E0] <= 32 ? (uint32_t)t->p[P_E0] - 1u : fm6_patch[trk_slot(t)][FP_ALG] & 31u;
 }
 #if FELUCCA_FM4
 /* DIGITAL's eight algorithms as FM charts, read from src/eng_digital.c's switch (alg) (ui_test.c checks
@@ -1487,11 +1487,11 @@ static __attribute__((noinline)) uint32_t graph_signature(void)
         h = (h ^ ((uint32_t)s->nsy << 16 | (uint32_t)s->i << 8 | (uint32_t)s->np)) * 16777619u;
         h = (h ^ ((uint32_t)(s->f[0] >> 4) << 20 | (uint32_t)(s->f[1] >> 5) << 8 | (uint32_t)(s->gv >> 11) << 4 |
                   (uint32_t)((s->ga | s->gf) >> 12))) * 16777619u;
-        h = (h ^ str_hash(lyr_gen[(t - trk) % NTRK], s->w)) * 16777619u;
+        h = (h ^ str_hash(lyr_gen[trk_slot(t)], s->w)) * 16777619u;
     }
     if (pg->fam == FAM_EDIT && trk_engp(t) == &ENG_INPUT)   /* (V10.54) INPUT: its meters live */
         h = (h ^ ((uint32_t)(ain_pk[0] >> 10) | (uint32_t)(ain_pk[1] >> 10) << 6 | (uint32_t)(mod_follow >> 10) << 12 |
-                  (uint32_t)(ain_gg[(uint32_t)(t - trk) % NTRK] >> 12) << 18)) * 16777619u;
+                  (uint32_t)(ain_gg[trk_slot(t)] >> 12) << 18)) * 16777619u;
     if (pg->fam == FAM_EDIT && trk_engp(t) == &ENG_INPUT && t->p[P_E0] == AIN_SW)   /* (SWARM: it moves every frame) */
         h ^= anim_fr * 2654435761u;
     if (pg->graph >= GR_FMOP && pg->graph <= GR_FMENV)   /* (0.9.6) FM6's operators: the colony lives, as the beings */
@@ -1531,9 +1531,9 @@ static __attribute__((noinline)) uint32_t graph_signature(void)
     if (pg->graph == GR_SWARM) h ^= anim_fr * 2654435761u;   /* (V10.6z6: the morph, live) */
     if (pg->graph == GR_CLAY) h ^= anim_fr * 2654435761u;    /* (V10.8.21) DRONE CLAY: its telemetry, live */
     if (pg->scope == SC_ENGINE && trk_eng(t) == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
-        h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+        h ^= (fm6_pgen[trk_slot(t)] + 1u) * 2246822519u;
     if (fop_page(pg->graph))                         /* (0.6.77) OPERATOR, OP ENV (track pages): the patch, the operator */
-        h = (h ^ ((fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u ^ (uint32_t)fop_op << 8 ^ fop_stg)) * 16777619u;
+        h = (h ^ ((fm6_pgen[trk_slot(t)] + 1u) * 2246822519u ^ (uint32_t)fop_op << 8 ^ fop_stg)) * 16777619u;
     if (save_on()) {                                 /* (0.8.5) SAVE's lens: the level, the library's scan, the being */
         lib_poll();
         h = (h ^ (save_level() + 1u) * 2654435761u ^ lib.next * 40503u ^ lib.gen) * 16777619u;

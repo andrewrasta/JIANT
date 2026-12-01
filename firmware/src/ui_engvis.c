@@ -182,7 +182,7 @@ static void vx_arc(const vxf_t *f, int32_t cx, int32_t cy, int32_t rx, int32_t r
 }
 static uint32_t vx_mt(uint32_t ms) { return ms / 25u * 192u + ms % 25u * 192u / 25u; }   /* (codex/anim) ms -> the mock-up's
                                                          * Q8 frames (30 a second), whole: steps of any size add up the same */
-static uint32_t vx_rnd(uint32_t *r) { *r ^= *r << 13; *r ^= *r >> 17; *r ^= *r << 5; return *r; }
+#define vx_rnd(r) noise32((int32_t *)(r))                /* (byte-morph, flash: dsp.c's, the same xorshift) */
 /* the level of track t now (0..256: its part's peak, slewed: a hit at once, a quick fall), k: which drawing; its time
  * runs with it (once a frame) */
 static int32_t vx_level(const track_t *t, uint32_t k, int32_t en_home)
@@ -1155,7 +1155,7 @@ typedef struct {
 /* the operators of track t now: the sounding notes' envelopes (the loudest), each one's level, ratio, size, place */
 static void vx_fm_ops(const track_t *t, vxfm_t *o)
 {
-    uint32_t tr = (uint32_t)(t - trk) % NTRK, k, v, hi = 0, top = 0;
+    uint32_t tr = trk_slot(t), k, v, hi = 0, top = 0;
     o->p = fm6_eff[tr].ok ? fm6_eff[tr].p : fm6_patch[tr];
     o->alg = fm6_alg_of(t);
     o->car = fm6_car_ops(o->alg);
@@ -1294,7 +1294,7 @@ static VX_CODE void vx_fm6(const track_t *t, const int32_t *A, int32_t en_home, 
 static VX_CODE void vx_fm6_page(const track_t *t, uint32_t sel, int op2)
 {
     static const int32_t A[4] = {4, 14, 232, 124};
-    const uint8_t *pt = fm6_patch[(t - trk) % NTRK];
+    const uint8_t *pt = fm6_patch[trk_slot(t)];
     uint32_t alg = fm6_alg_of(t);
     uint32_t hot = ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u;
     char b[16] = {'A', 'L', 'G', ' ', (char)('0' + (alg + 1u) / 10u), (char)('0' + (alg + 1u) % 10u), 0};
@@ -1943,7 +1943,7 @@ static VX_SEG void vx_input(const track_t *t, const int32_t *A, int32_t en_home)
     }
     uint32_t src = (uint32_t)clamp(t->p[P_E0], 0, AIN_N - 1), k;
     int32_t bw = A[2] / 7, bh = A[3] - 30, by = A[1] + 16, cx = A[0] + A[2] / 2, thr = clamp(t->p[P_E2], 0, 127);
-    int32_t lv = thr * thr * 2, gg = ain_gg[(uint32_t)(t - trk) % NTRK];
+    int32_t lv = thr * thr * 2, gg = ain_gg[trk_slot(t)];
     (void)en_home;
     if (bw < 4 || bh < 16)
         return;

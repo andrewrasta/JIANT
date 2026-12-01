@@ -351,7 +351,8 @@ static const param_desc_t GP[G_COUNT] = {
 static const param_desc_t LOFI_RTRG = {"RESTART", F_ONOFF, 0, 1, 1, 0};   /* (0.6.12) P_LRTRG on a MATH track (V10.6d: ON its default) */
 static const param_desc_t LOFI_TIME = {"TIME", F_ENUM, 0, 2, 1, N_MTIME};   /* (math-pitch) MATH's P_MTIME (core.h) */
 static const param_desc_t TRK_CHANCE = {"CHANCE", F_PCTINV, 0, 127, 0, 0};   /* (0.6.37) P_TCHAN: 0 = 100 % */
-static const param_desc_t MORPH_DESC = {"MORPH", F_PCT, 0, 127, 0, 0};   /* (0.6.45) P_MORPH */
+#define MORPH_DESC LOFI_FMRPH                            /* (0.6.45) P_MORPH: {"MORPH", F_PCT, 0, 127, 0} (byte-morph,
+                                                         * flash: FLOAT's MORPH's, the same) */
 static const param_desc_t CLEN_DESC = {"C.LEN", F_ENUM, 0, 64, 0, N_CLEN};   /* (0.6.47) P_CLEN */
 static const param_desc_t DXIMG_DESC = {"IMAGE", F_INT, 0, 127, 0, 0};       /* (0.6.48) P_DXIMG */
 /* (V10.6) SEQ > EUCLID / MODES' knobs (ui_euclid.c: ids ID_EU0 + EK_*, the views of the selected track's settings) */
@@ -388,8 +389,10 @@ static const param_desc_t VLYR_DESC = {"LYRIC", F_ENUM, 0, LYR_N - 1, 0, N_LYRIC
 static const param_desc_t VCONS_DESC = {"CONS", F_INT, 0, 127, 127, 0};   /* (V10.6y) P_VCONS: 127 = 100 % (core.h) */
 static const param_desc_t *track_desc(const track_t *t, uint32_t id)
 {
-    if (id == P_MTIME && ENGINES[eng_idx(t->eng_req)] == &ENG_LOFI)   /* (math-pitch) MATH's TIME, in DRUM's IMAGE slot */
-        return &LOFI_TIME;
+    if ((id == P_MTIME || id == P_MALGB || id == P_MMRPH) && ENGINES[eng_idx(t->eng_req)] == &ENG_LOFI)   /* (math-pitch)
+                                                         * MATH's TIME, in DRUM's IMAGE slot; (byte-morph) BYTE's ALGO B
+                                                         * and MORPH (core.h; FLOAT: its own, P_E0 P_E6) */
+        return id == P_MTIME ? &LOFI_TIME : t->p[P_E1] == RW_FLOAT ? &NONE_DESC : id == P_MALGB ? &LOFI_BALGB : &LOFI_FMRPH;
     if (id == MOT_DJF)                                /* (0.9.1) a DJ FILTER record (motion.c): the global's */
         return &GP[G_DJF];
     if (id == P_SIMG && ENGINES[eng_idx(t->eng_req)] != &ENG_DRUM)   /* (V10.49) a synth's STEREO IMAGE (codex/coherence:
@@ -912,8 +915,8 @@ static const page_t PAGES[] = {
     /* (V10.7.60, the owner: fewer pages) MORE, the voices' last page: an engine's few extras (MATH BYTE's RESTART; ANALOG
      * and PHASE's MORPH DRIFT; WHEEL's ROTOR DEPTH DUST) with UNISON and VEL; one MORE an engine (page_visible). ALLOC
      * and NOTE PRIO off the panel (kept: the editor, NRPN, the projects) */
-    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_LRTRG, P_MTIME, 0xFF, 0xFF}},   /* (V10.7.64: UNISON VEL on PLAY; math-pitch:
-                                                         * MATH's TIME by RESTART) */
+    {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_LRTRG, P_MTIME, P_MALGB, P_MMRPH}},   /* (V10.7.64: UNISON VEL on PLAY; math-pitch:
+                                                         * MATH's TIME by RESTART; byte-morph: BYTE's ALGO B, MORPH) */
     {"MORE", FAM_EDIT, SC_TRACK, GR_MORPH, {P_MORPH, P_DRIFT, 0xFF, 0xFF}},   /* (V10.8.44: GAIN on LEVEL) */   /* (V10.7.64: ANALOG's GAIN, its DRIVE off the panel) */   /* (0.6.45) the wave morphs;
                                                          * (0.7.8) DRIFT: the voices wander */
     {"MORE", FAM_EDIT, SC_TRACK, GR_NONE, {P_WRDEP, P_WDUST, 0xFF, 0xFF}},   /* (0.7.8) WHEEL: the rotor's depth, DUST */
@@ -1104,7 +1107,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
                                                          * EDIT 1, OCT+ held: KNOB 4 the track's GAIN (its card says so) */   /* (V10.7.64) GAIN: ANALOG's MORE, WHEEL's
                                                          * COLOR (DRIVE's place; their DRIVE off the panel, kept) */
         static const param_desc_t TGAIN_DESC = {"GAIN", F_INT, 0, 12, 0, 0};
-        *valp = &trk_gain[(uint32_t)(TSEL - trk) % NTRK];
+        *valp = &trk_gain[trk_slot(TSEL)];
         return &TGAIN_DESC;
     }
     if (id == ID_GTR || id == ID_GTD || (eu_hold && slot == 3u && GATE_PG(pg))) {   /* (V10.8.74) FX > GATE's REV, DLY;
@@ -1122,7 +1125,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     }
     if (id == ID_DNZ) {                               /* (V10.8.36) FX > DIST's NOISE */
         static const param_desc_t DNZ_DESC = {"NOISE", F_PCT, 0, 127, 0, 0};
-        *valp = &dnz_v[(uint32_t)(TSEL - trk) % NTRK];
+        *valp = &dnz_v[trk_slot(TSEL)];
         return &DNZ_DESC;
     }
     if (id == ID_ALLTR) {                             /* (0.7.6) SCL's KNOB 4: the global ALL TR on the track page */

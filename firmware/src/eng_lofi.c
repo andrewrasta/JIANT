@@ -27,6 +27,10 @@ static const param_desc_t LOFI_NONE = {"-", F_INT, 0, 0, 0, 0};
  * "lost in space", a melody of t >> 9 modulo 13, textures of t % 24 and t % 19 */
 static const uint8_t BYTE_T0[32] = {0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 4, 2, 0, 0, 0, 16, 0, 7, 16, 0, 1, 8, 15, 8, 0, 15, 23, 8, 0};
 #include "math_user.c"                                  /* (V10.8.75) MATH USER: a formula of one's own (ALGO -4) */
+#ifndef LOFI_BMIX                                       /* (byte-morph) two bytes blended, q of 128 of the second: the
+                                                         * samples crossfaded (a test may set another: the A/B's WEAVE) */
+#define LOFI_BMIX(x, y, q) ((x) + (uint32_t)(((int32_t)(y) - (int32_t)(x)) * (int32_t)(q) >> 7))
+#endif
 static __attribute__((noinline)) uint32_t lofi_byte(uint32_t f, uint32_t t, uint32_t a)
 {
     switch (f & 63u) {
@@ -83,6 +87,14 @@ static __attribute__((noinline)) uint32_t lofi_byte(uint32_t f, uint32_t t, uint
     default: return (t * a >> 4 | t >> 3) ^ (t >> 7 & t >> 11);
     }
 }
+/* (byte-morph) MORPH between the ends, lofi_byte's twin (lofi_byte_render calls one or the other, chosen once a block: no
+ * test a sample, lofi_byte as before): f packs A (bits 6..11), B (12..17), MORPH (18..24), B's start less A's (26..31,
+ * signed, 512 t each: BYTE_T0); lofi_bsel sets it */
+static __attribute__((noinline)) uint32_t lofi_bmorph(uint32_t f, uint32_t t, uint32_t a)
+{
+    uint32_t x = lofi_byte(f >> 6, t, a) & 255u, y = lofi_byte(f >> 12, t + ((uint32_t)((int32_t)f >> 26) << 9), a) & 255u;
+    return LOFI_BMIX(x, y, f >> 18 & 127u);
+}
 /* (JIANT 0.5.1; 0.5.6 a floatbeat generator) WAVE = FLOAT: floatbeat, bytebeat's sibling in floats. Each ALGO is a
  * formula of t, as BYTE's, but made of sines: sin(t x (t >> 11 ^ t >> 13 & 7)), FM whose index walks with t's bits,
  * melodies read from nibble tables, kicks and noise hats inside the formula, folds and powers of sines .. rhythm,
@@ -101,6 +113,8 @@ static const param_desc_t LOFI_MOTN = {"MOTION", F_INT, 0, 255, 0, 0};   /* (p6:
 static const param_desc_t LOFI_FALGO = {"ALGO", F_INT, 0, 191, 64, N_FLOAT};   /* = edit[2] (FLOAT) */
 static const param_desc_t LOFI_FALGB = {"ALGO B", F_INT, 0, 191, 0, N_FLOAT};   /* (V10.7.69) = edit[0] (FLOAT) */
 static const param_desc_t LOFI_FMRPH = {"MORPH", F_PCT, 0, 127, 0, 0};          /* (V10.7.69) = edit[6] (FLOAT) */
+static const param_desc_t LOFI_BALGB = {"ALGO B", F_INT, 0, 127, 127, N_BYTE};   /* (byte-morph) BYTE's P_MALGB (core.h;
+                                                         * its MORPH P_MMRPH: LOFI_FMRPH, as FLOAT's) */
 /* .. its CHIP the resolution: 4 bits, 4 bits held over two samples, FULL (smooth, the default), 1 bit, STEP (4 bits and
  * the stepped envelope) */
 /* (V10.7.69: FLOAT's CHIP gone, its knob ALGO B) */
@@ -259,6 +273,21 @@ static __attribute__((noinline)) int32_t lofi_float(uint32_t f, uint32_t t, uint
 #define LOFI_GAIN 16384                                 /* (V10.6d: BYTE's and FLOAT's, -6 dB; the chips' gone) */
 #define LOFI_SOFT(x, y) ((y) + ((((x) - (y)) * 5) >> 3))   /* y + 5/8 (x - y): -3 dB at ~7.5 kHz, -1.2 at 4 */
 
+/* (byte-morph, the owner: "Math ya tiene morph entre fórmulas de float ... hacerlo también en byte") BYTE's formula for
+ * the block and its start (t0, the high word): ALGO's; MORPH (core.h P_MMRPH) at the top ALGO B's (P_MALGB) alone, as
+ * ALGO = B; between, 62 and A, B, MORPH, B's start less A's packed for lofi_bmorph (the block's, no test a sample; MORPH 0
+ * as before, bit for bit) */
+static __attribute__((noinline)) uint64_t lofi_bsel(const int16_t *p)   /* (f, its start t0 << 32: two registers) */
+{
+    uint32_t f = (uint32_t)p[P_E2] >> 2, mo = (uint32_t)p[P_MMRPH], fb = (uint32_t)p[P_MALGB] * 3u >> 3, s;   /*
+                                                         * (both 0 .. 127: their ranges, param_fit) */
+    if (mo == 127u)
+        f = fb;
+    s = f < 32u ? BYTE_T0[f] : 0u;                      /* (in 512 t) */
+    if (mo - 1u < 126u)
+        f = 62u | (f & 63u) << 6 | fb << 12 | mo << 18 | ((fb < 32u ? BYTE_T0[fb] : 0u) - s) << 26;
+    return (uint64_t)(s << 9) << 32 | f;
+}
 /* BYTE's samples (lofi_render's set-up done: inc the note's, the hold, the bits, the filter): t in v->s[2], its
  * fraction (Q24) in v->ph[0] */
 static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, int32_t *out, uint32_t n,
@@ -266,9 +295,10 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
                                                       const tsvf_t *flt)
 {
     const int16_t *p = t->p;
+    uint64_t fs = lofi_bsel(p);                         /* (byte-morph) the formula (MORPH's) and its start */
     uint32_t vr = (uint32_t)clamp(p[P_E3] + ((m->shape - (64 << 8)) >> 8), 0, 127);   /* (0.6.81) LFO / ENV ->
                                                          * SHAPE move VAR (SHAPE did nothing on BYTE) */
-    uint32_t f = (uint32_t)p[P_E2] >> 2, a = 1u + (vr >> 3), tt = (uint32_t)v->s[2], tf = v->ph[0], i;
+    uint32_t a = 1u + (vr >> 3), tt = (uint32_t)v->s[2], tf = v->ph[0], i;
     uint32_t ti = (inc >> 8) * 31u, si = (m->inc >> 8) * 31u;   /* t a sample, Q24: C4 (inc ~2.55e7) ~0.18 = 8 kHz;
                                                          * (math-pitch) si the slow time's (TIME) */
     uint32_t ft = ft_voice(p);            /* (JIANT 0.5) the FILTER's type (COMB: open, voice.c combs) */
@@ -276,7 +306,9 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
     uint32_t bs = p[P_E6] ? 13u - (uint32_t)p[P_E6] / 11u : 0u;   /* BEND: the fold's shift, 13 .. 2 (0: none) */
     int32_t held = v->s[0], cnt = v->s[1], ic1 = v->s[4], ic2 = v->s[5], l1 = v->s[3], l2 = (int32_t)v->ph[2];
     uint32_t lm = p[P_E7] ? (1u << (17u - (uint32_t)p[P_E7] * 12u / 127u)) - 1u : 0xFFFFFFFFu;   /* LOOP: t's window */
-    uint32_t t0 = (uint32_t)(f < 32u ? BYTE_T0[f] : 0u) << 9;    /* (0.5.1: the formula's start) */
+    uint32_t f = (uint32_t)fs, t0 = (uint32_t)(fs >> 32);   /* (0.5.1: the formula's start) */
+    uint32_t (*fx)(uint32_t, uint32_t, uint32_t) = (f & 63u) == 62u ? lofi_bmorph : lofi_byte;   /* (byte-morph: MORPH between
+                                                         * the ends, both formulas) */
     uint32_t mul = lofi_motion(p[P_E4]), ts = v->ph[1], var = vr;   /* (0.5.4) MOTN: the slow time, Q8 */
     uint32_t lk = p[P_E1] == RW_BLOCK, sy = !si, sr = 0, sb = sy ? lofi_sync(&sr) : 0u;   /* (p6) SYNC (math-pitch:
                                                          * lofi_render's m->inc 0, as for TIME TEMPO);
@@ -324,7 +356,7 @@ static __attribute__((noinline)) void lofi_byte_render(track_t *t, voice_t *v, i
             te = mul == 256u && si == ti ? tt : (tt & 255u) | ((ts >> 8) & ~255u);   /* (MOTN: the slow bits at their own
                                                          * speed; 64: t as written) */
             uint32_t tl = lofi_mut((te & lm) + t0, var), tw = bs ? tl ^ (tl >> bs) : tl;   /* (VAR: mutated) */
-            int32_t s = (int32_t)(lofi_byte(f, tw, a) & 255u) * 256 - 32640;
+            int32_t s = (int32_t)(fx(f, tw, a) & 255u) * 256 - 32640;
             cnt = hold;
             if (bits < 8)
                 s = ((s + (1 << (15 - bits))) >> (16 - bits)) << (16 - bits);
@@ -421,7 +453,7 @@ static const param_desc_t *lofi_desc(const track_t *t, uint32_t k)
         return &LOFI_MOTN;
     if (k == 7u && t->p[P_E1] == RW_BLOCK)              /* (V10.8.66: LOOP in SYNC, the song's divisions) */
         return &LOFI_LOOPQ;
-    u = mu_c[(uint32_t)(t - trk) % NTRK][0] || t->p[P_E2] < 0;   /* (V10.8.75) USER on the knob: a formula held */
+    u = mu_c[trk_slot(t)][0] || t->p[P_E2] < 0;   /* (V10.8.75) USER on the knob: a formula held */
     if (t->p[P_E1] != RW_FLOAT)
         return k == 2u ? (u ? &LOFI_ALGOU : &LOFI_ALGO) : 0;
     return k == 0u ? &LOFI_FALGB : k == 2u ? (u ? &LOFI_FALGOU : &LOFI_FALGO) : k == 5u ? &LOFI_FDCY : k == 6u ? &LOFI_FMRPH : 0;

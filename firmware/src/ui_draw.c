@@ -1556,12 +1556,13 @@ static void draw_columns(void)
     }
     if(cur_page()->graph==GR_TRACKGEN) {trackgen_cards();return;}
     if (SPLIT_PAGE(cur_page())) {
-        static const char *const labels[8] = {"SPLIT", "LOW TRK", "HIGH TRK", "KEY CUT", "LOW OCT", "HIGH OCT", "MIDI CH", "MIDI CUT"};
+        static const char labels[] = "SPLIT\0" "LOW TRK\0" "HIGH TRK\0" "KEY CUT\0" "LOW OCT\0" "HIGH OCT\0" "MIDI CH\0" "MIDI CUT";   /* (byte-morph,
+                                                         * flash: packed, str_nth) */
         for (uint32_t c = 0; c < 4; c++) {
             uint32_t x = (cur_page()->graph == GR_SPLIT2 ? 4u : 0u) + c, f = split_field(c);
             int32_t v = split_value(f) + (f == 1u || f == 2u || f == 3u || f == 6u);
             fmt_int(val, v);
-            hot_text_column(c, labels[x], f ? val : split_cfg[0] ? "ON" : "OFF");
+            hot_text_column(c, str_nth(labels, x), f ? val : split_cfg[0] ? "ON" : "OFF");
         }
         return;
     }

@@ -281,6 +281,13 @@ enum {                          /* per-track parameters */
  * formula's rhythm with it: every project and user preset before it), 1 LOCK (the slow bits, its rhythm, at C4's pace
  * whatever the key; the note its pitch: the factory default), 2 TEMPO (the slow bits the song's, WAVE SYNC's clock) */
 #define P_MTIME P_DXIMG
+/* (byte-morph, the owner: "Math ya tiene morph entre fórmulas de float ... hacerlo también en byte") MATH BYTE's (and
+ * SYNC's) MORPH and ALGO B, MORE's KNOB 4 and 3. MORPH in EDIT > MORPH's slot (ANALOG and PHASE's wave morph: 0 on every
+ * MATH track before it, its page never shown on BYTE or FLOAT; NRPN 71 and a record reach it as theirs): 0 A alone, bit for
+ * bit as before. ALGO B in WHEEL's ROTOR DEPTH slot (DIGITAL's OP4 SUS: 127 on a MATH track, B48), 0 .. 127 over B01 ..
+ * B48 (its 48 names, a detent each): read only with MORPH up. FLOAT keeps its own (P_E0, P_E6) */
+#define P_MALGB P_WRDEP
+#define P_MMRPH P_MORPH
 /* (V10.6y, alex.knip) VOICE's CONS (EDIT > WORDS KNOB 3): its consonants' length, 50 .. 400 %, in DRUM-X's lane 2 level
  * slot. 127 there (what every synth part holds) is 100 %, so a project or preset of before sings as it did: the knob's
  * place (vcons_rank, params.c param_turn) is the value + 33, mod 128 (127 at 32: 50 .. 98 % left of it, 103 .. 400 %
@@ -1029,6 +1036,8 @@ static uint8_t trk_live = 4;
 static track_t trk[NTRK];        /* the instrument: four parts */
 static song_t song;
 #define TSEL (&trk[song.sel])    /* the selected track */
+/* (byte-morph, flash) a track's index, kept inside trk[] (the main loop's: the UI, its pages; the sound inlines its own) */
+static __attribute__((noinline)) uint32_t trk_slot(const track_t *t) { return (uint32_t)(t - trk) % NTRK; }
 
 /* SWING of a track's step clock: the track's own plus the global one, at most 100 (#31). The sequencer
  * (seq.c step_samples) and the SLICER (slicer.c sl_enter) both time steps with it. At 100 the even

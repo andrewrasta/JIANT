@@ -347,7 +347,10 @@ static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
                     x->note[j] = (uint8_t)clamp(a == SE_INVERT ? m - x->note[j] : a == SE_TRANSP ? x->note[j] + m : a == SE_OCT ? x->note[j] + 12 * m :
                                                 scale_steps(t, x->note[j], (int32_t)tl_rnd(2u * (uint32_t)m + 1u) - m), 0, 127);
         }
-        if (a == SE_CLEAR && !sel) latch_drop_req |= (uint8_t)(1u << trk_index(t));   /* (its held notes end) */
+        if (a == SE_CLEAR && !sel) {
+            clay_clear(trk_index(t));
+            latch_drop_req |= (uint8_t)(1u << trk_index(t));
+        }   /* (its held notes end) */
         break;
     }
     tl_unlock(t, was, len);

@@ -2508,6 +2508,21 @@ static void mx_banner(void)
 }
 static void ui_input(void)
 {
+    static uint32_t last_clay_key;
+    uint32_t event = clay_key_event;
+    if (event != last_clay_key) {
+        uint32_t key = event & 255u;
+        last_clay_key = event;
+        if (key < FORM_NSH) {
+            char mod[] = "MOD 1 ";
+            mod[4] += (event >> 8) & 3u;
+            ui_say(mod, str_nth(PNE, key));
+        } else if (key < FORM_NSH + 7u) {
+            char degree[] = "DRONE DEGREE 1";
+            degree[13] += key - FORM_NSH;
+            ui_message(degree);
+        } else ui_message("UNASSIGNED");
+    }
     ui_input_frame();
     if (mxn_s) mx_banner();                             /* (V10.8.22) the value turned, its route in full */
     if (!ui_preview_ok() && (preview_req || preview_left)) preview_req = PREVIEW_CANCEL;
@@ -2877,6 +2892,7 @@ static void ui_input_frame(void)
                     uint32_t k;
                     for (k = 0; k < NTRK; k++) {
                         load_begin(&trk[k], LOAD_PAT);
+                        clay_clear(k);
                         track_defaults_steps(&trk[k]);
                         motion_clear(&trk[k]);
                         load_end(&trk[k]);
@@ -2904,6 +2920,7 @@ static void ui_input_frame(void)
             } else {
                 track_t *t = &trk[ui.confirm_trk % NTRK];
                 load_begin(t, LOAD_PAT);
+                clay_clear(trk_index(t));
                 track_defaults_steps(t);
                 load_end(t);
                 latch_drop_req |= (uint8_t)(1u << trk_slot(t));   /* and the latched chord (events_block) */

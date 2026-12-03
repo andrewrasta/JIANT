@@ -647,7 +647,7 @@ static uint32_t proj_packed_size(const project_t *q)
     n += q->g[G_HPROG] ? 6u : 0u;                       /* (V10.7.66) HARMONY */
     n += proj_any(q->dx_fml, 8u) ? 18u : 0u;                /* (V10.7.74) DRUM-X's MATH modulators */
     for (t = 0; t < NTRK; t++)                          /* (V10.8.21) DRONE CLAY */
-        if (q->clay[t][CL_ON]) n += 4u + CLAY_NF;
+        if (proj_any(q->clay[t], CLAY_NF)) n += 4u + CLAY_NF;
     n = proj_blk(0, n, 0, q->dnz, sizeof q->dnz);       /* (V10.8.36) DIST NOISE, CHORUS MIX; (V10.8.37) KEY TRK */
     n = proj_blk(0, n, 0, q->gt, sizeof q->gt);         /* (V10.8.44) GATE */
     n = proj_blk(0, n, 0, q->ott, sizeof q->ott);       /* (V10.8.71) OTT */
@@ -845,7 +845,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
         b[pos++] = 'D'; b[pos++] = 'F'; memcpy(b + pos, q->dx_fml, 16); pos += 16u;
     }
     for (i = 0; i < NTRK; i++)                          /* (V10.8.21) DRONE CLAY: a block per track ON (the last) */
-        if (q->clay[i][CL_ON]) {
+        if (proj_any(q->clay[i], CLAY_NF)) {
             b[pos++] = 'C'; b[pos++] = 'L'; b[pos++] = (uint8_t)i; b[pos++] = (uint8_t)CLAY_NF;
             memcpy(b + pos, q->clay[i], CLAY_NF); pos += CLAY_NF;
         }

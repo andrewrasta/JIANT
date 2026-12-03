@@ -29,6 +29,22 @@ static void clay_stop(uint32_t tr)
     st->hb.on = 0;
     form_lit[tr] = 0;
 }
+/* Clear the stored pattern on the panel and release its voices on the audio thread. */
+static volatile uint8_t clay_reset_req[NTRK];
+static int clay_has_pattern(uint32_t tr)
+{
+    for (uint32_t f = 0; f < CLAY_NF; f++)
+        if (clay[tr][f] && (f != CL_OCT || clay[tr][f] != 1)) return 1;
+    return 0;
+}
+static void clay_clear(uint32_t tr)
+{
+    if (!clay_has_pattern(tr)) return;
+    memset(clay[tr], 0, CLAY_NF);
+    clay[tr][CL_OCT] = 1; /* Clean C1, distinguish it from a never-configured track. */
+    clay_km[tr] = 0;
+    clay_reset_req[tr] = 1;
+}
 /* (BYTE's 1adbf0a6) modulator m strikes its SHAPE: a gesture held for its DECAY, then let go; a HIT on a DRUM track its
  * own pad (its GM note, let go a few blocks on), on a voice that does not sustain (SUS under 3/4: a pluck, any
  * engine's) the drone struck again with it */
@@ -60,6 +76,14 @@ static __attribute__((noinline)) void clay_tick(uint32_t n)
         form_st_t *st = &form_st[tr];
         uint32_t end = b, seed = (uint32_t)clamp(c[CL_SEED], 0, 127) * 977u + 1u, root, dn, drum = drum_track(t), duck = 0;
         clay_out_t o;
+        if (clay_reset_req[tr]) {
+            clay_stop(tr);
+            memset(st, 0, sizeof *st);
+            memset(st->lastm, -1, sizeof st->lastm);
+            clay_b0[tr] = clay_pq[tr] = clay_lr[tr] = 0;
+            clay_kr[tr] = 0;
+            clay_reset_req[tr] = 0;
+        }
         if (st->pt && !--st->pt && st->pn) {            /* (a DRUM track's pad let go) */
             seq_note_off(t, st->pn);
             st->pn = 0;
@@ -233,7 +257,7 @@ static void clay_put(uint32_t tr, uint32_t f, int32_t was, int32_t v)
     clay[tr][f] = (clay_t)clamp(v, -128, 127);
     if (f != CL_ON || !v || was)
         return;
-    for (m = 0; m < 4u; m++) any |= clay[tr][CL_MF(m, 3u)] != 0;
+    for (m = 1; m < CLAY_NF; m++) any |= clay[tr][m] != 0;
     if (!any)
         clay_defaults(clay[tr]);
     ui_message("DRONE CLAY ON");
@@ -277,17 +301,22 @@ static const uint8_t CLAY_KMAP[27] = {0, 99, 1, 99, 2, 99, 3, 4, 99, 5, 99, 6, 7
 static const uint8_t CLAY_KPG[5] = {FPG_FM, FPG_NOTE, FPG_HIT, FPG_TAB, FPG_GES};   /* (OCT -2 .. +2) */
 /* seq.c key_on: 1 if DRONE CLAY took the key (ON, KEYS ON; a DRUM track's: its pads); its kb_on left 0, so key_off
  * lets it go at once (a gesture is struck, held for its MOD's DECAY) */
+/* Latest action, stamped so repeated presses refresh the notice. */
+static volatile uint32_t clay_key_event;
 static __attribute__((noinline)) int clay_kb(uint32_t k, track_t *t)
 {
     uint32_t tr = trk_index(t), c = CLAY_KMAP[k];
     if (!clay[tr][CL_ON] || (clay[tr][CL_RUN] & 2))
         return 0;
     kb_on[k] = 0;
-    if (c >= 32u)                                       /* the drone's degree */
+    if (c >= 32u && c < 39u) {
         clay_kr[tr] = (int8_t)(scale_steps(t, t->p[P_ROOT], (int32_t)c - 32) - t->p[P_ROOT]);
-    else if (c < 12u) {                                 /* a white: a gesture of the OCT's page struck on the MOD */
+        c = FORM_NSH + c - 32u;
+    } else if (c < 12u) {                                 /* a white: a gesture of the OCT's page struck on the MOD */
         uint32_t pg = CLAY_KPG[clamp(song.octave, -2, 2) + 2];
         clay_strike(tr, t, &form_st[tr], (uint32_t)clay_km[tr] & 3u, pg * 12u + c, KB_VEL(k));   /* (FM: the ratio k % 7) */
+        c = clay_sh(pg * 12u + (pg == FPG_FM ? c % 7u : c));
     }
+    clay_key_event = ((clay_key_event + 1024u) & ~1023u) | ((clay_km[tr] & 3u) << 8) | c;
     return 1;
 }

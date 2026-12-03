@@ -70,10 +70,17 @@ int main(void)
         key_on(0u, t);
         for (i = 0; i < FORM_G; i++) live |= (form_st[tr].g[i].fl & 8u) && form_st[tr].g[i].mod == 1u;
         ok = live && !kb_on[0] && (form_lit[tr] & 2u);
+        ui_input();
+        ok &= !strcmp(ui.msg, "MOD 2 KICK");
         key_off(0u, t);
         clay_kr[tr] = 0;
         key_on(22u, t);                                 /* the third of the last seven: degree 2 */
         ok &= clay_kr[tr] > 0 && clay_kr[tr] < 12 && !kb_on[22];
+        ui_input();
+        ok &= !strcmp(ui.msg, "DRONE DEGREE 3");
+        key_on(1u, t); ui_input();
+        ok &= !strcmp(ui.msg, "UNASSIGNED");
+        key_off(1u, t);
         key_off(22u, t); clay_kr[tr] = 0;
         bad += check("clay KEYS ON: a white strikes a gesture on the MOD (no note), a degree key moves the drone", ok);
         clay[tr][CL_RUN] = 3;                           /* FREE, KEYS OFF */
@@ -162,6 +169,27 @@ int main(void)
         ok = c[CL_ON] == 1 && c[CL_OCT] == 2 && c[CL_RATE] == 3 && c[CL_PIT] == 0 && c[CL_SEED] == 33 &&
              c[CL_MF(0u, 0u)] == 6 && c[CL_MF(0u, 3u)] == 100 && c[CL_MF(0u, 5u)] == 3 && !(c[CL_RUN] & 2);   /* (KEYS ON) */
         bad += check("an older 'C' 'Y' block read: ON, OCT, RATE 1/16, PITCH 0, MOD 1 on DIST, its STEP its RATE", ok);
+    }
+    {
+        static project_t q, r;
+        static project_store_t saved;
+        song.sel = tr;
+        track_defaults_steps(t);
+        clay_defaults(clay[tr]);
+        clay[tr][CL_RUN] = 1;
+        blocks(32);
+        key_on(0u, t);
+        rec_clear();
+        blocks(128);
+        ok = !clay_on(tr) && !clay_dn[tr] && !clay_nn[tr] && !form_lit[tr] && !clay_kr[tr];
+        for (k = 0; k < FORM_G; k++) ok &= !form_st[tr].g[k].fl;
+        project_capture(&q);
+        ok &= proj_pack(&saved, &q) && proj_unpack_c(&r, saved.raw);
+        clay_unpack(r.clay[tr], clay[tr]);
+        clay_put(tr, CL_ON, 0, 1);
+        for (k = 0; k < 4u; k++)
+            ok &= !clay[tr][CL_MF(k, 2)] && !clay[tr][CL_MF(k, 3)] && !clay_vk(tr, k);
+        bad += check("CLEAR on a Clay-only track: no gestures or patterns after reload and re-enable", ok);
     }
     printf(bad ? "clay: %d FAILED\n" : "clay: all passed\n", bad);
     return bad != 0;

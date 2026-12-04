@@ -300,17 +300,24 @@ static void clay_from_v1(const uint8_t *o, uint8_t *b)
  * it in the track's steps) and strikes the MOD the pages chose (its SHAPE, the key's velocity its strength); recording
  * (REC, playing) the strike set on that MOD's line too, at its step now (CL_LN): the line plays instead of its EUCLID
  * (EUCLID turned: the line gone). No banks of gestures on the OCTs any more, no degree keys: OCT the octave again */
+static int clay_keys(const track_t *t)               /* (seq.c kb_map, the page's card) DRONE CLAY ON, KEYS ON */
+{
+    uint32_t tr = trk_index(t);
+    return clay_on(tr) && !(clay[tr][CL_RUN] & 2);
+}
 /* Latest action, stamped so repeated presses refresh the notice. */
 static volatile uint32_t clay_key_event;
 static __attribute__((noinline)) void clay_kb(uint32_t k, track_t *t)
 {
     uint32_t tr = trk_index(t), m = (uint32_t)clay_km[tr] & 3u, sh;
     int32_t s = form_st[tr].lastm[m];
-    if (!clay[tr][CL_ON] || (clay[tr][CL_RUN] & 2))
+    if (!clay_keys(t))
         return;
-    sh = (uint8_t)clay[tr][CL_MF(m, 1u)];               /* (the knob's: the HITS first, its name's) */
+    sh = (uint8_t)clay[tr][CL_MF(m, 1u)] & 127u;        /* (the knob's: the HITS first, its name's) */
     clay_strike(tr, t, &form_st[tr], m, clay_sh(sh), KB_VEL(k));
-    if (rec_on(t) && s != -1)   /* (lastm: s1's low 16 bits, -1 none yet) */
+    if (rec_on(t) && s != -1) {                         /* (lastm: s1's low 16 bits, -1 none yet) */
         clay[tr][CL_LN + 4u * m + ((uint32_t)s >> 3 & 3u)] |= (clay_t)(1u << (s & 7));
-    clay_key_event = ((clay_key_event + 1024u) & ~1023u) | (m << 8) | (sh & 255u);
+        sh |= 128u;                                     /* (the card: recorded) */
+    }
+    clay_key_event = ((clay_key_event + 8192u) & ~8191u) | (tr << 10) | (m << 8) | sh;
 }

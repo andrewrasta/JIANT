@@ -72,7 +72,7 @@ int main(void)
         for (i = 0; i < FORM_G; i++) live |= (form_st[tr].g[i].fl & 8u) && form_st[tr].g[i].mod == 1u;
         ok = live && kb_on[0] && (form_lit[tr] & 2u);
         ui_input();
-        ok &= !strcmp(ui.msg, "MOD 2 KICK");
+        ok &= (clay_key_event & 1023u) == 256u;
         key_off(0u, t);
         ok &= !proj_any(clay[tr] + CL_LN, 16u);         /* (not recording: no line) */
         bad += check("clay KEYS ON: a key plays its note and strikes the pages' MOD (its SHAPE), no line unrecorded", ok);
@@ -228,6 +228,14 @@ int main(void)
         for (k = 0; k < 4u; k++)
             ok &= !clay[tr][CL_MF(k, 2)] && !clay[tr][CL_MF(k, 3)] && !clay_vk(tr, k);
         bad += check("CLEAR on a Clay-only track: no gestures or patterns after reload and re-enable", ok);
+    }
+    {
+        t->p[P_QUANT] = QN_WHITE;
+        clay[tr][CL_ON] = 1;
+        clay[tr][CL_RUN] = 0;
+        bad += check("Clay KEYS ON in QUANT WHITE: a black key plays its own note", kb_map(t, 20u) != KB_SILENT);
+        clay[tr][CL_RUN] = 2;
+        bad += check("QUANT WHITE keeps its normal behavior with Clay keys off", kb_map(t, 20u) == KB_SILENT);
     }
     printf(bad ? "clay: %d FAILED\n" : "clay: all passed\n", bad);
     return bad != 0;

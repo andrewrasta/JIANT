@@ -2508,14 +2508,6 @@ static void mx_banner(void)
 }
 static void ui_input(void)
 {
-    static uint32_t last_clay_key;
-    uint32_t event = clay_key_event;
-    if (event != last_clay_key) {                       /* (V10.8.79) a key's strike: its MOD, its SHAPE */
-        char mod[] = "MOD 1 ";
-        last_clay_key = event;
-        mod[4] += (event >> 8) & 3u;
-        ui_say(mod, str_nth(PNE, event & 255u));
-    }
     ui_input_frame();
     if (mxn_s) mx_banner();                             /* (V10.8.22) the value turned, its route in full */
     if (!ui_preview_ok() && (preview_req || preview_left)) preview_req = PREVIEW_CANCEL;

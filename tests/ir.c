@@ -10,9 +10,9 @@ int main(void)
         song.g[G_RSIZE] = sizes[d]; song.g[G_RDAMP] = 40; song.g[G_RWIDE] = 0; song.g[G_RMOD] = 0;
         snprintf(p, sizeof p, "ir_%d.raw", sizes[d]); f = fopen(p, "wb");
         for (b = 0; b < 44100u * 12u / CTL; b++) {
-            for (i = 0; i < CTL; i++) { in[i] = b == 4 && i == 0 ? 20000 : 0; out[i] = 0; fx_sl[i] = fx_sr[i] = 0; }
+            for (i = 0; i < CTL; i++) { in[i] = b == 4 && i == 0 ? 20000 : 0; out[i] = 0; fx_sl[i] = 0; }
             rev_run(0, in, out, CTL);
-            for (i = 0; i < CTL; i++) { float v[2] = {(float)(out[i] + fx_sl[i]), (float)(out[i] + fx_sr[i])}; fwrite(v, 4, 2, f); }
+            for (i = 0; i < CTL; i++) { float v[2] = {(float)(out[i] + fx_sl[i]), (float)(out[i] - fx_sl[i])}; fwrite(v, 4, 2, f); }
         }
         fclose(f);
     }

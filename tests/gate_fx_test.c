@@ -31,7 +31,7 @@ static void run(int bus, int gate, int cont, int32_t *o)
             if (cont || b < 60u) x = (int32_t)(rnd >> 18) - 8192;   /* a burst of noise: 43 ms (or for ever) */
             fxq_c[i] = 0; fxq_d[i] = bus ? x : 0; fxq_r[i] = bus ? 0 : x;
         }
-        memset(fx_sl, 0, sizeof fx_sl); memset(fx_sr, 0, sizeof fx_sr);
+        memset(fx_sl, 0, sizeof fx_sl);
         fx_run(CTL);
         for (i = 0; i < CTL; i++) o[b * CTL + i] = fx_wet[i] + fx_sl[i];
     }

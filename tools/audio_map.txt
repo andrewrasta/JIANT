@@ -602,15 +602,15 @@ fvb_valid 138 text st_crc32 st_read
 fx_dots 92 text cv_rect
 fx_gate 428 text
 fx_gates 176 text *
-fx_glide 50 text *
+fx_glide 50 text
 fx_level 34 text fx_trk_k
 fx_macro_back 38 text memcpy
 fx_mod_of 76 text fx_page str_nth
 fx_on 6 text
 fx_page 42 text str_eq
 fx_rest 432 hot_text dly_line_clear dly_wow_adv fx_glide rev_line_clear rev_state_clear
-fx_run0 4746 hot_text ! cho_admit cho_lfo db_block delay_zero dly_grain dly_grain_adv dly_lo dly_rate dly_wow_adv fx_gate fx_glide fx_rest memcpy mul64_sh15 rev_line_clear rev_run rev_state_clear tone_set
-fx_trip 250 text fm1_mc_hold mc_lost memset rev_line_clear rev_state_clear
+fx_run0 4726 hot_text ! cho_admit cho_lfo db_block delay_zero dly_grain dly_grain_adv dly_lo dly_rate dly_wow_adv fx_gate fx_glide fx_rest memcpy mul64_sh15 rev_line_clear rev_run rev_state_clear tone_set
+fx_trip 240 text fm1_mc_hold mc_lost memset rev_line_clear rev_state_clear
 fx_trk_k 58 text str_eq str_nth
 fxg_chorus 272 text fmt_int fxg_en fxg_label gx_sine str_cpy
 fxg_curve 746 text cv_line_t cv_pset cv_rect softclip
@@ -1044,7 +1044,7 @@ midi_val_set 58 text motion_capture
 mir_flush_run 50 text mir_put
 mir_frame 166 text mir_flush_run mir_put ota_wire_send
 mir_put 26 text
-mix_block 7734 hot_text ! arp_chord arp_off arp_pick arp_silence beat_samples chain_apply chord_build_mode cin_begin cin_block cin_record clay_kb clay_tick clip_block comp_run div_samples djf_block duck_block dx_mot_block dxo_rec_hold dxo_tick fm1_mc_hold fugue_tick fx_run0 fx_trip gl_step_at jam_step kb_lat kb_map key_next key_place latch_release lev_block live_adv live_q macro_master master_begin master_out mc_join mc_lost mc_split memcpy midi_clock_pulse midi_clock_transport midi_event midi_forget_track midi_route_ch14 mix_part_m0 mo_block mo_flush_of motion_step name_of perf_begin perf_master perf_pre pfx_block pfx_end pfx_hush rec_hold rec_note rec_on sec_apply seq_due seq_lane_rat seq_note_on seq_ratchet seq_start seq_step seq_stop shift_ahead shift_prepare_pass shift_step_pass slicer_bus slicer_fx slicer_on stem_slicer_bus step_rolls step_samples trk_all_off trk_fade_out trk_index trk_note_on tvel voice_soft
+mix_block 7704 hot_text ! arp_chord arp_off arp_pick arp_silence beat_samples chain_apply chord_build_mode cin_begin cin_block cin_record clay_kb clay_tick clip_block comp_run div_samples djf_block duck_block dx_mot_block dxo_rec_hold dxo_tick fm1_mc_hold fugue_tick fx_run0 fx_trip gl_step_at jam_step kb_lat kb_map key_next key_place latch_release lev_block live_adv live_q macro_master master_begin master_out mc_join mc_lost mc_split memcpy midi_clock_pulse midi_clock_transport midi_event midi_forget_track midi_route_ch14 mix_part_m0 mo_block mo_flush_of motion_step name_of perf_begin perf_master perf_pre pfx_block pfx_end pfx_hush rec_hold rec_note rec_on sec_apply seq_due seq_lane_rat seq_note_on seq_ratchet seq_start seq_step seq_stop shift_ahead shift_prepare_pass shift_step_pass slicer_bus slicer_fx slicer_on stem_slicer_bus step_rolls step_samples trk_all_off trk_fade_out trk_index trk_note_on tvel voice_soft
 mix_part_m0 3528 hot_text ! autopan beat_samples drum_bus drum_mix drum_side_begin duck_ramp lfo_wave mod_begin mod_end perf_mute slicer_on stem_post stem_pre track_dist track_post uin_mix voice_block voice_start_rec
 mix_spread 218 text *
 ml_code 12 text
@@ -1131,7 +1131,7 @@ motion_valid 166 text motion_param
 ms_tick 98 text div_samples
 mtab_first 26 text
 mtab_rows 36 text
-mu_algo_in 20 text *
+mu_algo_in 20 text
 mu_byte 100 text mu_run
 mu_cap 112 text voice_kill
 mu_check 284 text
@@ -1224,7 +1224,7 @@ ott_lin 44 text
 ott_log2 38 text
 ott_put 80 text
 page_big 92 text cv_text face_has text_w
-page_desc 1812 text clay_desc eu_of str_nth track_desc trk_slot tsel_p
+page_desc 1832 text clay_desc eu_of str_nth track_desc trk_slot tsel_p
 page_desc_v 298 text
 page_entered 352 text cur_page ev_fix fmt_cat fmt_int fx_mod_of fx_trk_k lock_page_ok seq_roll_view str_cpy str_len tsel_p ui_say
 page_first 28 text
@@ -1413,25 +1413,25 @@ rec_repeats 170 text seq_src step_ratchet
 rec_set 36 text rp_get rp_put
 rec_tap 388 text chain_busy cp_held cp_keys_used cur_page grid_on seq_counting tsel_p ui_message undo_mark
 reso_block 642 text
-rev_cloud 978 hot_text ! cl_age cl_spawn rev_room
-rev_gated 208 text *!
-rev_idle 500 hot_text cl_age cl_spawn reso_block room_mod_clock spring_block
+rev_cloud 948 hot_text cl_age cl_spawn rev_room
+rev_gated 196 text *!
+rev_idle 462 hot_text ! cl_age cl_spawn reso_block spring_block
 rev_line_clear 42 text
 rev_reso 286 hot_text reso_block
-rev_room 756 hot_text room_zero
-rev_room_mod 884 text *
-rev_run 146 hot_text *! rev_idle rev_room rev_spring
-rev_shimmer 466 hot_text rev_room
+rev_room 884 hot_text ! room_zero
+rev_run 120 hot_text * rev_idle rev_room rev_spring
+rev_shimmer 486 hot_text rev_room
 rev_spring 584 hot_text spring_block
-rev_spring_side 110 text *
-rev_state_clear 154 text
+rev_spring_side 94 text *
+rev_state_clear 158 text
 rl_name 24 text
 rng 28 text
 roll_note 264 text str_cpy
 roll_text 448 text cv_text_on lz_on str_cpy text_w
 roll_view 22 text
-room_mod_clock 138 text
-room_zero 64 text
+room_block 300 text *
+room_clock 62 text * room_block
+room_zero 58 text !
 row_copy 170 text memset
 row_src 58 text
 row_var 44 text
@@ -1530,7 +1530,7 @@ sl_pattern 28 text
 sl_seg_tr 906 text
 slicer_bus 810 hot_text sl_enter slicer_on
 slicer_bus_tr 96 text sl_enter sl_seg_tr slicer_on
-slicer_drop 26 text *
+slicer_drop 26 text
 slicer_fx 32 text slicer_on
 slicer_on 50 text
 smp_c1 238 bt ble_e_le ble_ll_addrs
@@ -1588,8 +1588,8 @@ st_read 70 text ! fl_far irq_save
 st_save 4 text
 st_save_to 274 text memcmp st_body st_crc32 st_current st_erase st_head st_prog st_sector
 st_sector 108 text
-stem_fx_block 338 text slicer_fx slicer_on
-stem_post 36 text *
+stem_fx_block 330 text slicer_fx slicer_on
+stem_post 36 text
 stem_pre 18 text
 stem_slicer_bus 188 text slicer_bus_tr slicer_fx slicer_on
 step_accents_of 24 text step_lanes_of

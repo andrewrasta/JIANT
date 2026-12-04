@@ -94,7 +94,8 @@ static uint8_t cv_turn;          /* cv_alpha_hc: the cell turned a quarter left 
 /* (0.9.5) the texts drawn on the canvas since cv_begin (their ink boxes, canvas rows: x0 y0 x1 y1), so an overlay (ui_graph.c
  * toast_pill) can keep clear of them; past CV_NTXT the last one grows to take the rest in */
 #define CV_NTXT 32u
-static int16_t cv_txt[CV_NTXT][4] __attribute__((section(".pool")));
+static int16_t cv_txt[CV_NTXT][4] __attribute__((section(".lowbuf")));   /* (V10.8.79: LOWBUF, the pool's room for the
+                                                         * project's DRONE CLAY lines) */
 static uint8_t cv_ntxt __attribute__((section(".pool")));
 static uint8_t cv_halo __attribute__((section(".pool")));   /* a rounded box's corners blended onto what the canvas holds
                                  * (cv_rrect: the toast's pill; 0.8.9 .. V10.7.22 HUD's and AIR's words outlined too) */

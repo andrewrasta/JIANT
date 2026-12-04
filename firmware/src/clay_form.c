@@ -192,6 +192,10 @@ typedef struct { int32_t sem, esum, hp, ha, hg, hn, hc; } clay_out_t;
  * CLAY_SH), EUCLID (CLAY_EU), AMOUNT, DECAY and its own RATE (CLAY_RES) */
 enum { CL_ON, CL_OCT, CL_RATE, CL_RUN, CL_PIT, CL_SEED, CL_M0, CLAY_NF = CL_M0 + 24 };
 #define CL_MF(m, f) (CL_M0 + 6u * (m) + (f))        /* f: 0 DEST, 1 SHAPE, 2 EUCLID, 3 AMOUNT, 4 DECAY, 5 RATE */
+#define CL_LN 32u                                    /* (V10.8.79, the owner: "según el mod que esté seleccionado, las teclas
+                                                         * graban en rec las notas y el modificador en su línea") MOD m's line,
+                                                         * the row's bytes CL_LN + 4m ..: bit s its step s of 32 (its RATE's),
+                                                         * struck there; a line set plays instead of its EUCLID */
 #define CL_SEL CLAY_NF                               /* (the pages' MOD: which modulator their knobs edit; not stored) */
 #define CL_PITB 24                                   /* (PITCH stored biased in the project: 0 .. 60) */
 typedef int8_t clay_t;                               /* (a setting: -24 .. 127) */
@@ -202,7 +206,7 @@ static int16_t clay_v[NTRK][4] __attribute__((used));   /* (V10.8.21's, kept in 
 int16_t clay_ui[CLAY_NF];                            /* (the pages' knobs: the selected track's, as int16, clay.c clay_desc;
                                                          * not static: after the RAM's others, as the new ones) */
 int16_t clay_km[NTRK];                               /* (the pages' MOD: the modulator CLAY MOD / CLAY RHYTHM edit) */
-int8_t clay_kr[NTRK];                                /* (V10.8.31, BYTE's keys) a degree key's semitones over the ROOT */
+int8_t clay_kr[NTRK];                                /* (V10.8.31 .. 78: a degree key's semitones; kept in place, unused) */
 /* what modulator k of track tr adds now (Q15): mod.c's per-block source, the panel's */
 static int32_t clay_vk(uint32_t tr, uint32_t k) { return clamp(form_st[tr % NTRK].mv[k & 3u] * 256, -32767, 32767); }
 static uint8_t clay_dn[NTRK], clay_nn[NTRK];          /* the drone's note sounding, a NOTE gesture's (0: none) */

@@ -143,6 +143,9 @@ typedef struct {
     uint8_t clay[NTRK][CLAY_NF];               /* (V10.8.21) DRONE CLAY (seq.c clay.c clay_pack, 0..127): FUNC's 'C' 'L' blocks
                                                 * (track, its count, its settings; V10.8.27, BYTE's: 'C' 'Y' the first
                                                 * layout's, clay_from_v1) after DRUM-X's MATH, one per track ON; absent: off */
+    uint8_t cln[NTRK][16];                     /* (V10.8.79) DRONE CLAY's lines (clay.c CL_LN: each MOD's 32 steps, the keys'):
+                                                * FUNC's 'C' 'K' block after MATH USER's (the last: an older firmware stops
+                                                * before it), when one is set; absent: none, the EUCLIDs */
     uint8_t lf[4];                             /* (V10.7.62) LIFE (params.c life_v, 0..100): FUNC's 'L' 'F' block after
                                                 * MACROS', when any is set; absent: all 0 (off) */
     uint32_t sum;
@@ -651,7 +654,7 @@ static uint32_t proj_packed_size(const project_t *q)
     n = proj_blk(0, n, 0, q->dnz, sizeof q->dnz);       /* (V10.8.36) DIST NOISE, CHORUS MIX; (V10.8.37) KEY TRK */
     n = proj_blk(0, n, 0, q->gt, sizeof q->gt);         /* (V10.8.44) GATE */
     n = proj_blk(0, n, 0, q->ott, sizeof q->ott);       /* (V10.8.71) OTT */
-    return proj_mu_blk(0, n);                           /* (V10.8.75) MATH USER */
+    return proj_blk(0, proj_mu_blk(0, n), 0, q->cln, sizeof q->cln);   /* (V10.8.75) MATH USER; (V10.8.79) CLAY's lines */
 }
 static int proj_split_ok(const uint8_t *s)
 {
@@ -854,6 +857,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
     pos = proj_blk(b, pos, PB('O', 'T'), q->ott, sizeof q->ott);   /* (V10.8.71) the tracks' OTT (the last: an older
                                                          * firmware stops before it) */
     pos = proj_mu_blk(b, pos);                          /* (V10.8.75) MATH USER's formulas (the last) */
+    pos = proj_blk(b, pos, PB('C', 'K'), q->cln, sizeof q->cln);   /* (V10.8.79) DRONE CLAY's lines (the last) */
     memcpy(b + PROJC_PFX_OFF, q->pfx_lane, sizeof q->pfx_lane);
     b[PROJC_PFX_OFF + sizeof q->pfx_lane] = q->pfx_ltgt > 2u ? 0u : q->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -1236,6 +1240,8 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
                 memcpy(proj_mu[t], b + pos - 1u, 1u + n);
             pos += n;
         }
+    memset(q->cln, 0, sizeof q->cln);                   /* (V10.8.79) DRONE CLAY's lines: as saved, else none */
+    pos = proj_get(q->cln, b, pos, room, PB('C', 'K'), sizeof q->cln);
     proj_new_tracks(q, nt);                             /* (a FUNC of fewer tracks: the rest at power-on) */
     for (t = nt; t < NTRK; t++)
         memcpy(q->fm6[t], FM6_INIT, FM6_PACKED);
@@ -1370,7 +1376,10 @@ static __attribute__((noinline)) void proj_master_put(project_t *p)
     p->gt[0] = (uint8_t)clamp(fx_gt[0], 0, 127); p->gt[1] = (uint8_t)clamp(fx_gt[1], 0, 127);   /* (V10.8.44) */
     for (k = 0; k < NTRK; k++) ott_get(k, p->ott[k]);   /* (V10.8.71) OTT */
     memcpy(p->dnz + NTRK + 1u, kt_v, NTRK);             /* (V10.8.37) KEY TRK, a byte a track after them */
-    for (k = 0; k < NTRK; k++) clay_pack(clay[k], p->clay[k]);   /* (V10.8.21) DRONE CLAY */
+    for (k = 0; k < NTRK; k++) {                        /* (V10.8.21) DRONE CLAY; (V10.8.79) its lines */
+        clay_pack(clay[k], p->clay[k]);
+        memcpy(p->cln[k], clay[k] + CL_LN, 16u);
+    }
     for (k = 0; k < 4u; k++) p->eq[k] = (int8_t)eq_v[k];
     p->tp[0] = (uint8_t)tape_v[0]; p->tp[1] = (uint8_t)tape_v[1];
 }
@@ -1645,7 +1654,10 @@ static int project_restore_runtime(const project_t *input)
         fx_gt[0] = p->gt[0]; fx_gt[1] = p->gt[1];       /* (V10.8.44) GATE */
         for (k = 0; k < NTRK; k++) ott_put(k, p->ott[k]);   /* (V10.8.71) OTT (a project without it: all 0, the defaults) */
         for (k = 0; k < NTRK; k++) kt_v[k] = p->dnz[NTRK + 1u + k] & 3u;   /* (V10.8.37) KEY TRK */
-        for (k = 0; k < NTRK; k++) clay_unpack(p->clay[k], clay[k]);   /* (V10.8.21) DRONE CLAY */
+        for (k = 0; k < NTRK; k++) {                    /* (V10.8.21) DRONE CLAY; (V10.8.79) its lines */
+            clay_unpack(p->clay[k], clay[k]);
+            memcpy(clay[k] + CL_LN, p->cln[k], 16u);
+        }
         memset(clay_dn, 0, sizeof clay_dn); memset(clay_nn, 0, sizeof clay_nn);   /* (its notes: the load's all-off) */
     }
     {                                                   /* (V10.31) SCENE */

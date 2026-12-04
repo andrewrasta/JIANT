@@ -82,7 +82,7 @@ static struct {
     int32_t dt1, dt2, rt1, rt2;          /* .. (0.6.86) the resonant TONE (delay loop) and FILT (reverb input) filters */
     int32_t cd_cur, cw_cur, dm_cur;      /* .. the chorus's DEPTH, its side's width, the delay's MIX as they are (glide) */
     uint16_t rv_w;                       /* (V10.7.17) ROOM's ring's write count (down by one a sample) */
-    int32_t comb_lp[4], rvh_prev, rvh_side;   /* (V10.7.56: ROOM at half the rate, its last output) */
+    int32_t comb_lp[4], rvh_prev, rvh_side, rv_f;   /* (V10.7.56: ROOM at half the rate, its last output) */
     uint8_t rtype;                       /* the reverb model running (G_RTYPE: 0 ROOM, 1 SPRING, 0.5: 2 SHIMMER 3 RESO 4 CLOUD) */
     uint32_t sh_w, sh_ph;                /* (JIANT 0.5) SHIMMER: its line's write count, the grains' phase (Q16, 0.6.12) */
     int32_t rs_lp[4];                    /* .. RESO: the combs' loop low-passes */
@@ -1203,7 +1203,7 @@ static __attribute__((noinline)) int room_zero(const int32_t *in, uint32_t n)
     return 1;
 }
 /* (V10.7.58) ROOM's MOD depth, Q8 samples at half the rate: 0.125 .. 126 (~5.7 ms, as before) */
-#define RM_DEPTH() (song.g[G_RMOD] ? 32 + song.g[G_RMOD] * song.g[G_RMOD] * 2 : 0)
+#define RM_DEPTH() (160 + song.g[G_RMOD] * song.g[G_RMOD] * 2)
 /* ROOM with MOD / WIDE (rev_room_mod) at rest: its LFO's phase on, the lines' offsets where the block's end puts them */
 static void room_mod_clock(uint32_t n)
 {
@@ -1248,110 +1248,71 @@ static inline int32_t rv_st(int32_t v) { return clamp(v, -32768, 32767); }
 #define RVH_AP 288u
 #define RVH_APR 512u
 #define RVH_RING 2048u                                  /* (the fourth line: the ring's rest, 2048 - 1489 = 559) */
-static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *out, uint32_t n)
+/* ROOM, one kernel (MOD, WIDE and SIZE's room in it): the send through two short allpasses (the diffusion: a hit
+ * becomes a cloud before the room), into the 4-line network of up to RV_RING (lines 919 997 1061 1119 at half the rate:
+ * 42 .. 51 ms) scaled by SIZE (fx.rv_f, Q8 128 .. 255: the room grows with the tail), each line read MOD's offset
+ * nearer; out: lines 1 + 3 against 2 + 4, the side lines 1 + 2 against 3 + 4 (WIDE 0: half as much, 127: all; the two
+ * sides then of different lines) */
+#define RVD_RING 256u
+#define RVD_AP 142u
+static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *out, uint32_t n, int32_t wd)
 {
+    static const uint16_t RV_BF[4] = {RV_B1, RV_B2, RV_B3, RV_RING - 16u};
+    uint32_t i, k, w, B[4], M[4];
+    int32_t g, dk, m1[4], dm[4], pv, ps, depth, f;
+    int16_t *R = rev_comb, *A = rev_comb + RV_RING;
     if (room_zero(rev_in, n)) return;
-    uint32_t i, w = fx.rv_w;
-    int32_t g = rev_size(), dk = GFX(GF_RDAMP) * RV_KD, pv = fx.rvh_prev;
-    int32_t l0 = fx.comb_lp[0], l1 = fx.comb_lp[1], l2 = fx.comb_lp[2], l3 = fx.comb_lp[3];
-    int16_t *R = rev_comb, *A = rev_comb + RV_RING;
+    w = fx.rv_w; g = rev_size(); dk = GFX(GF_RDAMP) * RV_KD; pv = fx.rvh_prev; ps = fx.rvh_side; depth = RM_DEPTH();
     dk = (dk * dk + 16384) >> 15;
-#define RV_LP RV_DAMP
-    for (i = 0; i + 1u < n; i += 2u) {
-        uint32_t a0 = --w & (RVH_RING - 1u), a1 = (w + RVH_B1) & (RVH_RING - 1u), a2 = (w + RVH_B2) & (RVH_RING - 1u);
-        uint32_t a3 = (w + RVH_B3) & (RVH_RING - 1u), p0 = w & (RVH_APR - 1u), p1 = (w + RVH_AP) & (RVH_APR - 1u);
-        int32_t in = ((rev_in[i] + rev_in[i + 1u]) * (RV_IN / 2) + 16384) >> 15, s, y, o0, o1;
-        RV_LP(l0, R[a1])
-        RV_LP(l1, R[a2])
-        RV_LP(l2, R[a3])
-        RV_LP(l3, R[a0])
-        s = l0 + l2;
-        y = l1 + l3;
-        R[a0] = (int16_t)rv_st(in + RV_Q((2 * l0 - s - y) * g));
-        R[a1] = (int16_t)rv_st(RV_Q((2 * l1 - s - y) * g) - in);
-        R[a2] = (int16_t)rv_st(in + RV_Q((2 * l2 - s - y) * g));
-        R[a3] = (int16_t)rv_st(RV_Q((2 * l3 - s - y) * g) - in);
-        s -= y;
-        o0 = A[p1];
-        o1 = A[p0];
-        A[p0] = (int16_t)rv_st(s + RV_HALF(o0));
-        y = o0 - s;
-        A[p1] = (int16_t)rv_st(y + RV_HALF(o1));
-        y = o1 - y;
-        out[i] += RV_HALF(pv + y);
-        out[i + 1u] += pv = y;
-    }
-#undef RV_LP
-    fx.rvh_prev = pv;
-    fx.rv_w = (uint16_t)w;
-    fx.comb_lp[0] = l0; fx.comb_lp[1] = l1; fx.comb_lp[2] = l2; fx.comb_lp[3] = l3;
-}
-
-/* (JIANT) ROOM with its lines modulated (G_RMOD > 0): each line read up to ~5.7 ms nearer (between samples, the
- * depth square law, the offset ramped sample by sample: no steps), by a slow sine of G_RRATE a quarter apart per
- * line: the resonances drift and detune, the ringing smears into a chorused, wide tail. WIDE wd (0.3): lines 1, 2
- * against 3, 4 as a side (left +, right -) into mix_l / mix_r. Its own loop: with MOD and WIDE 0 the plain one runs
- * (MOD 0 here: offsets 0, the plain one's sound, bit for bit) */
-static __attribute__((noinline)) void rev_room_mod(const int32_t *rev_in, int32_t *out, uint32_t n, int32_t wd)
-{   /* (V10.7.58) at half the rate as rev_room: its lines (RVH_*), DAMP's pole squared, the offsets in its samples (the
-     * depth halved: the same time), each pair's send averaged in, its output and its side the last of the pair, the
-     * first the mean with the one before (the full rate's network from flash was CLOUD's dearest part) */
-    static const uint16_t RV_BH[4] = {RVH_B1, RVH_B2, RVH_B3, RVH_RING};   /* (each line's read: its base + its length) */
-    uint32_t i, k, w = fx.rv_w;
-    int32_t g = rev_size(), dk = GFX(GF_RDAMP) * RV_KD, m1[4], dm[4], pv = fx.rvh_prev, ps = fx.rvh_side;
-    int32_t depth = RM_DEPTH();
-    int16_t *R = rev_comb, *A = rev_comb + RV_RING;
-    dk = (dk * dk + 16384) >> 15;
+    f = 128 + GFX(GF_RSIZE);
+    fx.rv_f = fx.rv_f < 128 ? f : fx.rv_f + clamp(f - fx.rv_f, -1, 1);
+    f = fx.rv_f;
+    for (k = 0; k < 4u; k++) B[k] = ((uint32_t)RV_BF[k] * (uint32_t)f) >> 8;
+    for (k = 0; k < 4u; k++) M[k] = (k ? B[k - 1u] : 0u) + (((B[k] - (k ? B[k - 1u] : 0u)) * (0x8D4A6B69u >> (8u * k) & 255u)) >> 8);
     fx.rm_ph += LFO_INC[song.g[G_RRATE] & 127];
     for (k = 0; k < 4u; k++) {
         m1[k] = (int32_t)(((uint32_t)(osc_sine(fx.rm_ph + k * 0x40000000u) + 32768) * (uint32_t)depth) >> 16);
-        if ((uint32_t)fx.rm_m[k] > 0xFFFFu)             /* (0.6.76) past any depth (252 Q8): a wrong word would read */
-            fx.rm_m[k] = m1[k];                         /* far outside the lines; from the new offset */
-        dm[k] = (m1[k] - fx.rm_m[k]) / (int32_t)(CTL / 2u);   /* (Q8, per pair) */
+        if ((uint32_t)fx.rm_m[k] > 0xFFFFu) fx.rm_m[k] = m1[k];
+        dm[k] = (m1[k] - fx.rm_m[k]) / (int32_t)(CTL / 2u);
     }
+    wd = 40 + (wd >> 1);
     for (i = 0; i + 1u < n; i += 2u) {
-        int32_t in = ((rev_in[i] + rev_in[i + 1u]) * (RV_IN / 2) + 16384) >> 15, s = 0, sd = 0, y, o0, o1;
+        int32_t in = ((rev_in[i] + rev_in[i + 1u]) * (RV_IN / 2) + 16384) >> 15, s = 0, sd, y, o0, o1, l[4];
         uint32_t p0, p1;
         w--;
-        for (k = 0; k < 4u; k++) {
-            int32_t m = fx.rm_m[k] += dm[k];
-            uint32_t j0 = w + RV_BH[k] - ((uint32_t)m >> 8);   /* (a shorter delay: nearer the write) */
-            int32_t a = R[j0 & (RVH_RING - 1u)], b = R[(j0 - 1u) & (RVH_RING - 1u)], l = fx.comb_lp[k];
-            RV_DAMP(l, a + (((b - a) * (m & 255)) >> 8))
-            fx.comb_lp[k] = l;
-            s += l;
-            sd += k & 2u ? -l : l;                      /* (the side: lines 1, 2 against 3, 4) */
-        }
-        for (k = 0; k < 4u; k++) {
-            int32_t v = RV_Q((2 * fx.comb_lp[k] - s) * g);
-            R[(w + (k ? RV_BH[k - 1u] : 0u)) & (RVH_RING - 1u)] = (int16_t)rv_st(k & 1u ? v - in : v + in);
-        }
-        s = fx.comb_lp[0] - fx.comb_lp[1] + fx.comb_lp[2] - fx.comb_lp[3];
-        if (wd) {
-            sd = (sd * wd) >> 7;
-            y = RV_HALF(ps + sd);
-            fx_sl[i] += y;
-            fx_sr[i] -= y;
-            fx_sl[i + 1u] += sd;
-            fx_sr[i + 1u] -= sd;
-            ps = sd;
-        }
-        p0 = w & (RVH_APR - 1u);
-        p1 = (w + RVH_AP) & (RVH_APR - 1u);
+        p0 = w & (RVD_RING - 1u);
+        p1 = (w + RVD_AP) & (RVD_RING - 1u);
         o0 = A[p1];
         o1 = A[p0];
-        A[p0] = (int16_t)rv_st(s + RV_HALF(o0));
-        y = o0 - s;
+        A[p0] = (int16_t)rv_st(in + RV_HALF(o0));
+        y = o0 - in;
         A[p1] = (int16_t)rv_st(y + RV_HALF(o1));
-        y = o1 - y;
+        in = o1 - y;
+        for (k = 0; k < 4u; k++) {
+            int32_t m = fx.rm_m[k] += dm[k], a, b, L = fx.comb_lp[k];
+            uint32_t j0 = w + B[k] - ((uint32_t)m >> 8);
+            a = R[j0 & (RV_RING - 1u)]; b = R[(j0 - 1u) & (RV_RING - 1u)];
+            RV_DAMP(L, a + (((b - a) * (m & 255)) >> 8))
+            fx.comb_lp[k] = l[k] = L;
+            s += L;
+        }
+        for (k = 0; k < 4u; k++) {
+            int32_t v = RV_Q((2 * l[k] - s) * g);
+            R[(w + (k ? B[k - 1u] : 0u)) & (RV_RING - 1u)] = (int16_t)rv_st(k & 1u ? v - in : v + in);
+        }
+        y = l[0] - l[1] + l[2] - l[3] + R[(w + M[0]) & (RV_RING - 1u)] - R[(w + M[2]) & (RV_RING - 1u)];
+        sd = ((l[0] + l[1] - l[2] - l[3] + R[(w + M[1]) & (RV_RING - 1u)] - R[(w + M[3]) & (RV_RING - 1u)]) * wd) >> 5;
+        o0 = RV_HALF(ps + sd);
+        fx_sl[i] += o0; fx_sr[i] -= o0;
+        fx_sl[i + 1u] += sd; fx_sr[i + 1u] -= sd;
+        ps = sd;
         out[i] += RV_HALF(pv + y);
         out[i + 1u] += pv = y;
     }
     fx.rvh_prev = pv;
     fx.rvh_side = ps;
     fx.rv_w = (uint16_t)w;
-    for (k = 0; k < 4u; k++)
-        fx.rm_m[k] = m1[k];                             /* (exact at the block's end) */
+    for (k = 0; k < 4u; k++) fx.rm_m[k] = m1[k];
 }
 
 /* (0.6.70) SPRING's chain shortened / lengthened (LOAD): the stages coming back start silent, not with what they held */
@@ -1469,7 +1430,7 @@ static __attribute__((noinline)) void rev_shimmer(const int32_t *rev_in, int32_t
         in[i] = rev_in[i] + mulq15(shim_fb[i], amt);
         t[i] = 0;
     }
-    rev_room(in, t, n);
+    rev_room(in, t, n, song.g[G_RWIDE]);
     for (i = 0; i < n; i++) {
         int32_t x = 0, y = t[i];
         if (air) {                                      /* AIR: down a low-pass (dark), up a high shelf (air) */
@@ -1731,14 +1692,7 @@ static __attribute__((noinline)) void rev_cloud(const int32_t *rev_in, int32_t *
             fx_sr[i] -= sd;
         }
     }
-    if (song.g[G_RMOD] || wd)
-    {   /* (its side x2 as well: the network at half the level; V10.7.56: from flash, through a register) */
-        void (*f)(const int32_t *, int32_t *, uint32_t, int32_t) = rev_room_mod;
-        FM1_OPAQUE(f);
-        f(g, t, n, wd * 2);
-    }
-    else
-        rev_room(g, t, n);
+    rev_room(g, t, n, wd * 2);
     for (i = 0; i < n; i++) {
         out[i] += t[i] * 2;                              /* (V10.8.36: x2, was x3: SIZE high clipped) the bloom */
         shim_fb[i] = t[i];                               /* (the tail into the line, next block) */
@@ -1793,12 +1747,7 @@ static void rev_run(uint32_t ty, const int32_t *rev_in, int32_t *out, uint32_t n
     case 3: rev_reso(rev_in, out, n); break;
     case 4: rev_cloud(rev_in, out, n); break;
     default:
-        if (song.g[G_RMOD] || song.g[G_RWIDE]) {        /* (V10.7.56: from flash, through a register) */
-            void (*f)(const int32_t *, int32_t *, uint32_t, int32_t) = rev_room_mod;
-            FM1_OPAQUE(f);
-            f(rev_in, out, n, song.g[G_RWIDE]);
-        }
-        else rev_room(rev_in, out, n);
+        rev_room(rev_in, out, n, song.g[G_RWIDE]);
         break;
     }
 }

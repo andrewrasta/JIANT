@@ -2508,21 +2508,6 @@ static void mx_banner(void)
 }
 static void ui_input(void)
 {
-    static uint32_t last_clay_key;
-    uint32_t event = clay_key_event;
-    if (event != last_clay_key) {
-        uint32_t key = event & 255u;
-        last_clay_key = event;
-        if (key < FORM_NSH) {
-            char mod[] = "MOD 1 ";
-            mod[4] += (event >> 8) & 3u;
-            ui_say(mod, str_nth(PNE, key));
-        } else if (key < FORM_NSH + 7u) {
-            char degree[] = "DRONE DEGREE 1";
-            degree[13] += key - FORM_NSH;
-            ui_message(degree);
-        } else ui_message("UNASSIGNED");
-    }
     ui_input_frame();
     if (mxn_s) mx_banner();                             /* (V10.8.22) the value turned, its route in full */
     if (!ui_preview_ok() && (preview_req || preview_left)) preview_req = PREVIEW_CANCEL;

@@ -298,6 +298,12 @@ static void clay_from_v1(const uint8_t *o, uint8_t *b)
  * +2 the GESTURES, -1 the NOTES, -2 FM) on the MOD the pages chose, as its RATE's strikes (held for its DECAY), its
  * velocity the strength; the last seven the drone's degree on the track's scale; the other blacks nothing */
 static const uint8_t CLAY_KMAP[27] = {0, 99, 1, 99, 2, 99, 3, 4, 99, 5, 99, 6, 7, 99, 8, 99, 9, 99, 10, 11, 32, 33, 34, 35, 36, 37, 38};
+static const char CLAY_BANK[] = "FM\0NOTES\0HITS\0WAVES\0GESTURES";
+static int clay_keys(const track_t *t)
+{
+    uint32_t tr = trk_index(t);
+    return clay_on(tr) && !(clay[tr][CL_RUN] & 2);
+}
 static const uint8_t CLAY_KPG[5] = {FPG_FM, FPG_NOTE, FPG_HIT, FPG_TAB, FPG_GES};   /* (OCT -2 .. +2) */
 /* seq.c key_on: 1 if DRONE CLAY took the key (ON, KEYS ON; a DRUM track's: its pads); its kb_on left 0, so key_off
  * lets it go at once (a gesture is struck, held for its MOD's DECAY) */
@@ -306,7 +312,7 @@ static volatile uint32_t clay_key_event;
 static __attribute__((noinline)) int clay_kb(uint32_t k, track_t *t)
 {
     uint32_t tr = trk_index(t), c = CLAY_KMAP[k];
-    if (!clay[tr][CL_ON] || (clay[tr][CL_RUN] & 2))
+    if (!clay_keys(t))
         return 0;
     kb_on[k] = 0;
     if (c >= 32u && c < 39u) {
@@ -317,6 +323,6 @@ static __attribute__((noinline)) int clay_kb(uint32_t k, track_t *t)
         clay_strike(tr, t, &form_st[tr], (uint32_t)clay_km[tr] & 3u, pg * 12u + c, KB_VEL(k));   /* (FM: the ratio k % 7) */
         c = clay_sh(pg * 12u + (pg == FPG_FM ? c % 7u : c));
     }
-    clay_key_event = ((clay_key_event + 1024u) & ~1023u) | ((clay_km[tr] & 3u) << 8) | c;
+    clay_key_event = ((clay_key_event + 8192u) & ~8191u) | (tr << 10) | ((clay_km[tr] & 3u) << 8) | c;
     return 1;
 }

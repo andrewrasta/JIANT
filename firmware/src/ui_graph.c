@@ -1394,7 +1394,7 @@ static __attribute__((noinline)) uint32_t graph_signature(void)
                                                       * held, or ANIM OFF, the band is not drawn again) */
         return h ^ (anim_fr / 2u) ^ (home_level() * 7u + home_set()) * 104729u;
     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
-    if (strip_kind() == SK_TITLE)                    /* MENU > LARGE: the page's title (its engine, its number); (V10.8) an
+    if (strip_kind() == SK_TITLE && pg->graph != GR_CLAY) /* MENU > LARGE: the page's title (its engine, its number); (V10.8) an
                                                       * EDIT page: the engine's creature, alive */
         return h ^ 0x5A17u ^ (pg->fam == FAM_EDIT ? anim_fr / 2u * 2654435761u : 0u) ^
                (pg->graph == GR_HARM ? (hm_now() + 1u) * 40503u * song.playing + (uint32_t)song.g[G_HPROG] * 977u : 0u);   /* (V10.7.70) */
@@ -1529,7 +1529,7 @@ static __attribute__((noinline)) uint32_t graph_signature(void)
         h ^= anim_fr * 2654435761u;                  /* DRUM-X: the specimen moves every frame (codex/anim: tick) */
     if (pg->graph == GR_DXSND) h ^= anim_fr * 2654435761u ^ dx_sig();
     if (pg->graph == GR_SWARM) h ^= anim_fr * 2654435761u;   /* (V10.6z6: the morph, live) */
-    if (pg->graph == GR_CLAY) h ^= anim_fr * 2654435761u;    /* (V10.8.21) DRONE CLAY: its telemetry, live */
+    if (pg->graph == GR_CLAY) h ^= clay_key_event ^ (uint32_t)(song.octave + 3) * 7919u;
     if (pg->scope == SC_ENGINE && trk_eng(t) == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
         h ^= (fm6_pgen[trk_slot(t)] + 1u) * 2246822519u;
     if (fop_page(pg->graph))                         /* (0.6.77) OPERATOR, OP ENV (track pages): the patch, the operator */
@@ -1902,18 +1902,6 @@ static void graph_scope(uint16_t c)
 {
     scope_at(PANEL_X0, PANEL_W, (int32_t)cv_h / 2, cv_h == H_GRAPH ? 46 : (int32_t)cv_h / 2 - 6, c);   /* (LARGE: the strip) */
 }
-/* (V10.8.29, the owner) DRONE CLAY's four modulators under the scope: a thin bar each, from the middle to what it adds
- * now (form_st's mv), the one the knobs edit in the track's colour, the others dim; a modulator without DEST: none */
-static __attribute__((noinline)) void clay_lanes(void)
-{
-    uint32_t k, tr = song.sel % NTRK;
-    for (k = 0; k < 4u; k++) {
-        int32_t v = form_st[tr].mv[k], w = clamp(v < 0 ? -v : v, 0, 128) * (PANEL_W / 2) >> 7;
-        if (clay[tr][CL_MF(k, 0u)])
-            cv_rect(PANEL_X0 + PANEL_W / 2 - (v < 0 ? w : 0), (int32_t)cv_h / 2 + 48 + 3 * (int32_t)k, w | 1, 2,
-                    k == (uint32_t)clay_km[tr] ? trk_col(tr) : T_MID);
-    }
-}
 /* (codex/anim) a stroke of the scope, as hot as it is loud (its end's height) */
 static __attribute__((noinline)) void scope_seg(int32_t xa, int32_t ya, int32_t xb, int32_t yb, int32_t cy, int32_t a)
 {
@@ -2062,7 +2050,7 @@ static void draw_graph(void)
     if (drift_on())
         graph_drift();
     cv_oy = GOY;                                     /* graphs on a 100 px scale */
-    if (strip_kind() != SK_NONE) {            /* MENU > LARGE: the strip */
+    if (strip_kind() != SK_NONE && (ui.home || pg->graph != GR_CLAY)) { /* Clay also draws its key card in LARGE. */
         uint32_t k = strip_kind();
         cv_oy = k == SK_ADSR || k == SK_LFO ? 3 : 0;
         graph_ht = LG_H_GRAPH - 6;
@@ -2095,11 +2083,31 @@ static void draw_graph(void)
     } else if (pg->graph == GR_SCENE) {              /* (V10.25) SCL > SCENE: the six tracks' roles */
         cv_oy = 0;
         graph_scene();
-    } else if (pg->graph == GR_CLAY) {               /* (V10.8.21) SEQ > DRONE CLAY: the output's scope (its telemetry out
-                                                      * for the flash, the owner); (V10.8.65) its page's name large over it */
-        page_big(pg->title, 0);
-        scope_at(PANEL_X0, PANEL_W, (int32_t)cv_h / 2 + 14, 26, T_THEME);
-        clay_lanes();
+    } else if (pg->graph == GR_CLAY) {
+        cv_oy = 0;
+        uint32_t tr = trk_index(t), event = clay_key_event, key = event & 255u;
+        const char *bank = str_nth(CLAY_BANK, clamp(song.octave, -2, 2) + 2);
+        const char *title = pg->title;
+        char detail[24] = "MOD 1";
+        detail[4] += clay_km[tr] & 3u;
+        if (!clay_keys(t))
+            str_cpy(detail, "CLAY KEYS OFF", sizeof detail);
+        else if (event && ((event >> 10) & 7u) == tr) {
+            if (key < FORM_NSH) {
+                title = str_nth(PNE, key);
+                detail[4] = '1' + ((event >> 8) & 3u);
+                int16_t *value;
+                const param_desc_t *d = clay_desc(t, CL_MF((event >> 8) & 3u, 0), &value);
+                str_cat(detail, " > ", sizeof detail - str_len(detail));
+                str_cat(detail, d->names[clamp(*value, d->min, d->max)], sizeof detail - str_len(detail));
+            } else if (key < FORM_NSH + 7u) {
+                title = "DRONE";
+                str_cpy(detail, "DEGREE 1", sizeof detail);
+                detail[7] += key - FORM_NSH;
+            } else title = "UNASSIGNED";
+        }
+        page_big(title, detail);
+        cv_text(8, 47, &AF_X, bank, T_THEME);
     } else if (pg->graph == GR_HARM) {               /* (V10.7.70) SCL > HARMONY: the progression's chords */
         cv_oy = 0;
         graph_harm();

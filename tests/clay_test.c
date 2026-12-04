@@ -71,15 +71,15 @@ int main(void)
         for (i = 0; i < FORM_G; i++) live |= (form_st[tr].g[i].fl & 8u) && form_st[tr].g[i].mod == 1u;
         ok = live && !kb_on[0] && (form_lit[tr] & 2u);
         ui_input();
-        ok &= !strcmp(ui.msg, "MOD 2 KICK");
+        ok &= (clay_key_event & 1023u) == 256u;
         key_off(0u, t);
         clay_kr[tr] = 0;
         key_on(22u, t);                                 /* the third of the last seven: degree 2 */
         ok &= clay_kr[tr] > 0 && clay_kr[tr] < 12 && !kb_on[22];
         ui_input();
-        ok &= !strcmp(ui.msg, "DRONE DEGREE 3");
+        ok &= (clay_key_event & 255u) == FORM_NSH + 2u;
         key_on(1u, t); ui_input();
-        ok &= !strcmp(ui.msg, "UNASSIGNED");
+        ok &= (clay_key_event & 255u) == 99u;
         key_off(1u, t);
         key_off(22u, t); clay_kr[tr] = 0;
         bad += check("clay KEYS ON: a white strikes a gesture on the MOD (no note), a degree key moves the drone", ok);
@@ -190,6 +190,14 @@ int main(void)
         for (k = 0; k < 4u; k++)
             ok &= !clay[tr][CL_MF(k, 2)] && !clay[tr][CL_MF(k, 3)] && !clay_vk(tr, k);
         bad += check("CLEAR on a Clay-only track: no gestures or patterns after reload and re-enable", ok);
+    }
+    {
+        t->p[P_QUANT] = QN_WHITE;
+        clay[tr][CL_ON] = 1;
+        clay[tr][CL_RUN] = 0;
+        bad += check("Clay reaches the black drone degree keys in QUANT WHITE", kb_map(t, 20u) != KB_SILENT);
+        clay[tr][CL_RUN] = 2;
+        bad += check("QUANT WHITE keeps its normal behavior with Clay keys off", kb_map(t, 20u) == KB_SILENT);
     }
     printf(bad ? "clay: %d FAILED\n" : "clay: all passed\n", bad);
     return bad != 0;

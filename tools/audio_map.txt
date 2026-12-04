@@ -154,7 +154,7 @@ clamp 12 text
 clay_clear 62 text clay_has_pattern memset
 clay_has_pattern 46 text
 clay_is_hit 56 text
-clay_kb 222 text clay_sh clay_strike rec_on trk_index
+clay_kb 206 text clay_sh clay_strike rec_on trk_index
 clay_lanes 194 text cv_rect
 clay_mod 480 text clay_is_hit clay_off mod_track_desc mod_voice_add
 clay_off 116 text mod_track_desc
@@ -599,7 +599,7 @@ fvb_tx_ok 68 text fvb_stage st_read
 fvb_user 6 text
 fvb_valid 138 text st_crc32 st_read
 fx_dots 92 text cv_rect
-fx_gate 428 text
+fx_gate 428 text *
 fx_gates 176 text *
 fx_glide 50 text
 fx_level 34 text fx_trk_k
@@ -862,7 +862,7 @@ kc_w 22 text
 kern 78 text glyph_at
 key_black 28 text
 key_next 328 text drum_oct_note dxo_on midi_local_held mo_key mo_kon trk_index
-key_off 272 text * drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_index trk_note_off
+key_off 272 text drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_index trk_note_off
 key_place 46 text key_black
 keys_mode 32 text ckeys_on grid_on name_on skeys_on
 keys_pg 56 text cur_page
@@ -982,7 +982,7 @@ lz_sec 56 text sec_col ux_mix
 lz_tile 102 text cv_rrect
 mac2_64 12 text
 macro_cards 244 text draw_column fmt_int str_cpy str_nth val_col
-macro_dice 462 text mod_dst_offer rng step_on track_desc
+macro_dice 462 text * mod_dst_offer rng step_on track_desc
 macro_master 960 hot_text *! ain_follow life_block memset mod_tsrc
 master_begin 124 text
 master_lvl 108 text
@@ -990,7 +990,7 @@ master_out 694 text
 master_poll 60 text fm1_adc_read master_lvl
 mc_job 130 text * fx_run0 mix_part_m0
 mc_join 154 hot_text
-mc_lost 88 text memcpy mod_end
+mc_lost 88 text * memcpy mod_end
 mc_split 674 hot_text
 mck_reset 16 text
 memcmp 26 text
@@ -1447,10 +1447,10 @@ sc_track 336 text input_on midi_local_held mo_key mo_kon rec_note rec_on scn_not
 scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
-scene_drum_tick 272 text * div_samples trk_note_off trk_note_on
+scene_drum_tick 272 text div_samples trk_note_off trk_note_on
 scene_follow 144 text sc_track scene_follow_off trk_index
-scene_follow_off 82 text * input_off mo_koff
-scene_key 324 text * input_off kb_map midi_local_held mo_koff sc_track
+scene_follow_off 82 text input_off mo_koff
+scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index
 scope_at 238 text cv_rect scope_lod scope_seg
 scope_lod 110 text scope_seg
@@ -1524,7 +1524,7 @@ sing_up 56 text
 sing_view 42 text
 skeys_on 28 text cur_page keys_pg
 sl_enter 676 text div_samples sl_pattern
-sl_pattern 28 text
+sl_pattern 28 text *
 sl_seg_tr 906 text
 slicer_bus 810 hot_text sl_enter slicer_on
 slicer_bus_tr 96 text sl_enter sl_seg_tr slicer_on
@@ -1566,7 +1566,7 @@ spl_lines 80 text cv_text_in
 spl_seg 96 text spl_disc
 spl_threads 354 text cv_begin cv_blit spl_lines spl_seg
 splash_at 424 text bt_hw_seg cv_begin cv_blit heat_col scr_fill spl_disc spl_lines spl_seg spl_threads
-split_cut 30 text
+split_cut 30 text *
 split_field 34 text cur_page
 split_track 24 text
 split_value 44 text

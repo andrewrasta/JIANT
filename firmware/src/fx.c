@@ -82,7 +82,8 @@ static struct {
     int32_t dt1, dt2, rt1, rt2;          /* .. (0.6.86) the resonant TONE (delay loop) and FILT (reverb input) filters */
     int32_t cd_cur, cw_cur, dm_cur;      /* .. the chorus's DEPTH, its side's width, the delay's MIX as they are (glide) */
     uint16_t rv_w;                       /* (V10.7.17) ROOM's ring's write count (down by one a sample) */
-    int32_t comb_lp[4], rvh_prev, rvh_side, rv_f;   /* (V10.7.56: ROOM at half the rate, its last output) */
+    int32_t comb_lp[4], rvh_prev, rvh_side, rv_f;
+    uint16_t rm_t[4];                    /* ROOM: each line's offset's target (the noise) */   /* (V10.7.56: ROOM at half the rate, its last output) */
     uint8_t rtype;                       /* the reverb model running (G_RTYPE: 0 ROOM, 1 SPRING, 0.5: 2 SHIMMER 3 RESO 4 CLOUD) */
     uint32_t sh_w, sh_ph;                /* (JIANT 0.5) SHIMMER: its line's write count, the grains' phase (Q16, 0.6.12) */
     int32_t rs_lp[4];                    /* .. RESO: the combs' loop low-passes */
@@ -1203,7 +1204,7 @@ static __attribute__((noinline)) int room_zero(const int32_t *in, uint32_t n)
     return 1;
 }
 /* (V10.7.58) ROOM's MOD depth, Q8 samples at half the rate: 0.125 .. 126 (~5.7 ms, as before) */
-#define RM_DEPTH() (160 + song.g[G_RMOD] * song.g[G_RMOD] * 2)
+#define RM_DEPTH() (1024 + song.g[G_RMOD] * song.g[G_RMOD] * 2)
 /* ROOM with MOD / WIDE (rev_room_mod) at rest: its LFO's phase on, the lines' offsets where the block's end puts them */
 static void room_mod_clock(uint32_t n)
 {
@@ -1269,10 +1270,12 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
     f = fx.rv_f;
     for (k = 0; k < 4u; k++) B[k] = ((uint32_t)RV_BF[k] * (uint32_t)f) >> 8;
     for (k = 0; k < 4u; k++) M[k] = (k ? B[k - 1u] : 0u) + (((B[k] - (k ? B[k - 1u] : 0u)) * (0x8D4A6B69u >> (8u * k) & 255u)) >> 8);
-    fx.rm_ph += LFO_INC[song.g[G_RRATE] & 127];
-    for (k = 0; k < 4u; k++) {
-        m1[k] = (int32_t)(((uint32_t)(osc_sine(fx.rm_ph + k * 0x40000000u) + 32768) * (uint32_t)depth) >> 16);
-        if ((uint32_t)fx.rm_m[k] > 0xFFFFu) fx.rm_m[k] = m1[k];
+    for (k = 0; k < 4u; k++) {                          /* each line's offset: smoothed noise (a random target now
+                                                         * and then, RATE how often; glided to): no period, no ring */
+        fx.rm_ph = fx.rm_ph * 1664525u + 1013904223u;
+        if ((fx.rm_ph >> 24) < 2u + (uint32_t)song.g[G_RRATE] / 4u) fx.rm_t[k] = (uint16_t)(((fx.rm_ph >> 8) & 0xFFFFu) * (uint32_t)depth >> 16);
+        if ((uint32_t)fx.rm_m[k] > 0xFFFFu) fx.rm_m[k] = 0;
+        m1[k] = fx.rm_m[k] + ((fx.rm_t[k] - fx.rm_m[k]) >> 5);
         dm[k] = (m1[k] - fx.rm_m[k]) / (int32_t)(CTL / 2u);
     }
     wd = 40 + (wd >> 1);

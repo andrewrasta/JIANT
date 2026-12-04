@@ -29,14 +29,14 @@ BTAPP_FN static void trackgen_cards_bt(void)
 }
 static void trackgen_knob(uint32_t k,int32_t s) {if(bt_hw_seg()) trackgen_knob_bt(k,s);}
 static void trackgen_cards(void) {if(bt_hw_seg()) trackgen_cards_bt();}
-/* (V10.8.53) lo, cnt: the steps written (cnt 0: the whole sequence; SEQ EDIT's GENERATE: its selection, the rest kept) */
-static __attribute__((noinline)) void trackgen_make(uint32_t lo,uint32_t cnt)
+/* (V10.8.53) lo, cnt: the steps written (cnt 0: the whole sequence; SEQ EDIT's GENERATE: its selection, the rest kept);
+ * the generator itself in the second code segment (seg2.c): trackgen_make below checks the segments first */
+C2_FN static void trackgen_run(uint32_t lo,uint32_t cnt)
 {
     track_t *t=TSEL;uint32_t k=trk_index(t),i,j,n,len,f;
     const tg_config_t *c=&tg_config[k];
     struct { __typeof__(gp) p; __typeof__(gs) s; ggenre_t g; __typeof__(gx) x; uint32_t q; }
         save={gp,gs,gmut,gx,gq};
-    if(!bt_hw_seg()) {seg_missing();return;}   /* (V10.6y: gen.c gen_pick in the segment) */
     track_t temp;
     _Static_assert(sizeof temp+sizeof save<8192,"track generator main-stack budget (15.75 KiB stack)");
     if(!trackgen_ok(t)||chain_busy()) {ui_message("STOP THE SONG FIRST");return;}
@@ -91,4 +91,9 @@ static __attribute__((noinline)) void trackgen_make(uint32_t lo,uint32_t cnt)
     motion_unguard(f);
     if(cnt==len) ui_message("TRACK GENERATED");
     ui.force=1;
+}
+static __attribute__((noinline)) void trackgen_make(uint32_t lo,uint32_t cnt)
+{
+    if(!bt_hw_seg()) {seg_missing();return;}   /* (V10.6y: gen.c gen_pick in the segment; trackgen_run in the second) */
+    trackgen_run(lo,cnt);
 }

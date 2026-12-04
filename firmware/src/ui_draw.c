@@ -2308,7 +2308,7 @@ static void ui_draw_body(uint32_t counting)
         draw_head();
         return;
     }
-    if (ui.segbox) {                                    /* (V10.7.22) the power-on's BLUETOOTH PART MISSING */
+    if (ui.segbox) {                                    /* (V10.7.22) the power-on's FLASH PART MISSING */
         if (ui.force)
             seg_screen(1);
         ui.force = 0;

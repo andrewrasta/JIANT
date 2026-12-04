@@ -819,8 +819,9 @@ static void vis_new(int say)
     ui.force = 1;
 }
 /* (V10.7.10, users read "NO SEG" as nothing) the Bluetooth segment (flash 0xEA000: Bluetooth, GEN, the songs' saving,
- * USB HOST, ..., bt_hw.c) missing or another build's: what to do, in two messages (the header's width) */
-#define SEG_MISS "BLUETOOTH PART MISSING"
+ * USB HOST, ..., bt_hw.c) missing or another build's: what to do, in two messages (the header's width). (seg2) Or the
+ * second code segment (flash 0xC8000, seg2.c: the editor's commands, GEN's generators): "FLASH PART" for either */
+#define SEG_MISS "FLASH PART MISSING"
 static void seg_missing(void)
 {
     ui_say(SEG_MISS, "");

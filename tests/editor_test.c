@@ -8,6 +8,7 @@ static unsigned char host_flash[0x2000];                 /* fl_erase4k / fl_writ
 #define FELUCCA_FLASH 0
 #define FELUCCA_VERSION "TEST"
 #define FELUCCA_CDC 1                                    /* (as the firmware: MENU > USB SERIAL switches the console) */
+#define HOST_SEG_HOOK 1                                  /* core.h host_seg_gone: the segments missing (seg_gone) */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -1081,11 +1082,37 @@ static int drum_kit_retired(void)
 
 #ifndef EDITOR_TEST_NO_MAIN                              /* (robust_test.c, fuzz_*.c: this file is their base) */
 #ifndef EDITOR_TEST_NO_MAIN
+/* the segments missing (core.h host_seg_gone, as a torn install or an older package leaves the second code segment):
+ * INFO says 'X' 2 and the backup and project library still answer (the installer reads them); every other command, in
+ * the second segment on the FM-1 (editor.c ed_command), gets no reply; back once they are there */
+static int seg_gone(void)
+{
+    uint8_t a[4] = {0, P_LEVEL, 0, 0};
+    uint32_t n, i;
+    int bad = 0;
+    reset();
+    host_seg_gone = 1;
+    n = request(ED_INFO, 0, 0);
+    for (i = 0; i + 3u < n && !(host_wire[i] == 0x58 && host_wire[i + 1] == 1 && host_wire[i + 3] == 0x45); i++)
+        ;
+    bad += check("segments missing: INFO answers, 'X' 2", n > 20u && i + 3u < n && host_wire[i + 2] == 2u);
+    bad += check("segments missing: BACKUP_LIST answers", request(ED_BACKUP_LIST, 0, 0) > 0u);
+    bad += check("segments missing: PROJ_LIST answers", request(ED_PROJ_LIST, 0, 0) > 0u);
+    bad += check("segments missing: GET (the second segment's) no reply", !request(ED_GET, a, 2));
+    bad += check("segments missing: PING no reply", !request(ED_PING, 0, 0));
+    host_seg_gone = 0;
+    n = request(ED_INFO, 0, 0);
+    for (i = 0; i + 3u < n && !(host_wire[i] == 0x58 && host_wire[i + 1] == 1 && host_wire[i + 3] == 0x45); i++)
+        ;
+    bad += check("segments there: 'X' 1, GET answers", i + 3u < n && host_wire[i + 2] == 1u && request(ED_GET, a, 2) > 0u);
+    return bad;
+}
+
 int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + stop_failures() + song_protocol() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() + drum_kit_retired() +
-              lyric_protocol() + vm_read();
+              lyric_protocol() + vm_read() + seg_gone();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

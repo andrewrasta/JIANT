@@ -1206,11 +1206,17 @@ flash write, also while playing): the track's lyric starts over at its next note
 INFO carries `58 01 s` right before `43 02 major minor` (so the last ten bytes are `58 01 s 43 02 01 03 59 01 63`):
 whether the firmware's second part, the Bluetooth segment (flash 0xEA000: Bluetooth, GEN, the songs' saving, USB
 HOST, ...), is there. `s` 1: this build's (its header, length and CRC-32 as the image expects, checked once at
-power-on); 2: missing, torn or another build's: those features say BLUETOOTH PART MISSING and the device shows what to
+power-on); 2: missing, torn or another build's: those features say FLASH PART MISSING (BLUETOOTH PART MISSING before
+the second code segment) and the device shows what to
 do at power-on. Only the web installer writes both parts. The installer asks for it after an install's restart and
 installs once more when it reads 2 (web/fm1diag.js btPart). Firmware without the tag: protocol 1.2 (V10.6z7 ..
 V10.7.21) tells it by `VEL` op 4's reply, 9 bytes without the segment (the keys' block is in it); older firmware does
 not tell.
+
+`s` covers the second code segment too (flash 0xC8000..0xCFFFF: the editor's commands but INFO and the backup's,
+GEN's generators): 1 when both segments are this build's, 2 when either is not; the device then says FLASH
+PART MISSING. Without them the firmware still answers INFO (1) and the backup and project library (65..67, 95..97),
+and nothing else, so the installer can always read the state and save a backup first.
 
 ## 1.4: a track's special ids (FX > OTT)
 

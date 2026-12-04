@@ -3243,14 +3243,16 @@ instalador *preview* (enlace al pie) tiene la próxima versión sin aprobar: sol
 
 ### El firmware
 
-**MENU › SYSTEM › BLUETOOTH dice MISSING (antes NO SEG), o "BLUETOOTH PART MISSING: REINSTALL: JIANT INSTALLER".** La
-parte Bluetooth de JIANT (que también tiene GEN, el guardado de canciones, USB HOST y más) no se instaló: reinstalá
+**MENU › SYSTEM › BLUETOOTH dice MISSING (antes NO SEG), o "FLASH PART MISSING: REINSTALL: JIANT INSTALLER" (antes de la segunda parte de código: BLUETOOTH PART MISSING).**
+La parte Bluetooth de JIANT (que también tiene GEN, el guardado de canciones, USB HOST y más), o la segunda parte de
+código (los generadores de GEN, los comandos del editor web), no se instaló: reinstalá
 con el instalador web (arriba). Otras herramientas de flasheo escriben solo el firmware principal.
 
-**Al prender, la pantalla dice BLUETOOTH PART MISSING, "REINSTALL WITH THE JIANT WEB INSTALLER:
+**Al prender, la pantalla dice FLASH PART MISSING (antes: BLUETOOTH PART MISSING), "REINSTALL WITH THE JIANT WEB INSTALLER:
 juanjiant-bit.github.io/JIANT", ANY KEY: CONTINUE (desde la V10.7.22).** Es el mismo caso, avisado una vez cada vez que
 prendés. Tocá cualquier tecla (no hace nada más) y tocá como siempre: anda todo menos lo que vive en esa parte (GEN
-muestra el mismo aviso en vez de sus tarjetas; guardar una canción, Bluetooth y USB HOST dicen BLUETOOTH PART MISSING).
+muestra el mismo aviso en vez de sus tarjetas; guardar una canción, Bluetooth y USB HOST dicen FLASH PART MISSING; el editor
+web solo responde su backup y la biblioteca de proyectos).
 Para arreglarlo, abrí el instalador, conectá y apretá **Instalar** (la misma versión sirve): escribe las dos partes. El
 instalador revisa la parte Bluetooth después de reiniciar el FM-1 y, si falta, instala una vez más solo; si sigue
 faltando, lo dice: ahí apretá **COPIAR INFORME** y mandalo. Si dice que el FM-1 está en modo de actualización con otro

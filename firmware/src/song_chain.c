@@ -225,5 +225,5 @@ static int chain_valid(const chain_config_t *c)
             return 0;
     return 1;
 }
-static const step_t *seq_steps(const track_t *t) { return t->step; }   /* (a section's steps are the track's) */
+static inline __attribute__((always_inline)) const step_t *seq_steps(const track_t *t) { return t->step; }   /* (a section's steps are the track's) */
 

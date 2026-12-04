@@ -1086,4 +1086,18 @@ static int bt_hw_seg(void) { return !host_seg_gone; }
 static int bt_hw_seg(void) { return 1; }                /* (the host: everything in the one image) */
 #endif
 #endif
+/* (seg2) the second code segment (src/seg2.c: flash 0xC8000..0xCFFFF, app.ld C2SEG), the app's cold main-loop code
+ * out of the slot as the Bluetooth segment's .btapp: run only once bt_hw_seg() said both segments are this build's
+ * (bt_hw.c). C2_FN a function the app calls (its callers checked by tools/build.py C2_GATES), C2_IN one only the
+ * segment's own code calls, C2_RO a constant only it reads. Never the sound's: tools/build.py fails the build if an
+ * interrupt or core 1 can reach any of it */
+#if FELUCCA_SEG2
+#define C2_FN __attribute__((section(".c2.text"), noinline))
+#define C2_IN __attribute__((section(".c2.text")))
+#define C2_RO __attribute__((section(".c2.rodata")))
+#else
+#define C2_FN
+#define C2_IN
+#define C2_RO
+#endif
 

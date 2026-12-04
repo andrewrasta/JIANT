@@ -100,7 +100,7 @@ bt_get 32 text
 bt_hw_enable 4 text
 bt_hw_rssi 34 text bt_seg_rssi
 bt_hw_rxdiag 24 text bt_seg_rxdiag
-bt_hw_seg 184 text st_crc32
+bt_hw_seg 264 text st_crc32 st_crc32_add
 bt_hw_status 24 text bt_seg_status
 bt_midi_rx 32 bt fm1_icfg fm1_irq_off fm1_irq_on midi_enqueue
 bt_prox_feed 196 bt bt_prox_rd bt_prox_step
@@ -232,6 +232,7 @@ dc_send 188 text lcd_data lcd_window scr_blit scr_out scr_rows
 dc_touch 64 text
 delay_zero 150 text
 deq_k 166 text *
+desc_fmt 12 text
 desc_nm 38 text
 desc_unit 20 text
 dhold 44 text dstep_tie
@@ -363,37 +364,37 @@ ed_bk_song_obj 14 text
 ed_bk_u32 26 text ed_b
 ed_bk_write 498 text ed_bk_commit ed_bk_r32 ed_flash_stop ed_unpack7 memcpy proj_store_len
 ed_cap 26 text cv_text
-ed_desc 72 text tsel_p
-ed_eng 4 text
+ed_command 5670 c2 apply_preset bt_hw_seg chain_busy chain_defaults chain_prepare_at chain_valid clamp desc_fmt desc_nm desc_unit ed_b ed_bk_pack ed_desc ed_flash_stop ed_fm6_handle ed_known ed_load_after ed_load_before ed_menu_save ed_rv ed_send ed_shadow ed_step_put ed_step_reply ed_step_sig ed_str ed_ui_save ed_ui_state ed_unpack7 ed_v ed_val enum_orig excite_turn favorite_has favorite_set fm4_load_preset load_begin load_end lyr_get lyr_set memcpy memset menu_get menu_n menu_put menu_vname mod_dst_name mod_dst_offer mod_dst_scope motion_base_value motion_capture motion_clear motion_clear_locks motion_count motion_delete_event motion_djf_set motion_enabled motion_param motion_set_enabled motion_set_event motion_set_lock mu_set ota_wire_send palette_set project_load project_save project_used set_engine st_read str_nth track_desc track_select trk_eng tsel_p up_grid up_load up_name_ok up_parse up_put up_rec up_set_value up_store up_used up_values
+ed_desc 72 c2 tsel_p
 ed_flash_stop 90 text chain_busy fm1_wdt_feed transport_busy
-ed_fm6_handle 1510 text ed_b ed_flash_stop ed_fm6_name ed_str fm6_adopt fm6_bank_slot fm6_neutral fm6_pack fm6_set_patch fm6_unpack fvb_commit fvb_prog fvb_read fvb_stage fvb_tx_ok fvb_user fvb_valid gz_get memcpy memset st_crc32_add st_current st_erase st_read upf_fm6 upf_get upf_pk_get upf_pk_put upf_save upf_set
+ed_fm6_handle 900 c2 ed_b ed_flash_stop ed_fm6_name ed_str fm6_adopt fm6_neutral fm6_pack fm6_set_patch fm6_unpack fvb_begin fvb_end fvb_info fvb_read fvb_write gz_get memcpy upf_fm6 upf_get upf_save upf_set
 ed_fm6_name 64 text ed_str
-ed_handle 7324 text apply_preset bt_hw_seg chain_busy chain_defaults chain_prepare_at chain_valid desc_nm desc_unit ed_args_ok ed_b ed_begin ed_bk_object ed_bk_pack ed_bk_r32 ed_bk_u32 ed_bk_write ed_desc ed_eng ed_flash_stop ed_fm6_handle ed_known ed_load_after ed_load_before ed_ott ed_pj_copy ed_pj_name ed_rv ed_send ed_shadow ed_step_put ed_step_reply ed_step_sig ed_str ed_tdesc ed_ui_save ed_ui_state ed_unpack7 ed_v ed_val excite_turn favorite_has favorite_set fm1_wdt_feed fm4_load_preset lib_scan load_begin load_end lyr_set memcmp memcpy memset menu_get menu_n menu_put menu_vname mod_dst_name mod_dst_offer mod_dst_scope motion_base_value motion_capture motion_clear motion_clear_locks motion_count motion_delete_event motion_djf_set motion_enabled motion_param motion_set_enabled motion_set_event motion_set_lock mu_set ota_wire_send palette_set proj_pack project_capture project_load project_rename project_save_as project_used set_engine settings_export settings_save song_erase_parts st_crc32 st_read str_len str_nth track_select transport_busy tsel_p ui_message up_grid up_load up_name_ok up_parse up_put up_rec up_set_value up_store up_used up_values
-ed_known 96 text
+ed_handle 1566 text bt_hw_seg ed_args_ok ed_b ed_begin ed_bk_object ed_bk_pack ed_bk_r32 ed_bk_u32 ed_bk_write ed_command ed_flash_stop ed_pj_copy ed_pj_name ed_send ed_str fm1_wdt_feed lib_scan memcpy proj_pack project_capture project_rename settings_export song_erase_parts st_crc32 str_len transport_busy ui_message
+ed_known 96 c2
 ed_lm_ok 24 text
-ed_load_after 88 text ed_eng tsel_p
-ed_load_before 108 text ed_eng memcpy tsel_p
-ed_ott 42 text
-ed_perf 530 text ed_b ed_begin ed_room ed_send lz_fam lz_on nav_page_name nav_sec
+ed_load_after 88 c2 trk_eng tsel_p
+ed_load_before 108 c2 memcpy trk_eng tsel_p
+ed_menu_save 88 text memcmp memcpy settings_export settings_save
+ed_perf 530 c2 ed_b ed_begin ed_room ed_send lz_fam lz_on nav_page_name nav_sec
 ed_pj_copy 232 bt ed_bk_song_obj memcpy project_used song_index_target song_saved_index st_load st_save
 ed_pj_name 76 bt ed_bk_song_obj proj_import proj_name_pack st_load st_save
 ed_resp 156 text og_cos
 ed_room 28 text
 ed_rv 14 text
 ed_send 28 text
-ed_service 874 text ed_b ed_begin ed_eng ed_handle ed_perf ed_room ed_send ed_shadow ed_step_sig ed_v ed_val ota_frame_done ota_frame_get tsel_p
-ed_shadow 172 text ed_eng ed_step_sig ed_val tsel_p
-ed_step_put 174 text step_set_chance step_set_lmode step_set_ratchet
-ed_step_reply 122 text ed_b step_chance step_lmode step_ratchet
-ed_step_sig 96 text
+ed_service 162 text bt_hw_seg ed_handle ed_sync ota_frame_done ota_frame_get
+ed_shadow 168 c2 ed_step_sig ed_val trk_eng tsel_p
+ed_step_put 174 c2 step_set_chance step_set_lmode step_set_ratchet
+ed_step_reply 122 c2 ed_b step_chance step_lmode step_ratchet
+ed_step_sig 96 c2
 ed_str 42 text ed_b
-ed_tdesc 4 text
-ed_u28 26 text ed_b
-ed_ui_save 88 text memcmp palette_from_stored settings_save
-ed_ui_state 96 text ed_b ed_u28
+ed_sync 722 c2 ed_b ed_begin ed_perf ed_room ed_send ed_shadow ed_step_sig ed_v ed_val trk_eng tsel_p
+ed_u28 26 c2 ed_b
+ed_ui_save 88 c2 memcmp palette_from_stored settings_save
+ed_ui_state 92 c2 ed_b ed_u28
 ed_unpack7 138 text
-ed_v 40 text ed_b
-ed_val 30 text tsel_p
+ed_v 32 c2 clamp ed_b
+ed_val 30 c2 tsel_p
 edit_param 4694 text accel act_cols bt_hw_seg chain_busy comp_knob confirm_open cur_page cursor_set dx_knob eng_rank eng_vis eu_anchor eu_every eu_gen eu_kit eu_of ev_knob excite_turn favorite_set fit_span fit_ui_edit fm6_max fm6_set_patch focus_knob fop_byte fop_field fop_ok jam_end jam_len jam_sort knob_cap lfo_fade_restart list_turn load_put memcpy memset mo_knob mod_dst_offer motion_djf_set motion_set_enabled page_desc param_turn preset_step rp_apply save_level save_on sc_put select_engine settings_save song_end_row song_idx_touch split_field split_value step_edit sw_ui_knob_bt take_busy take_pick track_select trackgen_knob_bt trk_slot tsel_p ui_message undo_mark user_of
 edit_recallable 12 text project_recall_slot
 empty_column 22 text
@@ -408,6 +409,7 @@ eng_voice_weight 48 text
 ent_commit 456 text cursor_set memset rng tsel_p
 ent_message 216 text fmt_cat str_cat str_cpy str_nth
 enum_order 54 text
+enum_orig 2 text
 enum_rank 94 text enum_order
 enum_skip 32 text fm6_slot_ok
 ep4_fill 622 text sie_wr uac_squeeze
@@ -464,10 +466,10 @@ fit_step_samples 130 text fit_span track_swing
 fit_ui_edit 372 text div_samples fit_valid step_samples trk_index
 fit_valid 14 text
 fit_value_span 16 text
-fl_erase4k_ram 868 ram_text *
+fl_erase4k_ram 888 ram_text *
 fl_far 10 text
 fl_jedec_ram 332 ram_text *
-fl_prog_ram 936 ram_text *
+fl_prog_ram 954 ram_text *
 fl_read_ram 424 ram_text *
 fl_status_ram 364 ram_text
 fl_write 78 text ! fm1_mc_park
@@ -590,8 +592,11 @@ formant_word_render 2468 text fmt_glot fmt_ratio fmt_sung fres_coef mac2_64 mul6
 fres_coef 196 text mul64
 ft_of 14 text
 fugue_tick 346 text ev_at fg_next fg_play fg_release
+fvb_begin 80 text fvb_stage st_current st_erase
 fvb_boot 6 text
 fvb_commit 78 text st_crc32 st_prog
+fvb_end 404 text fm6_adopt fm6_bank_slot fvb_commit fvb_prog fvb_stage fvb_tx_ok fvb_user fvb_valid memset st_crc32_add st_read upf_pk_get
+fvb_info 48 text fvb_valid
 fvb_prog 52 text st_prog
 fvb_read 64 text * st_read upf_pk_get
 fvb_settle 318 text fvb_commit fvb_prog fvb_valid memcpy st_erase st_read
@@ -599,6 +604,7 @@ fvb_stage 16 text
 fvb_tx_ok 68 text fvb_stage st_read
 fvb_user 6 text
 fvb_valid 138 text st_crc32 st_read
+fvb_write 102 text fvb_prog fvb_stage fvb_tx_ok upf_pk_put
 fx_dots 92 text cv_rect
 fx_gate 428 text
 fx_gates 176 text *
@@ -633,7 +639,7 @@ gc_req_range 56 bt
 gc_send 102 bt ble_ll_send
 gch 30 text gr
 gchord 24 text gci
-gchord_at 894 text gchord giv gtone
+gchord_at 90 c2 gchord giv gvoice
 gchord_next 44 text gci
 gchord_page 154 text
 gchord_pcs 12 text gchord
@@ -647,26 +653,28 @@ gclear_all 24 text gclear
 gclub 32 text
 gcolour 260 text gminor
 gcpu_est 304 text
-gcpu_fit 116 text gcpu_est gen_make
+gcpu_fit 116 c2 gcpu_est gen_make
 gdna 202 text gch gr memcpy
 gdrum_clear_region 54 text gclear
 gdrum_hit 118 text gclear
 gen_acid 562 text dstep_tie gbass_root gch gchord gchord_starts giv gnote gpickw
 gen_amt_turn 44 text
-gen_arp 714 text gch gchord_at gchord_starts gci gnote gr grr gseed gvo_mode step_set_ratchet
+gen_arp 706 c2 clamp gch gchord_at gchord_starts gci gnote gr grr gseed gvo_mode step_set_ratchet
 gen_bass 1484 bt dsounding dstep_tie gba_vary gbass_root gbass_tone gch gchord gchord_next gchord_starts gclear gen_acid gin_mode giv gkick glatin gnd gnote gpcm gr grr gseed gz_get memcpy
 gen_cards_bt 308 bt draw_column gen_value val_col
+gen_clean 108 text memcpy memset system_init
 gen_draw_sig 222 text gen_sig str_hash
 gen_drums 2042 bt clamp gch gclear gdna gdrum_clear_region gdrum_hit gidm_edit gkick_of glane_rat gm_level gr grr gseed gx_drums st_micro_set
 gen_drums_m 112 text gdrum_hit gen_drums
 gen_evolve 148 text trk_slot
 gen_fxs 210 bt clamp gfxs_own grr
 gen_genre_next 44 text
-gen_kit 1826 text gch gclub gkit_math glatin grr memcpy memset
+gen_go 452 text bt_hw_seg chain_busy chain_play_ui gcpu_fit gen_make gls_begin seg_missing seq_counting seq_stop song_draft_begin song_poll str_cpy str_len ui_say
+gen_kit 1554 c2 clamp gch gclub gkit_math glatin grr memcpy memset
 gen_knob_bt 344 bt accel clamp gen_amt_turn gen_genre_next
 gen_lead 4422 bt euclid gch gchord gen_riff gl_add gl_cad gl_ct gl_near gl_pal gl_write gnd gpickw gr grr gseed
-gen_make 8678 text chain_defaults dhold dlen dlevel gch gclear_all gclub gdna gdrum_clear_region gdrum_hit gen_drums_m gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_post gen_role gen_scale_page gen_sound gform gkick_of glane_rat glatin gls_hash gls_prep gmot gmut_take gmute gnd gnote gplan gr grich grow grr gseed gsong gtile gtriad_ok gwobble gx_engine gx_genre gx_prog gx_sound load_begin load_end macro_dice memcmp memcpy memset motion_clear motion_set_event pfx_lane_put rng section_load section_store set_engine_of steps_sig system_init
-gen_mix 1244 text gclub gmix_more grr
+gen_make 7920 c2 chain_defaults clamp dhold dlen dlevel drum_track gch gclear_all gclub gdna gdrum_clear_region gdrum_hit gen_clean gen_drums_m gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_post gen_role gen_scale_page gen_sound gform gkick_of glane_rat glatin gls_hash gls_prep gls_snare gmood_pick gmot gmut_take gmute gnd gnote gplan gr grich grow grr gsec_rot gseed gsong gtile gwobble gx_engine gx_genre gx_heads gx_prog gx_sound load_begin load_end macro_dice memcmp memcpy memset motion_clear motion_set_event pfx_lane_put rng section_load section_store set_engine_of steps_sig
+gen_mix 1220 c2 clamp gclub gmix_more grr
 gen_new_seed 246 text rng
 gen_on 20 text
 gen_ott 340 text memcpy ott_put
@@ -674,19 +682,20 @@ gen_pads 1710 bt clamp dhold gch gchord gchord_at gchord_root_pc gci gclub gnote
 gen_page 16 text
 gen_pick 1734 bt clamp gch glatin gminor gplan gprog_ok gr grr gx_prog memcpy
 gen_post 1756 text comp_legacy comp_migrate dlen dstarts gch gchr gclear gin_mode gjazz gkick gr gseed gx_comps step_set_ratchet
-gen_press 702 text bt_hw_seg chain_busy chain_play_ui gcpu_fit gen_make gen_new_seed gen_sig gls_begin gst_put proj_pack project_capture seg_missing seq_counting seq_stop song_draft_begin song_poll str_cpy str_len ui_message ui_say
+gen_press 284 text gen_go gen_new_seed gen_sig gst_put proj_pack project_capture
 gen_radio 312 text beat_samples cv_frame cv_rect cv_text fmt_int heat_col str_cpy
-gen_riff 486 text dstep_tie gba_vary gnd gnote gr gz_get memcpy
+gen_riff 486 c2 dstep_tie gba_vary gnd gnote gr gz_get memcpy
 gen_role 90 bt gen_texture
 gen_rs_apply 770 bt drum_track gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_sound gr gseed gx_engine gx_genre gx_sound memcpy memset
 gen_rs_prep 282 bt drum_track gls_role
 gen_scale_page 196 text gchord_page
 gen_sig 124 text
-gen_sound 2352 text apply_preset_to gch gnear gnever gpickw gr grg grr semi_pick set_engine_of track_desc trk_engp trk_slot
+gen_sound 2254 c2 apply_preset_to clamp gch gnear gnever gpickw gr grg grr semi_pick semi_snap set_engine_of track_desc trk_engp trk_slot
 gen_texture 174 text dhold gch gchord gnote gseed gtone
 gen_tick 376 text gen_new_seed gen_press gst_put
 gen_value 480 text
 gform 52 text
+gfree 52 text comp_any dstarts
 gfxs_own 96 text grr
 gidm_edit 940 text gch gdrum_clear_region gdrum_hit glane_rat glm gr grr memcpy motion_set_lock step_lmode step_set_chance
 gin_mode 52 text
@@ -704,7 +713,7 @@ gl_near 120 text gl_ct gl_pal
 gl_pal 44 text
 gl_pitch 8 text
 gl_step_at 60 text div_samples
-gl_write 1280 text dhold galt gchord gchord_pcs gl_clash gl_ct gl_near gl_pal gl_pitch gnote gpc gpcm gtone
+gl_write 1280 c2 dhold galt gchord gchord_pcs gl_clash gl_ct gl_near gl_pal gl_pitch gnote gpc gpcm gtone
 glane_rat 26 text
 glatin 38 text
 glide_from 22 text glide_sung
@@ -718,16 +727,19 @@ glo_sounding 58 text
 gls_any 62 bt gls_role
 gls_begin 76 bt gls_any gls_hash ui_message undo_mark
 gls_counter 358 bt clamp dlen dstep_tie gin_mode gnote gr
+gls_genre 180 text dlen gkick gr
 gls_hash 68 text steps_sig
 gls_hear 1038 bt dlen drum_chrom drum_ext drum_note_lane drum_track memset
-gls_prep 1256 text comp_migrate dlen dlevel gclear_all gen_mix gen_pick gen_role gen_sound gkick gkick_of gls_counter gls_hash gls_hear gls_reharm gls_role gplan gr gseed load_begin load_end memcpy memset motion_clear steps_sig
-gls_reharm 628 text giv gpc gprog_ok gr gtriad_ok
+gls_prep 1078 c2 clamp comp_migrate dlen dlevel drum_track gclear_all gen_mix gen_pick gen_role gen_sound gkick_of gls_counter gls_genre gls_hash gls_hear gls_reharm gls_role gplan gseed load_begin load_end memcpy memset motion_clear steps_sig
+gls_reharm 628 c2 giv gpc gprog_ok gr gtriad_ok
 gls_role 106 bt dlen drum_track
+gls_snare 72 text
 glyph 68 text glyph_at
 glyph_at 58 text
 gm_level 66 text gz_get
 gminor 20 text
 gmix_more 216 bt clamp gch grr
+gmood_pick 108 text gr
 gmot 50 text motion_set_event
 gmut_take 38 text
 gmute 26 text
@@ -739,9 +751,9 @@ go_home 44 text
 gpc 56 text
 gpcm 150 text gtone
 gpickw 68 text gr
-gplan 724 text gch gcolour gminor gq_fix gseed gsplit gtriad_ok memcpy
+gplan 724 c2 gch gcolour gminor gq_fix gseed gsplit gtriad_ok memcpy
 gprog_ok 182 text gcolour giv gminor gtriad_ok
-gq_fix 338 text giv
+gq_fix 350 c2 giv
 gr 24 text
 graph_adsr 1380 text cur_page cv_line_t cv_pset cv_rect cv_text cv_text_on heat_col memset param_format str_cat str_len text_w track_desc trk_slot ux_mix
 graph_being_at 182 text being_lines bg_energy bg_excite bg_feat cur_page trk_eng
@@ -771,17 +783,18 @@ graph_sound_lz 208 text cv_rect cv_text_on graph_being_at scope_at vx_draw
 graph_system 478 text cur_page cv_rect cv_text_in cv_text_r ed_cap fmt_int page_desc param_format scope_at str_cat str_cpy str_eq str_len
 graph_y 32 text large_kind lz_on
 grg 28 text grr
-grich 852 text comp_any dlen dstarts gch gchord_page gdrum_hit gform gmot gseed gtr motion_set_lock
+grich 810 c2 clamp dlen dstarts gch gchord_page gdrum_hit gform gfree gmot gseed gtr motion_set_lock step_set_chance
 grid_acc 140 text grid_hit grid_own step_accents_of step_lanes_of
 grid_hit 160 text grid_own step_clear step_lanes_of step_set_lmode
 grid_hit_of 42 text step_lanes_of step_lmode tsel_p
 grid_hit_set 52 text grid_hit
 grid_on 60 text cur_page tsel_p
 grid_own 94 text drum_note_lane step_to_grid
-grow 340 text memcpy memset
+grow 340 c2 memcpy memset
 grr 32 text gr
+gsec_rot 132 text gtriad_ok
 gseed 170 text gr seed_fuse
-gsong 848 text gch gr
+gsong 848 c2 gch gr
 gsplit 186 bt gcolour gq_fix gtriad_ok memcpy
 gst_put 82 text memcpy proj_import sound_put
 gtile 68 text dlen memcpy
@@ -789,13 +802,15 @@ gtone 26 text galt gnd
 gtr 44 text
 gtriad_ok 84 text giv
 gvo_mode 36 text
+gvoice 846 text gtone
 gwobble 60 bt dlen gr motion_set_event
 gx_chip 64 text cv_rect cv_text_in
 gx_col 204 text cv_line cv_rect heat_col
 gx_comps 606 text comp_legacy dlen gch gpickw gr grr
 gx_drums 182 text gch gpickw gr grr st_micro_set step_set_chance step_set_lmode
 gx_engine 110 text gch gr
-gx_genre 624 text gch gpickw gr grr memset
+gx_genre 624 c2 gch gpickw gr grr memset
+gx_heads 128 text gr
 gx_keys 264 text cv_rect gx_chip
 gx_prog 514 bt gcolour gpickw gr grr gtriad_ok
 gx_sine 120 text bg_sin cv_line_t
@@ -972,6 +987,7 @@ ly_meta 22 text
 ly_page 26 text
 ly_pick 122 text ly_meta sy_rnd
 ly_word 88 text ly_char
+lyr_get 24 text
 lyr_set 292 text sy_entry sy_tok
 lyric_pick 342 text str_cpy sy_norm_lang sy_tok sy_word tsel_p
 lz_comp_mark 100 text comp_col cv_rect
@@ -1390,6 +1406,7 @@ project_recall_slot 56 text project_used
 project_recall_sound 132 text proj_engines_ok proj_import proj_ok sound_put
 project_rename 196 text memcpy proj_import proj_name_get proj_name_pack proj_obj st_save transport_busy ui_message
 project_restore_runtime 1652 text apply_preset_to dx_kit_ok dx_mute_set dx_take fit_valid fm6_adopt fm6_set_patch fm6_unpack lfo_fade_restart lyr_set memcpy memset mu_set ott_put param_desc_of param_fit proj_engines_ok proj_fm4 proj_lyr_len proj_name_get proj_ok proj_phys_gone proj_steps seq_stop steps_sig track_defaults_steps ui_message
+project_save 6 text
 project_save_as 228 text memcpy proj_name_get proj_name_pack proj_obj project_capture st_save transport_busy ui_message
 project_used 24 text
 punch_gain 82 text
@@ -1450,7 +1467,7 @@ scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
 scene_drum_tick 272 text div_samples trk_note_off trk_note_on
-scene_follow 144 text sc_track scene_follow_off trk_index
+scene_follow 144 text * sc_track scene_follow_off trk_index
 scene_follow_off 82 text input_off mo_koff
 scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index
@@ -1482,6 +1499,7 @@ seg_screen 174 text draw_text_box scr_fill
 sel_set 54 text
 select_engine 50 text set_engine tsel_p ui_say
 semi_pick 42 text
+semi_snap 42 text
 seq_anchor 350 text * div_samples track_swing trk_index
 seq_col 50 text
 seq_counting 18 text
@@ -1578,12 +1596,12 @@ st_body 54 text st_crc32 st_read st_sector
 st_crc32 16 text st_crc32_add
 st_crc32_add 44 text
 st_current 134 text memcpy st_body st_head
-st_erase 102 text ! audio_silence fl_far irq_save
+st_erase 122 text ! audio_silence fl_far irq_save
 st_head 108 text st_crc32 st_read st_sector
 st_load 70 text st_current
 st_micro 18 text
 st_micro_set 34 text
-st_prog 68 text fl_write
+st_prog 86 text fl_write
 st_read 70 text ! fl_far irq_save
 st_save 4 text
 st_save_to 274 text memcmp st_body st_crc32 st_current st_erase st_head st_prog st_sector
@@ -1699,8 +1717,9 @@ track_select 88 text page_flash
 track_swing 34 text
 trackgen_cards_bt 224 bt drum_track fmt_int hot_text_column hot_unit_column tsel_p
 trackgen_knob_bt 194 bt accel clamp drum_track gen_genre_next tsel_p
-trackgen_make 1230 text bt_hw_seg chain_busy gclear gen_pick gen_role gplan gr gseed gx_genre memcpy memset motion_guard scale_snap seg_missing trackgen_ok trk_index tsel_p ui_message undo_mark
+trackgen_make 28 text bt_hw_seg
 trackgen_ok 30 text eng_ok
+trackgen_run 1194 c2 chain_busy clamp drum_track gclear gen_pick gen_role gplan gr gseed gx_genre memcpy memset motion_guard motion_unguard scale_snap trackgen_ok trk_index tsel_p ui_message undo_mark
 transport_busy 58 text chain_busy seq_counting
 trk_all_off 62 text
 trk_base4 24 text
@@ -1779,7 +1798,7 @@ up_load 540 text eng_gone fm4_apply fm6_adopt fm6_set_patch fm6_unpack gz_get lo
 up_migrate 154 text up_set_value up_valid up_value west_from_noise
 up_name 52 text up_rec
 up_name_ok 38 text
-up_parse 392 text memcpy memset up_migrate up_name_ok up_pat_norm up_set_value
+up_parse 392 c2 memcpy memset up_migrate up_name_ok up_pat_norm up_set_value
 up_pat_norm 32 text
 up_pat_rank 36 text up_has_pat
 up_put 248 text favorite_set memcpy memset settings_save st_save transport_busy ui_message up_migrate up_rec

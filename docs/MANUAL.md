@@ -3036,14 +3036,16 @@ browser, the MIDI ports it saw, the FM-1's firmware, the step it stopped at).
 
 ### The firmware
 
-**MENU › SYSTEM › BLUETOOTH says MISSING (was NO SEG), or "BLUETOOTH PART MISSING: REINSTALL: JIANT INSTALLER".** The
-Bluetooth part of JIANT (it also holds GEN, the songs' saving, USB HOST and more) was not installed: reinstall with the
+**MENU › SYSTEM › BLUETOOTH says MISSING (was NO SEG), or "FLASH PART MISSING: REINSTALL: JIANT INSTALLER" (before the second code part: BLUETOOTH PART MISSING).** The
+Bluetooth part of JIANT (it also holds GEN, the songs' saving, USB HOST and more), or the second code part (GEN's
+generators, the web editor's commands), was not installed: reinstall with the
 web installer (above). Other flashing tools write only the main firmware.
 
-**At power-on the screen says BLUETOOTH PART MISSING, "REINSTALL WITH THE JIANT WEB INSTALLER:
+**At power-on the screen says FLASH PART MISSING (before: BLUETOOTH PART MISSING), "REINSTALL WITH THE JIANT WEB INSTALLER:
 juanjiant-bit.github.io/JIANT", ANY KEY: CONTINUE (from V10.7.22).** The same case, said once at each power-on. Press
 any key (it does nothing else) to play as usual: everything works except what lives in that part (GEN shows the same
-message instead of its cards; saving a song, Bluetooth and USB HOST say BLUETOOTH PART MISSING). To fix it, open the
+message instead of its cards; saving a song, Bluetooth and USB HOST say FLASH PART MISSING; the web editor answers
+only its backup and project library). To fix it, open the
 installer, connect and press **Install** (the same version is fine): it writes both parts. The installer checks the
 Bluetooth part after it restarts the FM-1 and, if it is missing, installs once more by itself; if it is still missing
 it says so: then press **COPY REPORT** and send it. If it says the FM-1 is in update mode with another update program

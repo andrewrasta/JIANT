@@ -10,7 +10,7 @@
  *                      calibrates itself). Its value then reads ADV (advertising) or CONN (a central connected), with
  *                      the connections since power-on after it; MISSING (V10.7.10; was NO SEG): the Bluetooth segment at
  *                      0xEA000 is not this build's (the update loader writes it with the app: install the package
- *                      again; other flashing tools write the app alone), said as "BLUETOOTH PART MISSING", then
+ *                      again; other flashing tools write the app alone), said as "FLASH PART MISSING", then
  *                      "REINSTALL: JIANT INSTALLER" (ui.c seg_missing; GEN, the songs' saving, USB HOST alike); the radio's
  *                      start-up returned unfinished: "BLUETOOTH FAILED TO START", OFF (no retry until the next power-on)
  *   OFF again          advertising stops and a link is closed; the radio stays set up (no second calibration)

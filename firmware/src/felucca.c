@@ -57,6 +57,12 @@
 #if FELUCCA_BT && !FELUCCA_FLASH
 #error "FELUCCA_BT needs FELUCCA_FLASH"
 #endif
+#ifndef FELUCCA_SEG2
+#define FELUCCA_SEG2 FELUCCA_BT  /* (seg2) the second code segment, flash 0xC8000 (src/seg2.c): cold code out of the slot */
+#endif
+#if FELUCCA_SEG2 && !FELUCCA_BT
+#error "FELUCCA_SEG2 needs FELUCCA_BT (bt_hw.c bt_hw_seg checks both segments)"
+#endif
 
 /* ------------------------------------------------------------- HAL --- */
 #include <stdint.h>
@@ -141,6 +147,9 @@ static void vel_tick(void);              /* (V10.7.10) a press's wait bounded in
 #include "console.c"
 #endif
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
+#if FELUCCA_SEG2
+#include "seg2.c"                /* (seg2) the second code segment's header and check (bt_hw.c bt_hw_seg) */
+#endif
 #if FELUCCA_BT
 #include "bt_hw.c"               /* (V10.12) bt.c's calls into the Bluetooth segment */
 #endif

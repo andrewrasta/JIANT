@@ -1204,7 +1204,7 @@ static __attribute__((noinline)) int room_zero(const int32_t *in, uint32_t n)
     return 1;
 }
 /* (V10.7.58) ROOM's MOD depth, Q8 samples at half the rate: 0.125 .. 126 (~5.7 ms, as before) */
-#define RM_DEPTH() (1024 + song.g[G_RMOD] * song.g[G_RMOD] * 2)
+#define RM_DEPTH() (1024 + song.g[G_RMOD] * song.g[G_RMOD] / 2)
 /* ROOM with MOD / WIDE (rev_room_mod) at rest: its LFO's phase on, the lines' offsets where the block's end puts them */
 static void room_mod_clock(uint32_t n)
 {

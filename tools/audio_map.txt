@@ -619,8 +619,9 @@ fxg_dist 236 text bg_energy fmt_int fxg_curve fxg_en fxg_label hud_tag str_cpy s
 fxg_en 38 text bg_energy
 fxg_label 52 text cv_text cv_text_r
 fxg_master 610 text bg_energy cv_line cv_rect fmt_cat fmt_int fxg_curve fxg_label heat_col str_cat str_cpy
-fxg_mod 862 text cur_page cv_rect cv_text_fit fmt_cat fxg_chorus fxg_delay fxg_label fxg_master fxg_reverb heat_col param_format sl_pattern str_cat str_cpy text_w
+fxg_mod 662 text cur_page cv_rect cv_text_fit fmt_cat fxg_chorus fxg_delay fxg_label fxg_master fxg_reverb fxg_slpitch heat_col param_format sl_pattern str_cat str_cpy text_w
 fxg_reverb 444 text bg_sin fmt_int fxg_en fxg_label gx_col str_cat str_cpy str_nth
+fxg_slpitch 336 text cv_rect fxg_label heat_col
 galt 58 text
 gauge_col 42 text card_heat heat_on
 gauge_column 26 text draw_column
@@ -1130,7 +1131,7 @@ motion_valid 166 text motion_param
 ms_tick 98 text div_samples
 mtab_first 26 text
 mtab_rows 36 text
-mu_algo_in 20 text
+mu_algo_in 20 text *
 mu_byte 100 text mu_run
 mu_cap 112 text voice_kill
 mu_check 284 text
@@ -1220,7 +1221,7 @@ ott_col 48 text
 ott_defaults 20 text ott_put
 ott_get 56 text
 ott_lin 44 text
-ott_log2 38 text *
+ott_log2 38 text
 ott_put 80 text
 page_big 92 text cv_text face_has text_w
 page_desc 1812 text clay_desc eu_of str_nth track_desc trk_slot tsel_p
@@ -1380,7 +1381,7 @@ proj_steps 76 text
 proj_store_len 38 text
 proj_sum 8 text
 proj_tp 144 text
-proj_unpack_c 4568 text chain_valid clay_pack dx_kit_ok memcpy memset motion_valid mu_algo_in mu_check mx_defaults param_store_def params_by_count proj_at proj_bits proj_eq proj_get proj_hash proj_mx_put proj_name_get proj_pdef proj_split_ok proj_sum proj_tp step_set_ratchet
+proj_unpack_c 4368 text chain_valid clay_pack dx_kit_ok memcpy memset motion_valid mu_algo_in mu_check mx_defaults param_store_def params_by_count proj_at proj_bits proj_eq proj_get proj_hash proj_mx_put proj_name_get proj_pdef proj_split_ok proj_sum proj_tp step_set_ratchet
 project_capture 828 text fit_valid fm6_pack memcpy memset mom_base motion_base_value motion_djf_value motion_guard proj_master_put proj_sum str_len
 project_cur_name 12 text
 project_load 122 text proj_bound proj_fetch proj_import project_restore_runtime
@@ -1529,7 +1530,7 @@ sl_pattern 28 text
 sl_seg_tr 906 text
 slicer_bus 810 hot_text sl_enter slicer_on
 slicer_bus_tr 96 text sl_enter sl_seg_tr slicer_on
-slicer_drop 26 text
+slicer_drop 26 text *
 slicer_fx 32 text slicer_on
 slicer_on 50 text
 smp_c1 238 bt ble_e_le ble_ll_addrs

@@ -197,17 +197,6 @@ int main(void)
         for (k = 0; k < NTRK; k++) ok &= !r.clay[k][CL_ON];
         bad += check("a project without the block (older): DRONE CLAY off on every track", ok);
     }
-    {   /* (V10.8.27) an older project's 'C' 'Y' (V10.8.21 .. 26: 26 settings): ON, RATE 1/16, MOD 1 on DIST, STEP 1 */
-        uint8_t o[26], nb[CLAY_NF];
-        clay_t c[CLAY_NF];
-        memset(o, 0, sizeof o);
-        o[0] = 1; o[1] = 2; o[2] = 7; o[4] = 6; o[7] = 100; o[24] = 1; o[25] = 33;
-        clay_from_v1(o, nb);
-        clay_unpack(nb, c);
-        ok = c[CL_ON] == 1 && c[CL_OCT] == 2 && c[CL_RATE] == 3 && c[CL_PIT] == 0 && c[CL_SEED] == 33 &&
-             c[CL_MF(0u, 0u)] == 6 && c[CL_MF(0u, 3u)] == 100 && c[CL_MF(0u, 5u)] == 3 && !(c[CL_RUN] & 2);   /* (KEYS ON) */
-        bad += check("an older 'C' 'Y' block read: ON, OCT, RATE 1/16, PITCH 0, MOD 1 on DIST, its STEP its RATE", ok);
-    }
     {
         static project_t q, r;
         static project_store_t saved;

@@ -142,7 +142,7 @@ typedef struct {
                                                 * after LIFE's, when set; absent: 0 */
     uint8_t clay[NTRK][CLAY_NF];               /* (V10.8.21) DRONE CLAY (seq.c clay.c clay_pack, 0..127): FUNC's 'C' 'L' blocks
                                                 * (track, its count, its settings; V10.8.27, BYTE's: 'C' 'Y' the first
-                                                * layout's, clay_from_v1) after DRUM-X's MATH, one per track ON; absent: off */
+                                                * layout; since V10.8.80 skipped: loads with Clay off) after DRUM-X's MATH, one per track ON; absent: off */
     uint8_t cln[NTRK][16];                     /* (V10.8.79) DRONE CLAY's lines (clay.c CL_LN: each MOD's 32 steps, the keys'):
                                                 * FUNC's 'C' 'K' block after MATH USER's (the last: an older firmware stops
                                                 * before it), when one is set; absent: none, the EUCLIDs */
@@ -1210,14 +1210,11 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
                                                          * left, fewer the rest as a first one's) */
         uint32_t tr = b[pos + 2u], y = b[pos + 1u] == 'Y', len = y ? CLAY_V1 : b[pos + 3u], at = pos + (y ? 3u : 4u);
         if (!len || at + len > room) break;
-        if (tr < NTRK) {
-            if (y)
-                clay_from_v1(b + at, q->clay[tr]);
-            else {
-                uint8_t d[CLAY_NF];
-                clay_pack(clay_v2_def, d);
-                for (i = 0; i < CLAY_NF; i++) q->clay[tr][i] = (uint8_t)((i < len ? b[at + i] : d[i]) & 127u);
-            }
+        if (tr < NTRK && !y) {                          /* (V10.8.80: a first layout's 'C' 'Y', V10.8.21 .. 26, skipped:
+                                                         * DRONE CLAY off, its conversion's room FX > EQ's picture) */
+            uint8_t d[CLAY_NF];
+            clay_pack(clay_v2_def, d);
+            for (i = 0; i < CLAY_NF; i++) q->clay[tr][i] = (uint8_t)((i < len ? b[at + i] : d[i]) & 127u);
         }
         pos = at + len;
     }

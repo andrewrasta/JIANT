@@ -51,8 +51,6 @@ enum{FS_ENVDN=29,FS_REST=35};                          /* (BYTE's S_ENVDN, S_RES
 static const uint8_t CLAY_EUK[26][2]={{0,0},{0,0},{1,1},{1,4},{2,4},{3,4},{1,8},{2,8},{3,8},{5,8},{7,8},{3,16},{5,16},{7,16},{9,16},
  {5,12},{7,12},{2,5},{3,5},{3,7},{4,7},{2,9},{4,9},{5,9},{4,11},{5,13}};
 #define CLAY_NEU 26u
-/* (a first DRONE CLAY's EUCLID: FORM's order, 25) -> this order */
-static const uint8_t CLAY_EU_OLD[25]={0,1,3,4,5,6,7,8,9,10,17,18,19,20,21,22,23,15,16,24,25,11,12,13,14};
 /* (BYTE, the owner: "more resolutions, not polyrhythmic, and faster") DRONE CLAY's resolutions, each a modulator's RATE
  * (its euclid's steps, its shapes' time) and the drone's (struck again each): straight first, then dotted, triplets,
  * the polyrhythms last. num steps a bar in den bars (the bar 4 beats); a step's index is the bar's (never out of

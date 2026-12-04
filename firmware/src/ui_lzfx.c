@@ -176,16 +176,20 @@ static void fxg_master(int32_t x, int32_t y, int32_t w, int32_t h)
             cv_rect(x, cy + ch - duck_g1 * ch / 32767, w, 1, T_TEXT);
     }
 }
-static void fxg_slpitch(int32_t x, int32_t y, int32_t w, int32_t h)
+/* SL PITCH's 16 steps, signed bars about a line; (V10.8.80, a user: "ya no se muestra el ecualizador con las 4 bandas en
+ * la pantalla EQ") eq: FX > EQ's four bands the same way (-12 .. +12 dB) */
+static __attribute__((noinline)) void fxg_slpitch(int32_t x, int32_t y, int32_t w, int32_t h, int eq)
 {
-    int32_t i, cw = w / 16, mid = y + 10 + (h - 10) / 2, len = clamp(song.g[G_SLPLEN], 1, 16);
+    int32_t i, n = eq ? 4 : 16, cw = eq ? w / 4 : w / 16, mid = y + 10 + (h - 10) / 2;
+    int32_t len = eq ? 4 : clamp(song.g[G_SLPLEN], 1, 16), sel = eq ? -1 : (int32_t)sl_ui_step;
     cv_rect(x, mid, w, 1, T_LINE);
-    for (i = 0; i < 16; i++) {
-        int32_t v = song.g[G_SLP0 + i], bh = (v < 0 ? -v : v) * ((h - 10) / 2 - 4) / 24 + 2;
-        uint16_t c = i == (int32_t)sl_ui_step ? T_THEME : i < len ? FXG_H(128 + v * 5) : T_RAISE;
+    for (i = 0; i < n; i++) {
+        int32_t v = eq ? eq_v[i] * 2 : song.g[G_SLP0 + i], bh = (v < 0 ? -v : v) * ((h - 10) / 2 - 4) / 24 + 2;   /* (EQ's
+                                                         * +-12 dB as SL PITCH's +-24) */
+        uint16_t c = i == sel ? T_THEME : i < len ? FXG_H(128 + v * 5) : T_RAISE;
         cv_rect(x + i * cw + 1, v >= 0 ? mid - bh : mid + 1, cw - 2, bh, c);
     }
-    fxg_label(x, y, song.g[G_SLPQ] ? "SL PITCH \xB7 SCL" : "SL PITCH \xB7 CHR", T_MID, 0);
+    fxg_label(x, y, eq ? "EQ  60 \xB7 250 \xB7 2K \xB7 8K" : song.g[G_SLPQ] ? "SL PITCH \xB7 SCL" : "SL PITCH \xB7 CHR", T_MID, 0);
 }
 static void fxg_sends(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h)
 {                                                       /* (V10.8.15, JIANT BYTE's COLUMNS: a column of thermal cells a send,
@@ -294,10 +298,13 @@ static void fxg_mod(uint32_t m, int32_t x, int32_t y, int32_t w, int32_t h)
     case 0: fxg_delay(x, y, w, h); break;
     case 1: fxg_reverb(x, y, w, h); break;
     case 2: fxg_chorus(x, y, w, h); break;
-    case 3: if (cur_page()->graph == GR_SLPIT && w > 120) fxg_slpitch(x, y, w, h); else fxg_slicer(x, y, w, h); break;
+    case 3: if (cur_page()->graph == GR_SLPIT && w > 120) fxg_slpitch(x, y, w, h, 0); else fxg_slicer(x, y, w, h); break;
     case 4: break;                                     /* (V10.8.33: PUNCH IN's lane picture gone, the owner: its room) */
     default:
-        fxg_master(x, y, w, h);
+        if (cur_page()->id[0] == ID_EQ0 && w > 120)     /* (V10.8.80) EQ: its four bands, LOW .. HIGH */
+            fxg_slpitch(x, y, w, h, 1);
+        else
+            fxg_master(x, y, w, h);
         break;                                         /* (snd2: MASTER last) */
     }
 }

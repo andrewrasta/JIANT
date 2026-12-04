@@ -281,19 +281,6 @@ static void clay_unpack(const uint8_t *b, clay_t *c)
     for (i = 0; i < CLAY_NF; i++) c[i] = (clay_t)((int32_t)(b[i] & 127u) - (i == CL_PIT && (b[CL_ON] | b[CL_PIT]) ? CL_PITB : 0));   /* (an
                                                          * empty block, a track never ON: PITCH 0) */
 }
-static void clay_from_v1(const uint8_t *o, uint8_t *b)
-{
-    static const uint8_t RATE1[8] = {0, 9, 8, 7, 6, 5, 4, 3}, STEP1[4] = {4, 3, 2, 1};
-    uint32_t m;
-    memset(b, 0, CLAY_NF);
-    b[CL_ON] = o[0] & 1u; b[CL_OCT] = (uint8_t)(o[1] & 3u); b[CL_RATE] = RATE1[o[2] & 7u]; b[CL_RUN] = o[3] & 1u;
-    b[CL_PIT] = CL_PITB; b[CL_SEED] = o[25] & 127u;
-    for (m = 0; m < 4u; m++) {
-        b[CL_MF(m, 0u)] = o[4u + 4u * m] & 127u; b[CL_MF(m, 1u)] = o[5u + 4u * m] & 127u;
-        b[CL_MF(m, 2u)] = CLAY_EU_OLD[o[6u + 4u * m] % 25u]; b[CL_MF(m, 3u)] = o[7u + 4u * m] & 127u;
-        b[CL_MF(m, 4u)] = o[20u + m] & 127u; b[CL_MF(m, 5u)] = STEP1[o[24] & 3u];
-    }
-}
 
 /* (V10.8.79, the owner: "según el mod que esté seleccionado en las páginas, las teclas graban en rec las notas y el
  * modificador en su línea") DRONE CLAY ON and KEYS ON: a key plays its note as any key (seq.c key_on goes on: REC records

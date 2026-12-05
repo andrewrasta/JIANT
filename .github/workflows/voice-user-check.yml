@@ -221,6 +221,8 @@ jobs:
           build/song-check/jam | tee build/song-check/jam.log
           cc -O1 -w -Wno-implicit-function-declaration -Ibuild/gen -Ifirmware/src -Itests tests/stepfx_test.c -lm -o build/song-check/stepfx
           build/song-check/stepfx | tee build/song-check/stepfx.log
+          cc -O1 -w -Wno-implicit-function-declaration -Ibuild/gen -Ifirmware/src -Itests tests/pads_test.c -lm -o build/song-check/pads
+          build/song-check/pads | tee build/song-check/pads.log
           cc -O1 -w -Wno-implicit-function-declaration -Ibuild/gen -Ifirmware/src -Itests tests/clay_test.c -lm -o build/song-check/clay
           build/song-check/clay | tee build/song-check/clay.log
           cc -O1 -w -Wno-implicit-function-declaration -Ibuild/gen -Ifirmware/src -Itests tests/clay_engines_test.c -lm -o build/song-check/clay-engines

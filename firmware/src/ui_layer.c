@@ -1688,6 +1688,7 @@ static __attribute__((noinline)) void draw_layer(void)
 static void tl_take(const track_t *t);                 /* (V10.8.8: GLO > LIVE, ui_live.c, gone; its prototypes stay) */
 static uint16_t pk_fill(uint32_t st, int blk, int n, uint16_t *ink);
 static void tracks_edit(uint32_t slot, int32_t steps);
+#include "ui_pads.c"                                    /* GLO > PADS: the page (seq_pads.c the sequencer's side) */
 
 
 

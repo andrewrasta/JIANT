@@ -3645,6 +3645,7 @@ static __attribute__((noinline)) void panic_block(void)   /* (mo_block, before e
     }
 }
 #include "seq_preview.c"
+#include "seq_pads.c"                                    /* GLO > PADS: the tracks the pads play while stopped, RESET */
 
 static void events_block(uint32_t n)
 {
@@ -3777,6 +3778,8 @@ static void events_block(uint32_t n)
     }
     chain_tick(seq_n);
     live_q(seq_n);                                  /* (p2) LIVE: what goes in now (seq_live.c; idle: a test) */
+    if (pads_fp)                                    /* GLO > PADS (seq_pads.c; unused: this test alone) */
+        pads_fp(n);
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
     for (i = 0; i < NPART; i++)                       /* (0.8.5) the kit's octaves held: their ratchets */

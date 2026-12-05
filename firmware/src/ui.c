@@ -1137,6 +1137,14 @@ static void comp_vname(const track_t *t, const step_t *s, uint32_t a, uint32_t v
 }
 static int keys_pg(uint32_t g) { return !ui.home && !ui.menu && !ui.confirm && !ui.layer && cur_page()->graph == g; }   /* (V10.6o) */
 static int ckeys_on(void) { return keys_pg(GR_COMP); }   /* (seq2g) */
+/* GLO > PADS (ui_pads.c, seq_pads.c): the keys the pads' on its page (a layer held: the layer's, as ever) */
+static int pads_on(void) { return !ui.home && !ui.menu && !ui.confirm && !name_on() && cur_page()->graph == GR_LIVE; }
+static void pads_frame(uint32_t notes);
+static uint32_t pads_leds(int glow);
+static void pads_knob(uint32_t slot, int32_t steps);
+static void pads_cards(void);
+static void graph_pads(void);
+static uint32_t pads_sig(void);
 /* (V10.8.8, the owner) STEP FX (COMP / COMP 2): the white keys hold a component on the track (seq.c hc_run), REC writes
  * it into the step it began on (V10.8.9: always; PRESETS picks the step, as on every SEQ page); sfx_key the one held
  * (16: none) */

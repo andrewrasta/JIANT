@@ -75,8 +75,14 @@ jobs:
           cat web/emu/additive-api.h >> build/emusrc/web/emu/felucca_web.c
           cp web/emu/transfer-api.h build/emusrc/web/emu/transfer-api.h
           cat web/emu/transfer-api.h >> build/emusrc/web/emu/felucca_web.c
+          if grep -q "void wt_boot(void)" build/emusrc/firmware/src/editor_wt.c 2>/dev/null; then   # (WAVE) wt-api.h
+            cp web/emu/wt-api.h build/emusrc/web/emu/wt-api.h
+            cat web/emu/wt-api.h >> build/emusrc/web/emu/felucca_web.c
+            WT=1
+          fi
           (cd build/emusrc && sh web/emu/build.sh)
           node web/emu/additive-boot-test.mjs build/emusrc/build/emu/felucca.wasm
+          if [ "${WT:-0}" = 1 ]; then node web/emu/wavetable-test.mjs build/emusrc/build/emu/felucca.wasm; fi
       - name: Replace only emu/
         run: |
           mkdir -p build/pages

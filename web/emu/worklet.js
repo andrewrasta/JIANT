@@ -143,6 +143,7 @@ if (typeof registerProcessor === "function") {
           ex.web_master(m.master ?? 700);
           if (ex.web_seed) ex.web_seed((Math.random() * 4294967296) >>> 0);   // (JIANT 0.4) this session's macros
           ex.web_boot();
+          if (ex.web_wt_boot) ex.web_wt_boot();      // (WAVE) the user wavetables U1..U6 checked, as the FM-1 at power-on (wt-api.h)
           if (ex.web_service) ex.web_service();      // (ports) the recorder's first object
           const samples = ex.web_sample_count ? ex.web_sample_count() : 0;
           const kitReady = !!(samples && m.sampleKit && ex.web_sample_kit && !ex.web_sample_kit());
@@ -338,6 +339,7 @@ if (typeof registerProcessor === "function") {
         ex.web_input(n);
       }
       const t0 = clock();
+      if (ex.web_wt_sync) ex.web_wt_sync();      // (WAVE) the user tables WAVE reads = the flash as written (wt-api.h)
       ex.web_render(n);
       if (this.tap) this.tapBlock(ex, n);
       this.pos = (this.pos || 0) + n;

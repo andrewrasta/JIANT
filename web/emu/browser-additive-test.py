@@ -30,12 +30,24 @@ try:
         page.locator('[role="slider"][aria-label="SELECT"]').focus()
         for _ in range(12):   # (to the chain's last page whatever its length: SELECT stops there; V10.7.23 needs 7, later 6)
             page.keyboard.press('ArrowRight');page.wait_for_timeout(150)
-        page.locator('[role="slider"][aria-label="KNOB 2"]').focus()
-        page.keyboard.press('ArrowLeft');page.wait_for_timeout(150)   # (V10.54: INPUT is the last engine, ADD before it)
-        page.keyboard.press('ArrowLeft');page.wait_for_timeout(150)
-        page.locator('[role="slider"][aria-label="KNOB 2"]').evaluate('(el)=>el.blur()')
-        page.evaluate("__node.port.postMessage({type:'diagnostics'})")
+        # KNOB 2 steps back through the engines one detent at a time until the firmware itself reports ADD (13):
+        # the display order's tail moves between releases (V10.54: .. ADD INPUT; V10.8.87: .. STRING ADD WAVE INPUT),
+        # so the test asks the firmware after each step instead of counting detents. 20 steps cover the whole list
+        # (it wraps); every engine the knob passes is recorded so a failure says where it went.
+        knob=page.locator('[role="slider"][aria-label="KNOB 2"]');seen=[]
+        def diag():
+            page.evaluate("window.__edition=null;__node.port.postMessage({type:'diagnostics'})")
+            page.wait_for_function('window.__edition',timeout=5000)
+            return page.evaluate('__edition')
+        for _ in range(20):
+            knob.focus();page.keyboard.press('ArrowLeft');page.wait_for_timeout(150)
+            d=diag();seen.append(d['engine'])
+            if d['engine']==13: break
+        knob.evaluate('(el)=>el.blur()')
+        assert seen[-1]==13,f'KNOB 2 on PRESETS never reached ADD (13); engines seen: {seen}'
+        assert len(set(seen))>1,f'KNOB 2 did not change the engine (not on PRESETS?): {seen}'
         page.wait_for_function('window.__edition && __edition.additive===true && __edition.engine===13',timeout=5000)
+        print('engines stepped through on PRESETS:',seen,flush=True)
         page.evaluate("""() => {const a=__node.context.createAnalyser();a.fftSize=512;__node.connect(a);window.__analyser=a;}""")
         page.keyboard.down('b');peak=0
         for _ in range(12):

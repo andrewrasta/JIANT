@@ -45,6 +45,7 @@ jobs:
         run: |
           E=$(tr -d ' \n' < web/EMULATOR_EDITION)
           P=$(tr -d ' \n' < web/EMULATOR 2>/dev/null || tr -d ' \n' < web/PREVIEW)
+          WT=0
           if [ -n "$P" ] && git cat-file -e "$P^{commit}" 2>/dev/null; then
             rm -rf /tmp/emusrc; git worktree add -f --detach /tmp/emusrc "$P"
             if [ "$E" = ADDITIVE ]; then
@@ -58,6 +59,12 @@ jobs:
             if grep -q "int song_save_as" /tmp/emusrc/firmware/src/song_save.c 2>/dev/null; then
               cp web/emu/pm-api.h /tmp/emusrc/web/emu/pm-api.h
               cat web/emu/pm-api.h >> /tmp/emusrc/web/emu/felucca_web.c
+            fi
+            # (WAVE) the user wavetables checked at power-on as the FM-1 does (wt-api.h); a pin before WAVE has no editor_wt.c
+            if grep -q "void wt_boot(void)" /tmp/emusrc/firmware/src/editor_wt.c 2>/dev/null; then
+              cp web/emu/wt-api.h /tmp/emusrc/web/emu/wt-api.h
+              cat web/emu/wt-api.h >> /tmp/emusrc/web/emu/felucca_web.c
+              WT=1
             fi
             # (V10.8.72) the pin is the public release (web/STABLE): no "(preview)" mark, and its SOURCE_COMMIT
             PV=1; [ "$P" = "$(tr -d ' \n' < web/STABLE)" ] && PV=0
@@ -89,6 +96,9 @@ jobs:
           PY
           if [ "$E" = ADDITIVE ]; then
             node web/emu/additive-boot-test.mjs build/emu/felucca.wasm
+          fi
+          if [ "$WT" = 1 ]; then   # (WAVE) Studio's user wavetables: uploaded, listed, played, kept (wt-api.h)
+            node web/emu/wavetable-test.mjs build/emu/felucca.wasm
           fi
           # (ports) devices.html is this tree's (above), so is its MPC panel's firmware: felucca_hp.wasm (the big CPUs'
           # build: SAMPLE, GRAIN, the slots), built here whatever web/EMULATOR pins; felucca.wasm stays the pinned one

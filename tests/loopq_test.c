@@ -43,13 +43,14 @@ static uint32_t run(int16_t w, int16_t lp, uint32_t n, int bpm, uint32_t st, uin
     }
     return h;
 }
-#ifndef LOOPQ_H0   /* (V10.8.65's own: run with an argument on that code to print them) */
-#define LOOPQ_H0 0x0306bb47u
-#define LOOPQ_H1 0x0306bb47u
-#define LOOPQ_H2 0x39bbfc71u
-#define LOOPQ_H3 0x57add740u
-#define LOOPQ_H4 0x57add740u
-#define LOOPQ_H5 0x57add740u
+#ifndef LOOPQ_H0   /* (V10.8.65's own: run with an argument on that code to print them; V10.8.88: dsp.c voice_amp one
+                    * truncation, the render's last bit: 0306bb47 0306bb47 39bbfc71 57add740 x3 before, the same equal) */
+#define LOOPQ_H0 0xd08f8d2cu
+#define LOOPQ_H1 0xd08f8d2cu
+#define LOOPQ_H2 0xd2888d31u
+#define LOOPQ_H3 0xb4a8d9dcu
+#define LOOPQ_H4 0xb4a8d9dcu
+#define LOOPQ_H5 0xb4a8d9dcu
 #endif
 int main(int argc, char **argv)
 {

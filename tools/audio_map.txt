@@ -885,7 +885,7 @@ kc_w 22 text
 kern 78 text glyph_at
 key_black 28 text
 key_next 328 text drum_oct_note dxo_on midi_local_held mo_key mo_kon trk_index
-key_off 272 text * drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_index trk_note_off
+key_off 272 text drum_oct_note dxo_off input_off midi_local_held mo_koff rec_release trk_index trk_note_off
 key_place 46 text key_black
 keys_mode 38 text ckeys_on grid_on name_on pads_on skeys_on
 keys_pg 56 text cur_page
@@ -1067,7 +1067,7 @@ mir_flush_run 50 text mir_put
 mir_frame 166 text mir_flush_run mir_put ota_wire_send
 mir_put 26 text
 mix_block 7794 hot_text ! arp_chord arp_off arp_pick arp_silence beat_samples chain_apply chord_build_mode cin_begin cin_block cin_record clay_kb clay_tick clip_block comp_run div_samples djf_block duck_block dx_mot_block dxo_rec_hold dxo_tick fm1_mc_hold fugue_tick fx_run0 fx_trip gl_step_at jam_step kb_lat kb_map key_next key_place latch_release lev_block live_adv live_q macro_master master_begin master_out mc_join mc_lost mc_split memcpy midi_clock_pulse midi_clock_transport midi_event midi_forget_track midi_route_ch14 mix_part_m0 mo_block mo_flush_of motion_step name_of perf_begin perf_master perf_pre pfx_block pfx_end pfx_hush rec_hold rec_note rec_on sec_apply seq_due seq_lane_rat seq_note_on seq_ratchet seq_start seq_step seq_stop shift_ahead shift_prepare_pass shift_step_pass slicer_bus slicer_fx slicer_on stem_slicer_bus step_rolls step_samples trk_all_off trk_fade_out trk_index trk_note_on tvel voice_soft
-mix_part_m0 3516 hot_text ! autopan beat_samples drum_bus drum_mix drum_side_begin duck_ramp lfo_wave mod_begin mod_end perf_mute slicer_on stem_post stem_pre track_dist track_post uin_mix voice_block voice_start_rec
+mix_part_m0 3518 hot_text ! autopan beat_samples drum_bus drum_mix drum_side_begin duck_ramp lfo_wave mod_begin mod_end perf_mute slicer_on stem_post stem_pre track_dist track_post uin_mix voice_block voice_start_rec
 mix_spread 218 text *
 ml_code 12 text
 ml_free_cc 60 text
@@ -1485,10 +1485,10 @@ sc_track 336 text input_on midi_local_held mo_key mo_kon rec_note rec_on scn_not
 scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
-scene_drum_tick 272 text * div_samples trk_note_off trk_note_on
-scene_follow 144 text sc_track scene_follow_off trk_index
-scene_follow_off 82 text * input_off mo_koff
-scene_key 324 text * input_off kb_map midi_local_held mo_koff sc_track
+scene_drum_tick 272 text div_samples trk_note_off trk_note_on
+scene_follow 144 text * sc_track scene_follow_off trk_index
+scene_follow_off 82 text input_off mo_koff
+scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index
 scope_at 238 text cv_rect scope_lod scope_seg
 scope_lod 110 text scope_seg

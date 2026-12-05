@@ -5,7 +5,8 @@
  * SYNC's): ALGO B and MORPH on MATH's MORE page (KNOB 3, 4: core.h P_MALGB, P_MMRPH: EDIT > MORPH's slot),
  * through lofi_render at half rate (the voice's own set-up: TIME, USER):
  *   MORPH 0     A alone, bit for bit as before (the hashes of b983fbb3, V10.8.77: with VAR, BEND, LOOP, ALGO 128 ..
- *               191, WAVE SYNC), whatever ALGO B holds
+ *               191, WAVE SYNC), whatever ALGO B holds. (V10.8.88: dsp.c voice_amp one truncation, the render's last bit:
+ *               0x31976fa8 f0f5a578 82606d27 a80b1e6f before; A alone and B's indifference as they were)
  *   MORPH 127   B alone, as ALGO = B (its own start, BYTE_T0; with VAR BEND LOOP; SYNC too)
  *   between     neither; B from its own start (lofi_bmr, lofi_bmorph: each formula's own start, VAR and BEND); USER as A morphs as its bytecode's
  *               formula does
@@ -80,10 +81,10 @@ static int byte_morph(void)
     bad += check("MATH BYTE ALGO B: 0 .. 127 over B01 .. B48, a detent each (the render's formula its name's)", ok);
     /* MORPH 0: as V10.8.77 (b983fbb3's hashes, the same set-up), whatever ALGO B is */
     bad += check("MATH BYTE MORPH 0: ALGO A alone, bit for bit as before (B02 at C4)",
-                 bhash(5, 4, BS(7), M(0), 0, 0, 0, 60) == 0x31976fa8u && bhash(5, 4, 0, M(0), 0, 0, 0, 60) == 0x31976fa8u);
+                 bhash(5, 4, BS(7), M(0), 0, 0, 0, 60) == 0x2fbd70e9u && bhash(5, 4, 0, M(0), 0, 0, 0, 60) == 0x2fbd70e9u);
     bad += check("MATH BYTE MORPH 0: as before with VAR and BEND (G4), LOOP (C3), ALGO 150 with VAR (C5), WAVE SYNC",
-                 bhash(5, 4, BS(20), M(0), 40, 70, 0, 67) == 0xf0f5a578u && bhash(5, 64, BS(3), M(0), 0, 0, 80, 48) == 0x82606d27u &&
-                 bhash(5, 150, BS(40), M(0), 20, 0, 0, 72) == 0xa80b1e6fu && bhash(7, 4, BS(9), M(0), 0, 0, 0, 60) == 0x31976fa8u);
+                 bhash(5, 4, BS(20), M(0), 40, 70, 0, 67) == 0x44356a32u && bhash(5, 64, BS(3), M(0), 0, 0, 80, 48) == 0x7540892au &&
+                 bhash(5, 150, BS(40), M(0), 20, 0, 0, 72) == 0xa5674656u && bhash(7, 4, BS(9), M(0), 0, 0, 0, 60) == 0x2fbd70e9u);
     /* MORPH 127: B alone, as ALGO = B (B08: a start of its own, 31 x 512 t) */
     bad += check("MATH BYTE MORPH 127: ALGO B alone, as ALGO = B (its own start)",
                  bhash(5, 4, BS(7), M(127), 0, 0, 0, 60) == bhash(5, 28, BS(0), M(0), 0, 0, 0, 60));
@@ -149,7 +150,7 @@ static int byte_morph(void)
     set_engine_of(&trk[0], ENGI_ANALOG);
     ok &= str_eq(track_desc(&trk[0], P_MORPH)->label, "MORPH") && track_desc(&trk[0], P_MORPH)->max == 127;
     bad += check("MATH: ALGO B, MORPH (0 %, a knob right 1, a record's) on BYTE's MORE; none on FLOAT's; WHEEL ANALOG as before", ok);
-    ok = bhash(5, 4, 0, 0, 0, 0, 0, 60) == 0x31976fa8u;   /* (a track of zeros, as tests build them: ALGO B and MORPH
+    ok = bhash(5, 4, 0, 0, 0, 0, 0, 60) == 0x2fbd70e9u;   /* (a track of zeros, as tests build them: ALGO B and MORPH
                                                          * 0, A alone as before) */
     bad += check("MATH: a track of zeros plays ALGO A alone (MORPH 0)", ok);
     return bad;

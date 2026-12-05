@@ -2836,7 +2836,10 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         }
         if ((track_follow_mask >> ti) & 1u) TRACK_FOLLOW(t, b, n);
         for (i = 0; i < n; i++, lq += dl, gl += dgl, gr += dgr) {
-            int32_t x = ((b[i] >> 2) * (lq >> 8)) >> 10, a = x < 0 ? -x : x;   /* pre-shift: 8 loud voices */
+            int32_t x = (b[i] * (lq >> 10) + 512) >> 10, a = x < 0 ? -x : x;   /* (V10.8.88) the LEVEL Q10 on the
+                                                         * part whole, rounded: 8 loud voices fit as with the pre-shift
+                                                         * (b >> 2, LEVEL Q12) it replaces, which dropped the part's two
+                                                         * low bits and floored: the tail in steps of up to 4 LSB */
             int32_t xs = clamp(x, -xmax, xmax);         /* sends: mulq15 would overflow */
             if (a > pk)
                 pk = a;

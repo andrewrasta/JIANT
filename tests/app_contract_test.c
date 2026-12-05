@@ -220,7 +220,8 @@ static void golden_info(void)
     g_b(0x4F, "tag O"); g_b(1, "O"); g_b(LM_N, "lane modes");
     g_b(0x58, "tag X (1.3)"); g_b(1, "X"); g_b(1, "Bluetooth segment: this build's (the host: one image)");
     g_b(0x45, "tag E (1.5)"); g_b(2, "E"); g_b(64, "formula bytes"); g_b(12, "formula stack");
-    g_b(0x43, "tag C (1.0)"); g_b(2, "C"); g_b(1, "protocol major"); g_any("protocol minor");
+    g_b(0x54, "tag T (1.7)"); g_b(2, "T"); g_b(6, "wavetable slots"); g_b(32, "frames a table holds at most");
+    g_b(0x43, "tag C (1.0)"); g_b(2, "C"); g_b(1, "protocol major"); g_b(7, "protocol minor (1.7)");
     g_b(0x59, "tag Y (the web editor reads it last)"); g_b(1, "Y"); g_b(LYR_LEN - 1u, "lyric");
 }
 

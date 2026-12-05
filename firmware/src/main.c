@@ -321,8 +321,10 @@ static void fm1_main(void)
     uint32_t said;
     persist_boot();
 #if FELUCCA_OTA
-    if (flash_ok)
+    if (flash_ok) {
         ota_boot_cleanup();                             /* staging area left by an update */
+        wt_boot();                                      /* (WAVE, 1.7) the user wavetables checked (editor_wt.c) */
+    }
 #endif
     settings_init();
     prefs_update();                                     /* (JIANT 0.6.44) FX LATCH ON by default, once */
@@ -460,6 +462,7 @@ static void fm1_main(void)
         }
 #if FELUCCA_OTA
         ed_service();                                   /* web editor SysEx */
+        wt_poll();                                      /* (WAVE) a user table's frames into a part's line */
         ota_service();                                  /* M-UPGRADE handshake */
         if (usb.ota_req) {                              /* M-UPGRADE upgrade command */
             usb.ota_req = 0;

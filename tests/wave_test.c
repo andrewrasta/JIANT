@@ -10,7 +10,8 @@
  * 3. no clicks: POS swept over the eight frames, MIX swept, a WARP's AMT swept, against the same note held still (the
  *    largest second difference no larger); A changed under a held note (a dip and back, no step); a COMB TYPE asked
  *    for on a sounding WAVE part (it plays BP: the line is the tables').
- * 4. an empty user slot (U1..U8: none stored) plays SINE, silently: A and B alike.
+ * 4. an empty user slot (U1..U6: none stored here; tests/wt_store_test.c stores them) and a U7 / U8 of before (22, 23)
+ *    play SINE, silently: A and B alike.
  * 5. the line shared: tables in, the part STRING for a while (its lines over WAVE's), WAVE again: the tables back,
  *    byte for byte; the part asleep meanwhile: kept.
  * 6. bounded: every preset, 8 notes at velocity 127 (LEVEL 127): no voice sum past full scale, no mix sample clipped,
@@ -272,21 +273,21 @@ static void test_fallback(void)
     memcpy(e, base_e, sizeof e);
     e[0] = 0;
     render(e, 52, y0, NS, 0);
-    for (u = 0; u < WV_NU; u++) {
+    for (u = 0; u < WV_NU + 2u; u++) {
         e[0] = (int16_t)(WT_NF + u);
         render(e, 52, y1, NS, 0);
         ok &= !memcmp(y0, y1, sizeof y0);
     }
-    ck("an empty user slot U1..U8 as A plays SINE, the same samples", ok && rms(y0, NS) > 0.02);
+    ck("an empty user slot U1..U6, and 22 / 23 (U7 / U8 before 1.7: gone), as A play SINE, the same samples", ok && rms(y0, NS) > 0.02);
     memcpy(e, base_e, sizeof e);
     e[4] = 0, e[5] = 90;
     render(e, 52, y0, NS, 0);
     e[4] = WT_NF + 3;
     render(e, 52, y1, NS, 0);
     ck("an empty user slot as B plays SINE too (MIX 90)", !memcmp(y0, y1, sizeof y0));
-    ck("U1..U8 named (A's list: the 16 factory names, then U1..U8)",
+    ck("U1..U6 named (A's list: the 16 factory names, then U1..U6)",
        !strcmp(N_WAVEF[0], "SINE") && !strcmp(N_WAVEF[15], "SATUR") && !strcmp(N_WAVEF[16], "U1") &&
-       !strcmp(N_WAVEF[23], "U8") && ENG_WAVE.edit[0].max == 23);
+       !strcmp(N_WAVEF[21], "U6") && ENG_WAVE.edit[0].max == 21 && WV_NU == 6u);
 }
 
 /* ------------------------------------------------------------ 5. the line shared --- */

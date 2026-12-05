@@ -8,8 +8,9 @@
  *   DETUNE 0 one voice; up three, spread around the note                           SUB    a sine an octave down
  * A and B pick one of BYTE's 16 waves (BYTE draws each from a formula of its formula machine, f(w, A): here they are
  * that formula's frames at POS k x 127 / 7, made by tools/gen_wave_tables.c with BYTE's own machine and kept Rice-coded
- * in wave_tables.h, ~8 KB) or a user table U1..U8 (Studio's wavetable editor, EDITOR_PROTOCOL.md 1.7: not stored yet,
- * an empty slot plays SINE). Not BYTE's: CAOS, the spectral warps (SMEAR SKEW SHEPARD DISPERSE), VOICES WIDTH BLEND
+ * in wave_tables.h, ~8 KB) or a user table U1..U6 (Studio's wavetable editor, EDITOR_PROTOCOL.md 1.7: editor_wt.c
+ * stores them, flash 0xD0000..0xD7FFF, and builds their eight frames in the main loop; an empty, damaged or 16-bit one,
+ * and a stored U7 / U8 of before, play SINE). Not BYTE's: CAOS, the spectral warps (SMEAR SKEW SHEPARD DISPERSE), VOICES WIDTH BLEND
  * FRAMES; BITS and NOISE are tables here (BYTE runs their formula as written).
  *
  * Memory: none of its own but a few bytes a part. The frames are int8 in the part's COMB line (voice.c comb_buf: 2 KB,
@@ -25,10 +26,10 @@
  * the sound's recorded tables where they were) */
 static const char *const N_WAVEF[] = {"SINE", "FM2", "FMR", "TRISY", "SAWSQ", "DRIVE", "RING", "FOLD", "ODD", "PULSE",
                                       "STEP", "BITS", "FORMT", "NOISE", "SINTR", "SATUR", "U1", "U2", "U3", "U4", "U5",
-                                      "U6", "U7", "U8"};
+                                      "U6"};
 static const char *const N_WWARP[] = {"OFF", "SYNC", "BEND", "MIRROR", "QUANT", "FM"};
 enum { WW_OFF, WW_SYNC, WW_BEND, WW_MIRROR, WW_QUANT, WW_FM, WW_N };
-#define WV_NU 8u                                     /* user tables U1..U8 (A and B: WT_NF + 0 .. 7) */
+#define WV_NU 6u                                     /* user tables U1..U6 (A and B: WT_NF + 0 .. 5; editor_wt.c's slots) */
 #define WV_NT (WT_NF + WV_NU)
 #define WV_FN 128u                                   /* points a frame */
 #define WV_HALF 1024u                                /* bytes an oscillator: eight frames */
@@ -44,8 +45,10 @@ typedef struct {
     uint32_t sig;                                    /* the whole halves' marks (wv_sig) at the last block */
 } wv_t;
 static wv_t wv[NTRK] __attribute__((section(".pool")));   /* (zeroed at boot; .pool: .bss as it was, the sound's code where it was) */
-/* (EDITOR_PROTOCOL.md 1.7) a user table in slot u, whole: none stored yet (an empty slot plays SINE) */
-static int wv_user_ok(uint32_t u) { (void)u; return 0; }
+/* (EDITOR_PROTOCOL.md 1.7) bit u: user slot u holds a table WAVE plays (stored whole, 8-bit: editor_wt.c wt_boot and
+ * its commands set it; the main loop's wt_poll builds its frames into the line: busy) */
+static uint8_t wt_play __attribute__((section(".pool")));
+static int wv_user_ok(uint32_t u) { return u < WV_NU && ((wt_play >> u) & 1u); }
 
 /* k bits from bit *b of s, LSB first */
 static uint32_t wv_bits(const uint8_t *s, uint32_t *b, uint32_t k)
@@ -89,11 +92,11 @@ static int wv_step(int8_t *F, uint32_t f, uint32_t s)
     return 1;
 }
 static int wv_ready(const wv_t *w) { return w->have[0] == w->want[0] && w->have[1] == w->want[1] && w->want[0]; }
-/* the table a value of A or B plays: a user slot empty or damaged, SINE */
+/* the table a value of A or B plays: a user slot empty or damaged, or past U6 (a U7 / U8 stored before), SINE */
 static uint32_t wv_table(int32_t v)
 {
-    uint32_t f = (uint32_t)clamp(v, 0, (int32_t)WV_NT - 1);
-    return f >= WT_NF && !wv_user_ok(f - WT_NF) ? 0u : f;
+    uint32_t f = v < 0 ? 0u : (uint32_t)v;
+    return f >= WV_NT || (f >= WT_NF && !wv_user_ok(f - WT_NF)) ? 0u : f;
 }
 
 /* the halves whole (bit h: A, B) */

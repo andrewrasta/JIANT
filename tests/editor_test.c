@@ -62,15 +62,43 @@ static int fl_write(uint32_t off, const void *p, uint32_t n)
 {
     memcpy(host_flash_ptr(off), p, n); host_writes++; return 0;
 }
+/* (WAVE, 1.7) 0xD0000..0xD7FFF, the user wavetables (editor_wt.c): a NOR of its own (a program clears bits, an erase
+ * sets a sector's to 1); host_wt_cut erases and programs left before the power goes (-1 never; 0: each fails, nothing
+ * written, as the device stopped there: tests/wt_store_test.c then boots again) */
+static uint8_t host_wt[0x8000];
+static int32_t host_wt_cut = -1;
+static uint32_t host_wt_ops;
+static int host_wt_in(uint32_t off, uint32_t n) { return off >= 0xD0000u && off < 0xD8000u && n <= 0xD8000u - off; }
+static int host_wt_go(void)
+{
+    if (!host_wt_cut) return 0;
+    if (host_wt_cut > 0) host_wt_cut--;
+    host_wt_ops++;
+    return 1;
+}
+static uint32_t irq_save(void) { return 0; }
+static void irq_restore(uint32_t f) { (void)f; }
 static int st_read(uint32_t off, void *p, uint32_t n)   /* (V10.10: the stock VM's 12 KB, a pattern; else none) */
 {
     uint32_t i;
+    if (host_wt_in(off, n)) { memcpy(p, host_wt + (off - 0xD0000u), n); return 0; }
     if (off < 0xE7000u || off + n > 0xEA000u) return -1;
     for (i = 0; i < n; i++) ((uint8_t *)p)[i] = (uint8_t)((off + i) * 7u ^ (off + i) >> 8);
     return 0;
 }
-static int st_prog(uint32_t off, const void *p, uint32_t n) { (void)off; (void)p; (void)n; return -1; }
-static int st_erase(uint32_t off) { (void)off; return -1; }
+static int st_prog(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!host_wt_in(off, n) || !host_wt_go()) return -1;
+    for (i = 0; i < n; i++) host_wt[off - 0xD0000u + i] &= ((const uint8_t *)p)[i];
+    return 0;
+}
+static int st_erase(uint32_t off)
+{
+    if (!host_wt_in(off, 4096u) || (off & 4095u) || !host_wt_go()) return -1;
+    memset(host_wt + (off - 0xD0000u), 0xFF, 4096u);
+    return 0;
+}
 #include "../firmware/src/storage.c"
 #include "../firmware/src/editor.c"
 /* (V10.8.33) the UI push (43) names the page through ui_lens.c, which asks these (gen_track.c, ui_name.c, gen.c: not

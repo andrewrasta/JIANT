@@ -66,10 +66,10 @@ presets (as PHYS, 9, was until WAVE took its number); a sound of theirs that arr
 ANALOG's first preset, a SAMPLE PERC sound (SET 4) as DRUM's kit. The factory samples left the firmware.
 
 **WAVE (engine 9):** JIANT BYTE's wavetable synth, in PHYS's number (retired in TONIC, named `-` until now). EDIT:
-A (enum 0..23: 0..15 the factory tables SINE FM2 FMR TRISY SAWSQ DRIVE RING FOLD ODD PULSE STEP BITS FORMT NOISE SINTR
-SATUR, 16..23 the user tables U1..U8), POS (0..127, eight frames), WARP (0 OFF, 1 SYNC, 2 BEND, 3 MIRROR, 4 QUANT, 5 FM),
-AMT, B (as A), MIX (A..B), DETUNE (0: one voice, else three), SUB (an octave down, a sine). An empty or damaged user
-table plays SINE, silently. Matrix: E1 (A), E3 (WARP) and E5 (B) are lists, not destinations; SHP moves POS. Old PHYS data
+A (enum 0..21: 0..15 the factory tables SINE FM2 FMR TRISY SAWSQ DRIVE RING FOLD ODD PULSE STEP BITS FORMT NOISE SINTR
+SATUR, 16..21 the user tables U1..U6, see "1.7"; 22 and 23, U7 and U8 before 1.7, play SINE), POS (0..127, eight frames), WARP (0 OFF, 1 SYNC, 2 BEND, 3 MIRROR, 4 QUANT, 5 FM),
+AMT, B (as A), MIX (A..B), DETUNE (0: one voice, else three), SUB (an octave down, a sine). An empty, damaged or 16-bit
+user table plays SINE, silently. Matrix: E1 (A), E3 (WARP) and E5 (B) are lists, not destinations; SHP moves POS. Old PHYS data
 stays told apart: a user preset record of version 1..3 with engine 9, and a project whose `phys` byte (64) is below 4
 with a track of engine 9, are PHYS's and load as before (ANALOG's first preset; such a project is refused, "OPEN IN
 STUDIO"). A project with a WAVE track is written with `phys` 4, every other one with 3 as before. BYTE numbers its WAVE
@@ -142,7 +142,8 @@ tag of the addition, as before).
 
 - **Framing**: `F0 7D 46 4C cmd args F7`, one reply per request with the same `cmd` (no reply: an unknown command or
   a wrong fixed length), pushes never replies; the encodings v14, u32, pack7, strings.
-- **Command numbers** 1..10, 16..42, 64..77, 80 and (1.1) 81 as listed in this file; 11..15 stay reserved (no reply).
+- **Command numbers** 1..10, 16..42, 64..77, 80, (1.1) 81, (1.5) 100 and (1.7) 101..106 as listed in this file (107..110
+  reserved); 11..15 stay reserved (no reply).
 - **Reply layouts**: every byte stays where it is. New bytes only at the end of a reply, behind a request byte that
   asks for them (as `STEP_GET`'s flag 1, `WATCH`'s bits), or as a new `INFO` tag before `59`.
 - **INFO's prefix**: version string, NENGINES, P_COUNT, G_COUNT, NSTEP, P_E0, NENGINES engine names, NTRK,
@@ -305,6 +306,48 @@ nor over 12, one value left, a table inside its pool; and its machine stays insi
 they are. Not in JIANT FM (BYTE's, refused): `ph()` `lp()` `hp()` (a state per voice), `eu()`, FUNC's calls and
 `func{}`. A project keeps each track's formula in a block of its own (`F` `U`, after `O` `T`: an older firmware stops
 before it and loads ALGO −4 as B01); a user preset keeps ALGO USER, not the formula (the track's plays).
+
+## 1.7: the user wavetables (101..106; WAVE)
+
+`INFO` says `43 02 01 07` and, before `43`, the tag `54 02 06 20` ('T'): the user wavetables, **6 slots** (WAVE's U1..U6,
+A and B 16..21) and at most **32 frames** a table (0x20). JIANT BYTE says `54 02 08 20` (8 slots): a client reads the slots
+from this tag or from `WT_LIST`'s `nslot`, never a number of its own. 1.6 is BYTE's number for Studio's project library
+(`PROJ_LIST` 95..97 here, V10.8.54). An older firmware sends no reply to 101..106.
+
+The encodings are the backup's: u32 five 7-bit groups (low first), u14 two, pack7 `BACKUP_PUT`'s (at most 256 bytes a
+piece).
+
+| cmd | Request args | Reply args |
+| --- | --- | --- |
+| 101 WT_LIST | (none) | 1, rc, nslot (6), nsec (6), free (table sectors no slot holds), then 25 bytes a slot: state (0 empty, 1 a table, 2 damaged), frames, bits, enc, flags, used (the parts whose WAVE A or B plays it now), gen u14 (+1 each table written into the slot), id u32, name (12 bytes) |
+| 102 WT_BEGIN | slot, size u32 (256 + the data bytes), crc u32 (CRC-32 of the whole record) | slot, rc: stops the transport (rc 3 if it cannot) and erases a free table sector |
+| 103 WT_DATA | slot, offset u32, pack7 (in order, from 0) | slot, rc, the next offset u32 |
+| 104 WT_END | slot [, 1: abort] | slot, rc, id u32 (the CRC-32 of the record's bytes 32..end, the header's own) |
+| 105 WT_OP | op 0 DELETE slot; 1 RENAME slot + 12 bytes (0x20..0x7E); 2 MOVE slot, to (the two swapped) | op, rc |
+| 106 WT_GET | slot, offset u32, count u14 (1..256), a piece within the header (0..255) or within the codes | slot, rc, offset u32, count u14, pack7 |
+
+rc: 0 done, 1 a bad request, 2 the CRC or the header wrong (nothing changed), 3 playing, 4 the flash failed (or none), 5
+stale (no `WT_BEGIN` for that slot, a USB reset, 15 s without a request), 6 an empty slot.
+
+**The record (.jwt v1)**: a 256-byte header (little-endian: `JWT1`, version 1, frames 1..64, log2len 7, bits 8 or 16,
+flags, enc 0 LINEAR / 1 MULAW (mu 7), the name at 12 (12 bytes), at 24 the CRC-32 of bytes 32..end, at 28 the data
+bytes, at 32 the DRUM-W rows (4 x 33 int8), at 164 the gains (64 bytes, x (g + 1) / 256, 255 = x1)), then the frames: 128
+codes each. The device refuses at `WT_END` (rc 2) what BYTE's reader refuses (the magic, the version, frames, log2len,
+bits, enc, the size, the CRC) and, at `WT_BEGIN` (rc 1), data past one 4 KiB sector: **32 frames of 8 bits, 16 of 16 bits
+at most**. The whole record's CRC is checked end to end at `WT_END`, the codes read back from the flash.
+
+**Stored (JIANT FM)**: flash 0xD0000..0xD7FFF, six 4 KiB table sectors (a table's codes in one, the least erased free
+one) and a directory in two copies (0xD6000 / 0xD7000, its commit record written last: each slot's header, its sector, its
+generation, each sector's erases). A table is its slot's only once the directory commits: a power cut leaves the old table
+or the new one. When all six slots hold a table, the slot written is rewritten in its own sector (the one case a power cut
+loses a table: it lists as damaged). `MOVE` and `RENAME` rewrite only the directory; `DELETE` frees the sector. Every
+table is checked again (its CRC) at power-on.
+
+**Played (WAVE)**: an 8-bit table of up to 32 frames. The device builds WAVE's eight frames of a table when a part asks
+for it (in the main loop; the part silent meanwhile, a moment): frame k at POS k x 127 / 7 (Q8, rounded: the factory
+tables' grid) exactly as BYTE's `wt_user_frame` builds a frame (its LUT, each frame's gain, the two stored frames around
+the position blended), then rounded to 8 bits (WAVE's frames are int8). Kept and listed but not played (SINE): the
+16-bit format, the DRUM-W rows. A table written again while it plays is built again.
 
 ## NRPN (1.0)
 

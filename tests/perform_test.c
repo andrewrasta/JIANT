@@ -3,8 +3,10 @@
  * Portions Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant) */
 /* Host test of the FX hold layer's effects (firmware/src/perform.c), same sources as the firmware (through
  * hostsim.c).   build/host/perform_test [DEMO_DIR]          (run_tests.sh: build/perform_demo)
- * 1. timing: REPEAT starts on the next 1/16 of the transport (sample exact) and ends when let go (the live
- *    signal back, bit for bit, after the 2.9 ms ramp); the filters start at once.
+ * 1. timing: REPEAT starts on the next beat of the transport (sample exact; V10.8.86, was the 1/16) and ends when let
+ *    go (the live signal back, bit for bit, after the 2.9 ms ramp); the filters start at once. On the beat (V10.8.86):
+ *    1/8 1/16 1/32 at three tempos, pressed early, mid and late in a beat, repeat the beat's first 1/8 1/16 1/32 in the
+ *    bar's phase; a roll (a shorter one held) switches on the 1/16 and a let go gives the one before back, both in phase.
  * 2. stereo: REPEAT keeps left and right apart (a silent right channel stays silent; each side follows its
  *    own input).
  * 3. a REPEAT too long for the loop (1/8 below 81 BPM) does nothing at all.
@@ -124,20 +126,20 @@ static int test_timing(void)
     int bad = 0;
     char what[160];
     test_signal(440, 12000, 277, 9000);
-    {   /* REPEAT 1/16: pressed mid-1/16, records the next 1/16, then loops it */
-        ev_t ev[] = {{992, PF_R16 + 1}, {20000, -(PF_R16 + 1)}};
+    {   /* REPEAT 1/16: pressed in the first beat's first 1/16, records the next beat's first 1/16, then loops it */
+        ev_t ev[] = {{992, PF_R16 + 1}, {40000, -(PF_R16 + 1)}};
         int32_t el, er, el2;
-        run(120, 1, ev, 2, 40000);
+        run(120, 1, ev, 2, 60000);
         shift_d = P16;
-        el = err_vs(2 * P16 + 160, 3 * P16 - 160, delayed, 0);
-        er = err_vs(2 * P16 + 160, 3 * P16 - 160, delayed, 1);
+        el = err_vs(5 * P16 + 160, 6 * P16 - 160, delayed, 0);
+        er = err_vs(5 * P16 + 160, 6 * P16 - 160, delayed, 1);
         shift_d = 2 * P16;
-        el2 = err_vs(3 * P16 + 160, 20000 - 160, delayed, 0);
-        snprintf(what, sizeof what, "REPEAT 1/16: live until the 1/16 after the press + one 1/16 (exact)");
-        bad += check(what, same(0, 2 * P16));
-        snprintf(what, sizeof what, "  then the 1/16 from that 1/16, looped (error L %d R %d, 2nd pass %d of 12000)", el, er, el2);
+        el2 = err_vs(6 * P16 + 160, 7 * P16 - 160, delayed, 0);
+        snprintf(what, sizeof what, "REPEAT 1/16: live until the beat after the press + one 1/16 (exact)");
+        bad += check(what, same(0, 5 * P16));
+        snprintf(what, sizeof what, "  then the beat's first 1/16, looped (error L %d R %d, 2nd pass %d of 12000)", el, er, el2);
         bad += check(what, el < 100 && er < 100 && el2 < 100);
-        bad += check("  let go: the live signal again after the ramp, bit for bit", same(20000 + 160, 40000));
+        bad += check("  let go: the live signal again after the ramp, bit for bit", same(40000 + 160, 60000));
         bad += check("  the buffer given back, nothing left running", !sl_lent && pf.mode == BM_NONE && !pf.busy);
     }
     {   /* stopped: at once */
@@ -149,6 +151,76 @@ static int test_timing(void)
         ev_t ev[] = {{992, PF_FRZ + 1}};
         run(120, 1, ev, 1, 3000);
         bad += check("FREEZE starts at once (not on the 1/16)", !(PF_Q & PF_BIT(PF_FRZ)) && (perf_act & PF_BIT(PF_FRZ)));
+    }
+    return bad;
+}
+
+/* -------------------------------------------------- 1b. on the beat --- */
+/* out against the loop of len from the beat B, in[B + (t - B) % len], on [a, b) away (160) from each pass's ends (their
+ * 2.9 ms windows); the worst error */
+static int32_t beat_err(uint32_t B, uint32_t len, uint32_t a, uint32_t b)
+{
+    uint32_t t;
+    int32_t e = 0;
+    for (t = a; t < b; t++) {
+        uint32_t r = (t - B) % len, s = B + r;
+        int32_t d;
+        if (r < 160u || r + 160u >= len)
+            continue;
+        d = abs(out_l[t] - in_l[s]);
+        d = abs(out_r[t] - in_r[s]) > d ? abs(out_r[t] - in_r[s]) : d;
+        e = d > e ? d : e;
+    }
+    return e;
+}
+static int test_beat(void)
+{
+    static const uint32_t BPM[3] = {93, 120, 137};
+    static const char *const NM[3] = {"1/8", "1/16", "1/32"};
+    static const uint32_t AT[3] = {3, 50, 97};      /* the press: % into the second beat */
+    uint32_t b, e, k;
+    int bad = 0, fails = 0;
+    char what[200];
+    test_signal(440, 12000, 277, 9000);
+    for (b = 0; b < 3u; b++)
+        for (e = PF_R8; e <= PF_R32; e++)
+            for (k = 0; k < 3u; k++) {
+                uint32_t beat, len, t0, B, at;
+                int32_t err;
+                song.g[G_BPM] = (int16_t)BPM[b];
+                beat = beat_samples();
+                len = beat / PF_DEN[e];
+                at = beat + beat * AT[k] / 100u;
+                {
+                    ev_t ev[] = {{at, (int)e + 1}, {at + 3u * beat, -((int)e + 1)}};
+                    run(BPM[b], 1, ev, 2, at + 4u * beat);
+                }
+                t0 = (at + CTL - 1u) / CTL * CTL;     /* (the block the press is seen in) */
+                B = (t0 + beat - 1u) / beat * beat;   /* the next beat (or this one, on it) */
+                err = beat_err(B, len, B + len, at + 3u * beat);
+                snprintf(what, sizeof what, "on the beat: REPEAT %s at %u BPM pressed %u %% into a beat: live to the beat, then "
+                         "its first %s (error %d)", NM[e], BPM[b], AT[k], NM[e], err);
+                if (!(same(0, B) && !same(B, B + len + 160u) && err < 100)) {
+                    fails++;
+                    bad += check(what, 0);
+                }
+            }
+    snprintf(what, sizeof what, "on the beat: REPEAT 1/8 1/16 1/32 x 93 120 137 BPM x early, mid, late: the beat's slice, "
+             "in phase (%d of 27 off)", fails);
+    bad += check(what, !fails);
+    {   /* a roll: 1/8 on the beat, 1/16 pressed mid-1/16 (its switch on the 1/16, in phase), let go mid-1/16 (the 1/8
+         * back, in phase) */
+        uint32_t B = 2u * 4u * P16;
+        ev_t ev[] = {{4u * P16 + 2000u, PF_R8 + 1}, {B + 2u * P16 + 3000u, PF_R16 + 1}, {B + 6u * P16 + 2500u, -(PF_R16 + 1)},
+                     {B + 12u * P16, -(PF_R8 + 1)}};
+        int32_t e8, e16, eb;
+        run(120, 1, ev, 4, B + 13u * P16);
+        e8 = beat_err(B, 2u * P16, B + 2u * P16, B + 3u * P16);
+        e16 = beat_err(B, P16, B + 3u * P16 + 160u, B + 6u * P16 + 2496u);
+        eb = beat_err(B, 2u * P16, B + 6u * P16 + 2560u + 160u, B + 12u * P16);
+        snprintf(what, sizeof what, "  a roll: 1/8 on the beat, 1/16 from the next 1/16, the 1/8 back mid-1/16, all in "
+                 "phase (errors %d %d %d)", e8, e16, eb);
+        bad += check(what, same(0, B) && e8 < 100 && e16 < 100 && eb < 100);
     }
     return bad;
 }
@@ -192,14 +264,16 @@ static int test_too_long(void)
 {
     int bad = 0;
     ev_t ev[] = {{992, PF_R8 + 1}, {40000, -(PF_R8 + 1)}};
+    ev_t e72[] = {{992, PF_R8 + 1}, {100000, -(PF_R8 + 1)}};
     test_signal(440, 12000, 277, 9000);
-    run(72, 1, ev, 2, 50000);
+    run(72, 1, e72, 2, 110000);
     bad += check("REPEAT 1/8 at 72 BPM (417 ms, the loop holds 371 at 22 kHz): V10.59 plays it at 11 kHz (lo-fi)",
-                 !same(0, 40000) && (perf_avail() & PF_BIT(PF_R8)));
+                 !same(0, 100000) && (perf_avail() & PF_BIT(PF_R8)));
     {   /* (V10.59) the 11 kHz loop repeats: a 1/8 later the same (a 440 Hz / 277 Hz pair: within the lo-fi's error) */
         char what[160];
-        uint32_t L = div_samples(1), t, a0 = 30000u;   /* (V10.8.40: the sequencer's 1/8, a beat a multiple of 24 samples) */   /* (recorded from the 1/16 after 992, played
-                                                         * a 1/8 later: the input of a 1/8 before) */
+        uint32_t L = div_samples(1), t, a0 = beat_samples() + L + 1000u;   /* (V10.8.40: the sequencer's 1/8, a beat a
+                                                         * multiple of 24 samples) (V10.8.86: recorded from the beat after
+                                                         * 992, played a 1/8 later: the input of a 1/8 before) */
         double e = 0, p = 0;
         for (t = a0; t < a0 + 4000u; t++) {
             double d = (double)out_l[t] - in_l[t - L];
@@ -1054,6 +1128,7 @@ int main(int argc, char **argv)
     bad += test_loops();
     bad += test_new();
     bad += test_timing();
+    bad += test_beat();
     bad += test_stereo();
     bad += test_too_long();
     bad += test_slicer();

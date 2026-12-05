@@ -365,10 +365,8 @@ static __attribute__((noinline)) void layer_let_go(uint32_t quiet)
         (void)song_select(lys.song - 1u);
     lys.nqc = 0;
     lys.song = 0;
-    if (ui.ly == LAYER_FX && !perf_latch_on) {
-        perf_k[0] = perf_k[1] = perf_k[2] = perf_k[3] = 0;
+    if (ui.ly == LAYER_FX && !perf_latch_on)
         fx_macro_back();
-    }
     if (ui.ly == LAYER_FX && (ui.ly_t0 & LY_OPEN) && !(ui.ly_t0 & (LY_DEAD | LY_COMBO)) &&
         !lys.used && !kb_layer && layer_allowed()) {
         fx_lock = 1;                                    /* (0.6.44) held open, nothing used, let go: locked open;
@@ -920,7 +918,6 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
         tools_key(mine & 2u ? 12u : 1u);
     if ((mine & 1u) && lys.l == LAYER_FX) {             /* OCT- (FX LATCH): every effect and macro off */
         perf_latched = 0;
-        perf_k[0] = perf_k[1] = perf_k[2] = perf_k[3] = 0;
         fx_macro_back();
         ui_message("FX ALL OFF");
     }
@@ -1142,7 +1139,7 @@ static uint32_t ly_keyname(uint32_t l, int blk, uint32_t p, char *nm)
         }
         if (p < SK_STORE + 4u) {
             str_cpy(nm, "SAVE A", 12);
-            nm[6] = (char)('A' + p - SK_STORE);
+            nm[5] = (char)('A' + p - SK_STORE);
             return (live.dirty >> (p - SK_STORE)) & 1u ? LS_WAIT : LS_OFF;
         }
         str_cpy(nm, p == SK_MODE ? (live.mode ? "SONG" : "PART") : p == SK_REC ? "SONG REC" : p == SK_PAGE ? "ARRANGE" :

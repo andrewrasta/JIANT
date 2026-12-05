@@ -658,7 +658,7 @@ SEQ las suyas). El encabezado nombra la capa en palabras, **[GLO] SET**. El pie 
 | G5 | borra el carril de punch-in |
 | Teclas negras 1–6 (F#3 G#3 A#3 C#4 D#4 F#4) | mutean T1–T6 mientras las mantenés |
 | A#4 | a qué pistas afectan los efectos de nota: ALL / SYN / DRM |
-| **Perillas** | FILTER, CRUSH, THROW, DEPTH |
+| **Perillas** | KNOB 1 el DJ FILTER (el KNOB 4 de MIXER), KNOB 2–4 las macros M2–M4 |
 
 **GLO — mezcla**
 
@@ -2625,13 +2625,9 @@ la sección.
 - **Perillas** con FX mantenido: **KNOB 1 el DJ FILTER** (al centro apagado, a la izquierda pasa-bajos, a la derecha
   pasa-altos): el mismo valor que el KNOB 4 de GLO › MIXER (OCT+), así que lo que girás acá se ve allá y al revés; queda
   donde lo dejás al soltar FX (es un ajuste del mixer, y con REC armado se graba como automatización, igual que en
-  MIXER). **KNOB 2–4 las macros M2–M4**, que vuelven a donde estaban al soltar FX (con FX LATCH quedan). (Hasta la
-  V10.7.59 las perillas eran FILTER, CRUSH, THROW y DEPTH; el FILTER aparte ya no está, el DJ FILTER es el único filtro.)
-  (0.9.9-snd2) Mientras THROW manda, y 12 s
-  después (su cola), las repeticiones del delay pasan por una banda, al estilo de un eco de cinta: un corte de graves en
-  ~180 Hz y un pasabajos en ~4,8 kHz que se cierra hasta ~3 kHz cuanto más FEEDBK y más todavía (~1,8 kHz) en la cola:
-  un loop de batería tirado al delay suena a ecos y no a una nube de ruido de hats y caja (cada pasada pierde el ruido
-  mucho más rápido que las notas). El delay sin THROW queda como antes.
+  MIXER). **KNOB 2–4 las macros M2–M4**, que vuelven a donde estaban al soltar FX (con FX LATCH quedan). Hasta la
+  V10.7.59 las perillas eran FILTER, CRUSH, THROW y DEPTH (con la banda de eco de cinta de THROW en las repeticiones
+  del delay); desde entonces eran las macros, y esas cuatro etapas viejas ya no están: el DJ FILTER es el único filtro.
 - **Teclas negras 1–6**: mutean T1–T6 mientras las mantenés (no se guarda).
 - (0.9.9-snd2) **G5 CLR AUTO** (con su nombre en el mapa): FX + G5 vacía el carril de punch-in (su automatización) y
   nada más, parado o tocando; grabando, sigue borrando solo donde pasa el cursor. La KNOB 4 de FX > PUNCH IN también es

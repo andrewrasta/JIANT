@@ -1261,7 +1261,7 @@ static void setup(int s)
     case S_LY_FX_KNOBS: case S_LY_FX_STATE:            /* (0.8.5) a layer's lens: FX's KNOBS, STATE */
         go_home(); ui.layer = LAYER_FX; ui.lylv = s == S_LY_FX_KNOBS ? 1 : 2;
         perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_REV) | PF_BIT(PF_M1 + 1);
-        song.g[G_DJF] = -26; perf_k[1] = 25; perf_k[3] = 30;   /* (codex/djfx: KNOB 1 the DJ FILTER) */
+        song.g[G_DJF] = -26; macro_v[1] = 32; macro_v[3] = 38;   /* (codex/djfx: KNOB 1 the DJ FILTER) */
         break;
     case S_LY_GLO_STATE: go_home(); ui.layer = LAYER_GLO; ui.lylv = 2; break;
     case S_MENU_ROW: case S_MENU_ROW_LEDS:             /* (0.8.5) the menu's lens, ROW: COLOR's palettes, LEDS's names */
@@ -1404,17 +1404,17 @@ static void setup(int s)
     case S_FX_HELD:
         go_home(); ui.layer = LAYER_FX;
         perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_REV) | PF_BIT(PF_M1 + 1);
-        song.g[G_DJF] = -26; perf_k[1] = 25; perf_k[3] = 30; ui.hot_col = 0; ui.hot_t = 30;   /* (codex/djfx) */
+        song.g[G_DJF] = -26; macro_v[1] = 32; macro_v[3] = 38; ui.hot_col = 0; ui.hot_t = 30;   /* (codex/djfx) */
         break;
     case S_FX_WAIT:
         song.playing = 1; song.g[G_BPM] = 72; ui.layer = LAYER_FX;
         perf_held = PF_BIT(PF_R16) | PF_BIT(PF_R8) | PF_BIT(PF_REV); perf_act = PF_BIT(PF_REV);
-        perf_k[2] = 100;
+        macro_v[2] = 127;
         break;
     case S_FX_HARM:                                 /* (TONIC: no harmonizer) HPF playing, KNOB 4 DEPTH turned */
         song.playing = 1; ui.layer = LAYER_FX;
         perf_held = perf_act = PF_BIT(PF_FRZ);
-        perf_k[3] = 60; ui.hot_col = 3; ui.hot_t = 30;
+        macro_v[3] = 76; ui.hot_col = 3; ui.hot_t = 30;
         break;
     case S_REVERB: go_title("REVERB"); song.g[G_RTYPE] = 1; ui.hot_col = 0; ui.hot_t = 30; break;   /* TYPE: SPRING */
     case S_REVERB_RESO: go_title("REVERB"); song.g[G_RTYPE] = 3; song.g[G_RDAMP] = 2; song.g[G_RPRE] = 4; break;   /* (0.6.5) PITCH, FOLW */

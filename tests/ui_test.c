@@ -12840,6 +12840,18 @@ static int test_lz_glo(void)
         bad += check("codex/djfx FX + KNOB 1: the DJ FILTER, MIXER KNOB 4's value both ways, card DJ FILT -20% as MIXER's, "
                      "M2..M4 beside it, kept when FX is let go", ok);
     }
+    {   /* (codex/djfx) the SAVE layer's keys SAVE A .. SAVE D: the letter in its place, the name ended (was "SAVE A" with
+         * the letter past it, over the end: what followed in the buffer drawn) */
+        char nm[16];
+        uint32_t k;
+        ok = 1;
+        for (k = 0; k < 4u; k++) {
+            memset(nm, 'x', sizeof nm);
+            (void)ly_keyname(LAYER_SAVE, 0, SK_STORE + k, nm);
+            ok &= nm[0] == 'S' && !strncmp(nm, "SAVE ", 5) && nm[5] == (char)('A' + k) && !nm[6];
+        }
+        bad += check("codex/djfx SAVE layer: its keys SAVE A .. SAVE D, nothing after the letter", ok);
+    }
     ui_power_on(); frame();
     press(B_GLO); frame();
     ok = pd_on() && lz_fam() == LZ_GLO && pd_level() == 0u && str_eq(cur_page()->title, "MIXER") && lz_tab_lit(1) &&

@@ -635,7 +635,7 @@ breadcrumb, **FX · MAP**. The keys and knobs do exactly what they did.
 | G5 | erases the punch-in lane |
 | Black keys 1–6 (F#3 G#3 A#3 C#4 D#4 F#4) | mute T1–T6 while held |
 | A#4 | which tracks the note effects touch: ALL / SYN / DRM |
-| **Knobs** | FILTER, CRUSH, THROW, DEPTH |
+| **Knobs** | KNOB 1 the DJ FILTER (MIXER's KNOB 4), KNOB 2–4 the macros M2–M4 |
 
 **GLO — mix**
 
@@ -2484,12 +2484,9 @@ passes get it; **G5** held erases where the playhead passes. Saved with the sect
 - **Knobs** while FX is held: **KNOB 1 the DJ FILTER** (centre off, left low-pass, right high-pass): the same value as
   GLO › MIXER's KNOB 4 (OCT+), so a turn here shows there and the other way round; it stays where you leave it when FX
   is let go (a mixer setting, recorded as automation with REC armed, as on MIXER). **KNOB 2–4 the macros M2–M4**, back
-  where they were when FX is let go (FX LATCH: they stay). (Until V10.7.59 the knobs were FILTER, CRUSH, THROW and
-  DEPTH; the separate FILTER is gone, the DJ FILTER is the one filter.) (0.9.9-snd2) While THROW sends, and for 12 s after (its tail),
-  the delay's repeats go through a band, tape-echo style: a low cut at ~180 Hz and a low-pass at ~4.8 kHz that closes
-  to ~3 kHz as FEEDBK goes up and further (~1.8 kHz) over the tail: a thrown drum loop rings out as echoes instead of a
-  wash of hats and snare noise (each pass loses the noise much faster than the notes). The delay without THROW is as
-  before.
+  where they were when FX is let go (FX LATCH: they stay). Until V10.7.59 the knobs were FILTER, CRUSH, THROW and
+  DEPTH (with THROW's tape-echo band on the delay's repeats); since then they had been the macros, and the four old
+  stages are gone: the DJ FILTER is the one filter.
 - **Black keys 1–6**: mute T1–T6 while held (not saved).
 - (0.9.9-snd2) **G5 CLR AUTO** (named on the map): FX + G5 empties the punch-in lane (its automation) and nothing
   else, stopped or playing; while recording it still erases only where the playhead passes. FX > PUNCH IN's KNOB 4 is

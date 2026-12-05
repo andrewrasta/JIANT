@@ -19,14 +19,15 @@
  * (371 ms). While borrowed, STUT tracks play live; their recordings are dropped afterwards. A REPEAT 1/8 longer
  * than the loop at the tempo (below 81 BPM) records at 11 kHz (V10.59: lo-fi, down to ~41 BPM; slower: dimmed).
  * KNOB 1..4 with FX: (V10.7.59) the MACROS M1..M4 (ui_layer.c); (codex/djfx, the owner) KNOB 1 the master DJ FILTER
- * (fx.c djf_block, GLO > MIXER's KNOB 4's value): its own LPF / HPF here (perf_k[0]) gone, one filter instead of two.
- * perf_k[1..3]: CRUSH, THROW (the dry mix into the delay and reverb sends), DEPTH (the REPEAT's level), set by no knob
- * since V10.7.59.
+ * (fx.c djf_block, GLO > MIXER's KNOB 4's value), KNOB 2..4 M2..M4. The old knob stages, set by no knob since V10.7.59,
+ * gone (codex/djfx): FILTER (perf_k[0], the LPF / HPF), CRUSH, THROW (the dry mix into the delay and reverb sends, and
+ * with it fx.c's loop band) and DEPTH (the REPEAT's level). What the sound's pinned code reads of them stays, always 0
+ * (perf_k[3] in perf_buf, pf.td in fx.c db_block: tools/audio_layout.txt, unmoved).
  * MENU > FX LATCH ON (#40, a hand that cannot hold FX, a key and a knob together): a key pressed with FX turns its
  * effect on, the next press turns it off (perf_latched; letting the key or FX go does nothing), the macros keep
  * their values when FX is let go, FX + OCT- turns everything off (ui_layer.c), so does the menu or a dialog.
- * Chain: REPEAT -> CRUSH, after the master level and before
- * master_out (the limiter); THROW and the mutes act before the buses (fx.c mix_block / mix_part).
+ * Chain: REPEAT, after the master level and before master_out (the limiter); FREEZE and the mutes act before the buses
+ * (fx.c mix_block / mix_part).
  * Idle (no key, no knob, no ramp left) every stage is skipped: the output is bit-identical. */
 /* (V10.7.59, the owner) B3 REVERSE and C4 FREEZE where the LPF / HPF sweeps were (KNOB 1's FILTER stays); A#4 TAPE STOP,
  * C#5 D#5 PITCH UP / DOWN, F#5 STRETCH where TRACKS, LOOP 5 / 7 and GLITCH were (the MIDI effects on every track). A lane
@@ -60,8 +61,8 @@ static volatile uint32_t kb_mask;     /* main: the button bits whose hold makes 
 static volatile uint8_t perf_solo;    /* main: tracks soloed in the GLO layer (the others muted as by a black key) */
 static volatile uint32_t scene_pfx;  /* (JIANT) the punch-in MIDI effects a song row's scene holds (song_play.c), PF bits */
 static volatile uint8_t perf_kill;    /* main: every effect off (the menu, a dialog, UBOOT) */
-static volatile int8_t perf_k[4];     /* main: the knob macros, 0 = untouched: [0] none (codex/djfx: the FILTER gone),
-                                       * CRUSH 0..100, THROW 0..100, DEPTH cut 0..100 (the buffer effects' level) */
+static volatile int8_t perf_k[4];     /* (codex/djfx) the old knob macros, gone: never written, 0 (perf_buf's pinned code
+                                       * still reads [3], DEPTH) */
 static volatile uint32_t kb_layer;    /* ISR: the keys held that are the layer's, a bit per key */
 static volatile uint32_t perf_held;   /* ISR: the effects held (PF_*) */
 static volatile uint8_t perf_latch_on;   /* main: MENU > FX LATCH ON (#40): a key with FX toggles its effect */
@@ -132,11 +133,9 @@ static struct {
     } u;
     int32_t gone[15];                  /* (codex/djfx) the FILTER's LPF / HPF state, gone: its room kept (what follows keeps
                                         * its offsets: the sound's pinned code, tools/audio_layout.txt, unmoved) */
-    /* CRUSH, THROW, mutes */
     int32_t fz;                        /* (V10.7.59) FREEZE: the reverb's send shut, Q15 */
-    int32_t cw, cc, chl, chr;          /* CRUSH share, amount, held sample */
-    uint32_t cn;
-    int32_t td;                        /* THROW: the share of the dry mix sent, Q15 */
+    int32_t gone2[5];                  /* (codex/djfx) CRUSH's state, gone: its room kept (as gone) */
+    int32_t td;                        /* THROW's share, gone: 0 (fx.c db_block's pinned code reads it) */
     int32_t mg[NTRK];                  /* mute gains, Q15 (32768 = open) */
 } pf = {.src = PF_N, .next = PF_N, .mg = {[0 ... NTRK - 1] = 32768}};   /* (every track open: 0.6, six) */
 
@@ -311,7 +310,7 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
 {
     uint32_t held = perf_kill ? 0u : (perf_held | perf_latched | PERF_PK(n) | (perf_solo ? (~(uint32_t)perf_solo & ((1u << NTRK) - 1u)) << PF_M1 : 0u)) & perf_avail() & ~(PF_MIDI | PF_LOOPS);
     uint32_t q, k, ph0, bnd;
-    if (!held && !pf.busy && !(perf_k[1] | perf_k[2])) {   /* idle: the clock only */
+    if (!held && !pf.busy) {                        /* idle: the clock only */
         pf.ph += n;
         pf.sync = 0;
         perf_act = 0;
@@ -393,20 +392,12 @@ static __attribute__((noinline)) void perf_frz(int32_t *sr, uint32_t n)
         sr[i] = mulq16(sr[i], (uint32_t)(32768 - pf.fz) << 1);
     }
 }
-/* before the buses: THROW (KNOB 3) adds the dry mix (and the SLICER's bus, bl / br) to the delay and reverb sends */
+/* before the buses: FREEZE on the reverb's send (codex/djfx: THROW, the dry mix into the sends, gone; the arguments
+ * kept: fx.c's call as it was) */
 static __attribute__((noinline)) void perf_pre(const int32_t *ml, const int32_t *mr, const int32_t *bl, const int32_t *br,
                                                int32_t *sd, int32_t *sr, uint32_t n)
 {
-    uint32_t i;
-    int32_t m = perf_k[2] * 327;
-    for (i = 0; i < n; i++) {
-        pf.td += clamp(m - pf.td, -SL_SLOPE, SL_SLOPE);
-        if (pf.td) {
-            int32_t x = mulq16((ml[i] + mr[i] + bl[i] + br[i]) >> 1, (uint32_t)pf.td << 1);
-            sd[i] += x;
-            sr[i] += x;
-        }
-    }
+    (void)ml; (void)mr; (void)bl; (void)br; (void)sd;
     if ((pf.act & PF_BIT(PF_FRZ)) || pf.fz) {       /* (V10.7.59, through a register: out of the RAM code's reach) */
         void (*f)(int32_t *, uint32_t) = perf_frz;
         FM1_OPAQUE(f);
@@ -656,16 +647,10 @@ static __attribute__((noinline)) void perf_buf(int32_t *pl, int32_t *pr)
 
 static __attribute__((noinline)) void perf_switch(uint32_t a) { perf_buf_select(perf_pick(a)); }
 
-/* after the master level: the buffer effect, CRUSH on l / r (stereo, Q15) */
+/* after the master level: the buffer effect on l / r (stereo, Q15) */
 static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint32_t n)
 {
-    uint32_t i, a = pf.act0, sh, hold;
-    int32_t c = perf_k[1], ct;
-    if (c)
-        pf.cc = c;
-    ct = c ? 32768 : 0;
-    sh = 4u + (uint32_t)pf.cc * 7u / 100u;
-    hold = sh - 3u;
+    uint32_t i, a = pf.act0;
     if (pf.split)
         perf_switch(a);
     for (i = 0; i < n; i++) {
@@ -676,20 +661,8 @@ static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint3
         }
         if (pf.mode != BM_NONE)
             perf_buf(&l, &r);
-        {   /* CRUSH: fewer bits, a held sample (KNOB 2) */
-            pf.cw += clamp(ct - pf.cw, -SL_SLOPE, SL_SLOPE);
-            if (pf.cw) {
-                if (++pf.cn >= hold) {
-                    pf.cn = 0;
-                    pf.chl = ((l >> sh) << sh) + (1 << (sh - 1u));
-                    pf.chr = ((r >> sh) << sh) + (1 << (sh - 1u));
-                }
-                l = pf_mix(l, pf.chl, pf.cw);
-                r = pf_mix(r, pf.chr, pf.cw);
-            }
-        }
         bl[i] = l;
         br[i] = r;
     }
-    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.cw || pf.td || pf.fz || pf.mute || perf_k[1] || perf_k[2];
+    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.fz || pf.mute;
 }

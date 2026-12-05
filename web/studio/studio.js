@@ -1061,7 +1061,8 @@ async function stemsFrom(archiveOrNull, mixOnly) {
       w.onerror = (e) => { w.terminate(); rej(new Error(e.message || "stems")); };
       w.postMessage({ wasm, backup, opts }, [wasm]);
     });
-    const files = unzipStored(new Uint8Array(out.zip)), col = LANE_COLORS[state.fw], planes = [], lanes = [];
+    /* (the ZIP also carries the song's MIDI, T1..T6.mid and SONG.mid, and out.midi has its notes: the WAVs are the lanes) */
+    const files = unzipStored(new Uint8Array(out.zip)).filter((f) => /\.wav$/i.test(f.name)), col = LANE_COLORS[state.fw], planes = [], lanes = [];
     for (const f of files) {
       const { l, r, rate } = readWav(f.data), m = new Float32Array(l.length);
       for (let i = 0; i < l.length; i++) m[i] = (l[i] + r[i]) * 0.5;

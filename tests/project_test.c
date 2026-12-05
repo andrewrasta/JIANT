@@ -343,7 +343,9 @@ int main(void)
         ok = proj_pack(&gs, &g);
         memcpy(&ps0, &gs, sizeof gs);
         ok = ok && !proj_import(&h, &gs, sizeof gs) && proj_sl_found == 2 && !memcmp(&ps0, &gs, sizeof gs) &&
-             !eng_ok(ENGI_PHYS) && eng_ok(ENGI_STRING) && eng_ok(ENGI_ADD) && !eng_ok(ENGI_SAMPLE) && eng_live(ENGI_PHYS) == ENGI_PHYS_TO;
+             eng_ok(ENGI_STRING) && eng_ok(ENGI_ADD) && !eng_ok(ENGI_SAMPLE) && eng_live(ENGI_SAMPLE) == ENGI_PHYS_TO &&
+             eng_ok(ENGI_WAVE) && eng_live(ENGI_WAVE) == ENGI_WAVE;   /* (WAVE: 9 is WAVE's now; a PHYS track of a
+                                                         * project of before, phys below PROJ_WAVE, still refused) */
         bad += check("V10.8.51: SAMPLE and PHYS tracks (retired before V10.7): refused as old (OPEN IN STUDIO), the bytes untouched", ok);
     }
     {   /* (JIANT 0.6) FUNC: six tracks in FUNB's 3840 bytes, only the steps that are not empty stored */

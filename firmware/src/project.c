@@ -78,6 +78,10 @@
 #define PROJ_LT 4u                             /* the tracks of every format before FUNC */
 #define PROJ_PHYS 3u                           /* project_t.phys: PHYS without DUST and DRUM (2, see the top); (V10.7.36)
                                                 * 3: engine 11 is WEST (below: NOISE, proj_phys_gone) */
+#define PROJ_WAVE 4u                           /* (WAVE) phys 4: a project with a WAVE track (engine 9, PHYS's number
+                                                * of before 1.0): only such a project is written with it, every other
+                                                * one as before (3); engine 9 in a project below 4 is PHYS's, refused
+                                                * as it always was (proj_import) */
 #define PROJ_NAME_LEN 12u                      /* the name: FUN7 bytes PROJ_NAME_OFF.. (the reserved tail's end) */
 typedef struct {                               /* one track */
     int16_t p[P_COUNT];
@@ -390,7 +394,8 @@ static int proj_import(project_t *q, const void *b, int n)
     if (!proj_import_any(q, b, n) || !proj_engines_ok(q))
         return 0;
     for (k = 0; k < NTRK; k++)
-        if (eng_gone(q->t[k].engine) || q->t[k].preset == PROJ_DEF_KEEP)
+        if (eng_gone(q->t[k].engine) || eng_phys_old(q->t[k].engine, q->phys < PROJ_WAVE) ||
+            q->t[k].preset == PROJ_DEF_KEEP)
             proj_sl_found = 0;
     if (proj_sl_found != 1)
         return proj_sl_found = 2, 0;
@@ -1403,6 +1408,7 @@ static void project_capture(project_t *p)
         p->t[i].preset = trk[i].preset;
         memcpy(p->t[i].step, trk[i].step, sizeof trk[i].step);
         fm6_pack(fm6_patch[i], p->fm6[i]);
+        if (p->t[i].engine == ENGI_WAVE) p->phys = PROJ_WAVE;
     }
     p->motion = motion;
     memcpy(p->dx, dx_kit, sizeof p->dx);

@@ -18,23 +18,30 @@ static __attribute__((noinline)) void fav_rows_new(void)
     favorites.factory[15][25] = 3u;                    /* (prefs_rev) */
     settings_save();
 }
+/* (WAVE) engine e's stars: its own row, WAVE's (9: PHYS's row holds the crash log, cpu_safe.c CRASH_LOG) the first four
+ * bytes of TRIO's retired one (bt.c uses its bytes 19 ..; cleared once: ui.c prefs_update, revision 7) */
+static uint8_t *fav_row(uint32_t engine)
+{
+    return engine == ENGI_WAVE ? favorites.factory[ENGI_TRIO] : favorites.factory[engine];
+}
+#define FAV_MAX(e) ((e) == ENGI_WAVE ? 32u : 256u)
 static int favorite_has(uint32_t engine, uint32_t preset)
 {
     if (engine == NENGINES)
         return preset < UP_SLOTS && ((favorites.user >> preset) & 1u);
-    return engine < NENGINES && engine < 16u && preset < 256u &&
-        ((favorites.factory[engine][preset / 8u] >> (preset % 8u)) & 1u);
+    return engine < NENGINES && engine < 16u && preset < FAV_MAX(engine) &&
+        ((fav_row(engine)[preset / 8u] >> (preset % 8u)) & 1u);
 }
 static int favorite_set(uint32_t engine, uint32_t preset, int on)
 {
-    if (engine > NENGINES || (engine == NENGINES ? preset >= UP_SLOTS : engine >= 16u || preset >= 256u))
+    if (engine > NENGINES || (engine == NENGINES ? preset >= UP_SLOTS : engine >= 16u || preset >= FAV_MAX(engine)))
         return 0;
     if (favorite_has(engine, preset) == !!on) return 0;
     if (engine == NENGINES) {
         if (on) favorites.user |= 1u << preset;
         else favorites.user &= ~(1u << preset);
     } else {
-        uint8_t *b = &favorites.factory[engine][preset / 8u];
+        uint8_t *b = &fav_row(engine)[preset / 8u];
         if (on) *b |= (uint8_t)(1u << (preset % 8u));
         else *b &= (uint8_t)~(1u << (preset % 8u));
     }

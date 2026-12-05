@@ -1,0 +1,371 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant) */
+/* WAVE: a wavetable, JIANT BYTE's (eng_wave.c, BYTE main 94f8ac9) made of tables. Two oscillators, each a table of
+ * eight frames of 128 points, read between two points and two frames (bilinear); POS moves through the frames:
+ *   A      the first oscillator's table       POS    the position (the matrix's SHAPE moves it too), glided a sample
+ *   WARP   the phase bent before the table: OFF SYNC BEND MIRROR QUANT FM (B into A's phase)      AMT its amount
+ *   B      the second oscillator's table      MIX    A .. B (B at the same POS)
+ *   DETUNE 0 one voice; up three, spread around the note                           SUB    a sine an octave down
+ * A and B pick one of BYTE's 16 waves (BYTE draws each from a formula of its formula machine, f(w, A): here they are
+ * that formula's frames at POS k x 127 / 7, made by tools/gen_wave_tables.c with BYTE's own machine and kept Rice-coded
+ * in wave_tables.h, ~8 KB) or a user table U1..U8 (Studio's wavetable editor, EDITOR_PROTOCOL.md 1.7: not stored yet,
+ * an empty slot plays SINE). Not BYTE's: CAOS, the spectral warps (SMEAR SKEW SHEPARD DISPERSE), VOICES WIDTH BLEND
+ * FRAMES; BITS and NOISE are tables here (BYTE runs their formula as written).
+ *
+ * Memory: none of its own but a few bytes a part. The frames are int8 in the part's COMB line (voice.c comb_buf: 2 KB,
+ * A's eight frames in its first half, B's in its second), free while the part is WAVE: a COMB TYPE plays as BP (as
+ * STRING's: string_block), and the line is the tables' again after anything else used it (the COMB, STRING: wave_block
+ * finds its marks changed, wv_sig) -- the tables decoded again, four frames a block, the
+ * part held silent meanwhile and in again after (voice.c's fade-in, t->xin). Voice state: ph[0..2] the three phases,
+ * s[0] POS at the last sample (Q8 + 1), s[3] the sub's phase. Engine 9 (PHYS's, retired in TONIC: its old sounds still
+ * play as ANALOG, core.h eng_phys_old) */
+#include "wave_tables.h"
+/* A's and B's names (BYTE's waves, then the user tables), WARP's: lists of pointers (params.c desc_nm reads a packed
+ * list only inside PNB or PNE, and icons.c / ui_graph.c index d->names), here (build.py late_tables: out of .rodata,
+ * the sound's recorded tables where they were) */
+static const char *const N_WAVEF[] = {"SINE", "FM2", "FMR", "TRISY", "SAWSQ", "DRIVE", "RING", "FOLD", "ODD", "PULSE",
+                                      "STEP", "BITS", "FORMT", "NOISE", "SINTR", "SATUR", "U1", "U2", "U3", "U4", "U5",
+                                      "U6", "U7", "U8"};
+static const char *const N_WWARP[] = {"OFF", "SYNC", "BEND", "MIRROR", "QUANT", "FM"};
+enum { WW_OFF, WW_SYNC, WW_BEND, WW_MIRROR, WW_QUANT, WW_FM, WW_N };
+#define WV_NU 8u                                     /* user tables U1..U8 (A and B: WT_NF + 0 .. 7) */
+#define WV_NT (WT_NF + WV_NU)
+#define WV_FN 128u                                   /* points a frame */
+#define WV_HALF 1024u                                /* bytes an oscillator: eight frames */
+#define WV_STEPS 4u                                  /* frames decoded a block, a part */
+#define WV_CH 32u                                    /* samples a pass (the arrays on the audio's stack) */
+static int16_t comb_buf[NTRK][1024] __attribute__((section(".pool")));   /* (voice.c's, COMB_LEN: here int8 frames) */
+typedef struct {
+    uint8_t want[2], have[2];                        /* A's and B's table + 1: asked for, whole in the line (0: none) */
+    uint8_t nf[2];                                   /* the next step of their decoding */
+    uint8_t busy;                                    /* bit h: half h written by the main loop (a user table) */
+    uint8_t mx0, mx1;                                /* MIX at the block's start and end */
+    uint8_t am0, am1;                                /* .. AMT (FM's index, ramped as MIX: a step of it is one of A's phase) */
+    uint32_t sig;                                    /* the whole halves' marks (wv_sig) at the last block */
+} wv_t;
+static wv_t wv[NTRK] __attribute__((section(".pool")));   /* (zeroed at boot; .pool: .bss as it was, the sound's code where it was) */
+/* (EDITOR_PROTOCOL.md 1.7) a user table in slot u, whole: none stored yet (an empty slot plays SINE) */
+static int wv_user_ok(uint32_t u) { (void)u; return 0; }
+
+/* k bits from bit *b of s, LSB first */
+static uint32_t wv_bits(const uint8_t *s, uint32_t *b, uint32_t k)
+{
+    uint32_t v = 0, j;
+    for (j = 0; j < k; j++, ++*b)
+        v |= (uint32_t)((s[*b >> 3] >> (*b & 7u)) & 1u) << j;
+    return v;
+}
+/* a kept frame from its code s (tools/gen_wave_tables.py): its predictor, k, then 128 Rice-coded residuals; pv the
+ * frame before (predictors 2 and 3) */
+static void wv_frame(int8_t *x, const int8_t *pv, const uint8_t *s)
+{
+    uint32_t b = 0, m = wv_bits(s, &b, 2u), k = wv_bits(s, &b, 3u), i;
+    for (i = 0; i < WV_FN; i++) {
+        uint32_t q = 0, u;
+        int32_t a = i ? x[i - 1u] : 0, p;
+        while (q < 1024u && wv_bits(s, &b, 1u))
+            q++;
+        u = q << k | wv_bits(s, &b, k);
+        p = m == 0u ? a : m == 1u ? 2 * a - (i > 1u ? x[i - 2u] : 0) : m == 2u ? pv[i] : pv[i] + a - (i ? pv[i - 1u] : 0);
+        x[i] = (int8_t)(p + (u & 1u ? -(int32_t)((u + 1u) >> 1) : (int32_t)(u >> 1)));
+    }
+}
+/* step s of factory table f into the eight frames at F: its kept frames one a step, then the rest (copies of SINE's,
+ * the blend of POS 0's and 127's); 1 when they are whole */
+static int wv_step(int8_t *F, uint32_t f, uint32_t s)
+{
+    uint32_t n = WT_KEPT[f], j = 0, i, g;
+    for (i = 0; i < f; i++)
+        j += WT_KEPT[i];
+    if (s < n) {
+        g = n == 2u ? s * 7u : s;                    /* (the grid's frame it is) */
+        wv_frame(F + g * WV_FN, s ? F + (n == 2u ? 0u : g - 1u) * WV_FN : 0, WT_Z + WT_FOFF[j + s]);
+        return n == 8u && s == 7u;
+    }
+    for (g = 1; g < 7u + (n == 1u); g++)
+        for (i = 0; i < WV_FN; i++)
+            F[g * WV_FN + i] = (int8_t)(n == 1u ? F[i] : (((int32_t)F[i] * (int32_t)(7u - g) + (int32_t)F[7u * WV_FN + i] *
+                                                              (int32_t)g + 896) * 2 + 7) / 14 - 128);
+    return 1;
+}
+static int wv_ready(const wv_t *w) { return w->have[0] == w->want[0] && w->have[1] == w->want[1] && w->want[0]; }
+/* the table a value of A or B plays: a user slot empty or damaged, SINE */
+static uint32_t wv_table(int32_t v)
+{
+    uint32_t f = (uint32_t)clamp(v, 0, (int32_t)WV_NT - 1);
+    return f >= WT_NF && !wv_user_ok(f - WT_NF) ? 0u : f;
+}
+
+/* the halves whole (bit h: A, B) */
+static uint32_t wv_whole(const wv_t *w)
+{
+    return (uint32_t)(w->want[0] && w->have[0] == w->want[0]) | (uint32_t)(w->want[1] && w->have[1] == w->want[1]) << 1;
+}
+/* the line's marks: two words of each of its eight 256-byte stretches (a STRING voice's line each: STRING clears its
+ * own at a note from silence, the COMB the whole at its start), those of the halves hm, mixed. Another's sound in the
+ * line since (STRING's, the COMB's, the part asleep or another engine meanwhile) changes them: no clock of the
+ * audio's needed (one would reorder the globals the sound's recorded code reaches, tools/audio_layout.txt) */
+static uint32_t wv_sig(const int16_t *L, uint32_t hm)
+{
+    uint32_t s = hm, k;
+    for (k = 0; k < 8u; k++)
+        if ((hm >> (k >> 2)) & 1u)
+            s = (s << 5 | s >> 27) ^ (uint16_t)L[k * 128u + 16u] ^ (uint32_t)(uint16_t)L[k * 128u + 80u] << 16;
+    return s;
+}
+
+/* once a block and part: A's and B's frames into the line when they are not there, the part held silent until they
+ * are; MIX's ramp */
+static void wave_block(track_t *t)
+{
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, h, n = 0, hm;
+    wv_t *w = &wv[ti];
+    int8_t *F = (int8_t *)comb_buf[ti];
+    if (FT_IS_COMB(ft_of(t->p)))                     /* (the line is the tables': a COMB TYPE plays as BP) */
+        t->p[P_FTYPE] = FT_BP;
+    if ((hm = wv_whole(w)) && wv_sig(comb_buf[ti], hm) != w->sig) {   /* (the line another's meanwhile) */
+        w->have[0] = w->have[1] = 0;
+        w->nf[0] = w->nf[1] = 0;
+    }
+    w->mx0 = w->mx1;
+    w->mx1 = (uint8_t)clamp(t->p[P_E5], 0, 127);
+    w->am0 = w->am1;
+    w->am1 = (uint8_t)clamp(t->p[P_E3], 0, 127);
+    for (h = 0; h < 2u; h++) {
+        uint32_t f = wv_table(t->p[h ? P_E4 : P_E0]);
+        if (w->want[h] != f + 1u) {
+            w->want[h] = (uint8_t)(f + 1u);
+            w->have[h] = 0;
+            w->nf[h] = 0;
+        }
+        if (f >= WT_NF || ((w->busy >> h) & 1u))     /* (a user table: the main loop's) */
+            continue;
+        while (w->have[h] != w->want[h] && n++ < WV_STEPS)
+            if (wv_step(F + h * WV_HALF, f, w->nf[h]++))
+                w->have[h] = w->want[h];
+    }
+    w->sig = wv_sig(comb_buf[ti], wv_whole(w));
+    if (!wv_ready(w)) {                              /* held silent, then in (voice.c track_render: t->xin) */
+        if (!t->xin_len)
+            t->xin_len = (uint8_t)(128u / CTL);
+        t->xin = (uint8_t)(t->xin_len + 1u);
+    }
+}
+
+/* the phase w (Q16 turns) bent by WARP, its amount k (0 .. 127): BYTE's wave_warp / wph_init / wave_phw (BEND MIRROR:
+ * their slopes once a block) */
+typedef struct { uint32_t warp, amt, mb, r0, r1, sm; } wph_t;
+static void wph_init(wph_t *q, uint32_t warp, uint32_t amt)
+{
+    q->warp = warp, q->amt = amt, q->mb = 0, q->sm = warp == WW_SYNC ? 16u + amt * 112u / 127u : 0u;   /* (SYNC: x1 .. x8) */
+    if (warp == WW_BEND || warp == WW_MIRROR) {
+        uint32_t top = warp == WW_BEND ? 32768u : 65535u;
+        q->mb = warp == WW_BEND ? 32768u - amt * 29491u / 127u : 65535u - amt * 32767u / 127u;
+        q->r0 = (top << 16) / q->mb, q->r1 = (top << 16) / (65536u - q->mb);
+    }
+}
+static uint32_t wv_phw(const wph_t *q, uint32_t *W, uint32_t n, uint32_t ph, uint32_t iu)
+{
+    uint32_t i, mb = q->mb;
+    if (mb) {
+        for (i = 0; i < n; i++, ph += iu) {
+            uint32_t w = ph >> 16;
+            w = w < mb ? (uint32_t)(((uint64_t)w * q->r0) >> 16) : q->warp == WW_BEND ? 32768u + (uint32_t)(((uint64_t)(w - mb) * q->r1) >> 16)
+                : (uint32_t)(((uint64_t)(65535u - w) * q->r1) >> 16);
+            W[i] = w & 0xFFFFu;
+        }
+    } else if (q->sm)
+        for (i = 0; i < n; i++, ph += iu)
+            W[i] = ((ph >> 16) * q->sm >> 4) & 0xFFFFu;
+    else if (q->warp == WW_QUANT) {                  /* 64 .. 4 steps a cycle */
+        uint32_t s = 65536u / (64u - q->amt * 60u / 127u);
+        for (i = 0; i < n; i++, ph += iu)
+            W[i] = (ph >> 16) / s * s;
+    } else
+        for (i = 0; i < n; i++, ph += iu)
+            W[i] = ph >> 16;
+    return ph;
+}
+/* eight frames F read at phases W, the frame fi (Q12) dfi further a sample: Q16 (a frame's int8 x 512) */
+static void wv_read(const int8_t *F, const uint32_t *W, uint32_t n, int32_t fi, int32_t dfi, int32_t *y)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++, fi += dfi) {
+        uint32_t w = W[i] & 0xFFFFu, j = w >> 9, j1 = (j + 1u) & (WV_FN - 1u), b = (uint32_t)fi & 4095u;
+        const int8_t *r = F + ((uint32_t)fi >> 12) * WV_FN;
+        int32_t x = (int32_t)(w & 511u), a = (r[j] << 9) + (r[j1] - r[j]) * x;
+        if (b) {
+            const int8_t *q = r + WV_FN;
+            int32_t c = (q[j] << 9) + (q[j1] - q[j]) * x;
+            a += ((c - a) * (int32_t)b) >> 12;
+        }
+        y[i] = a;
+    }
+}
+
+static void wave_note_on(track_t *t, voice_t *v)
+{
+    (void)t;
+    v->ph[0] = v->ph[1] = v->ph[2] = 0;
+    v->s[0] = 0;
+    v->s[3] = 0;
+}
+
+static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, i, u, o;
+    const wv_t *w = &wv[ti];
+    const int8_t *FA = (const int8_t *)comb_buf[ti], *FB = FA + WV_HALF;
+    uint32_t warp = (uint32_t)clamp(p[P_E2], 0, WW_N - 1), amt = (uint32_t)clamp(p[P_E3], 0, 127);
+    uint32_t det = (uint32_t)clamp(p[P_E6], 0, 127), sub = (uint32_t)clamp(p[P_E7], 0, 127), inc = m->inc;
+    uint32_t nu = det ? 3u : 1u;
+    int32_t p1 = clamp((clamp(p[P_E1], 0, 127) << 8) + m->shape - (64 << 8), 0, 127 << 8), p0 = v->s[0] ? v->s[0] - 1 : p1;
+    int32_t f1 = p1 * 112 / 127, fi = p0 * 112 / 127, dfi, mx, dmx, am, dam;   /* (POS Q8 -> the frame, Q12: 127 the 7th) */
+    wph_t wq;
+    if (!n || !wv_ready(w))
+        return;
+    v->s[0] = p1 + 1;
+    dfi = (f1 - fi) / (int32_t)n;
+    fi += dfi;
+    dmx = ((w->mx1 - w->mx0) << 8) / (int32_t)n;
+    mx = (w->mx0 << 8) + dmx;
+    dam = ((w->am1 - w->am0) << 8) / (int32_t)n;
+    am = (w->am0 << 8) + dam;
+    wph_init(&wq, warp, amt);
+    for (o = 0; o < n; o += WV_CH) {
+        uint32_t c = n - o < WV_CH ? n - o : WV_CH, needb = mx || dmx || warp == WW_FM;
+        int32_t acc[WV_CH], ya[WV_CH], yb[WV_CH];
+        uint32_t W[WV_CH];
+        for (i = 0; i < c; i++)
+            acc[i] = 0;
+        for (u = 0; u < nu; u++) {
+            uint32_t ph = v->ph[u], iu = u == 0u ? inc : u == 1u ? inc + (inc >> 16) * det * 3u : inc - (inc >> 16) * det * 3u;
+            if (warp == WW_OFF && !needb) {          /* (one table, the phase as it runs) */
+                int32_t q = fi;
+                for (i = 0; i < c; i++, ph += iu, q += dfi) {
+                    uint32_t j = ph >> 25, j1 = (j + 1u) & (WV_FN - 1u), b = (uint32_t)q & 4095u;
+                    const int8_t *r = FA + ((uint32_t)q >> 12) * WV_FN;
+                    int32_t x = (int32_t)(ph >> 16 & 511u), a = (r[j] << 9) + (r[j1] - r[j]) * x;
+                    if (b) {
+                        const int8_t *s = r + WV_FN;
+                        int32_t d = (s[j] << 9) + (s[j1] - s[j]) * x;
+                        a += ((d - a) * (int32_t)b) >> 12;
+                    }
+                    acc[i] += a;
+                }
+            } else {
+                ph = wv_phw(&wq, W, c, ph, iu);
+                if (needb)
+                    wv_read(FB, W, c, fi, dfi, yb);
+                if (warp == WW_FM)                   /* FM: B into A's phase, AMT the index (up to a turn) */
+                    for (i = 0; i < c; i++)
+                        W[i] = (W[i] + (uint32_t)(((yb[i] >> 1) * ((am + dam * (int32_t)i) >> 1)) >> 13)) & 0xFFFFu;
+                wv_read(FA, W, c, fi, dfi, ya);
+                if (mx || dmx)                       /* A .. B (Q8 MIX ramped) */
+                    for (i = 0; i < c; i++)
+                        ya[i] += (((yb[i] - ya[i]) >> 1) * ((mx + dmx * (int32_t)i) >> 1)) >> 13;
+                for (i = 0; i < c; i++)
+                    acc[i] += ya[i];
+            }
+            v->ph[u] = ph;
+        }
+        for (i = 0; i < c; i++) {
+            int32_t s = nu == 1u ? acc[i] >> 1 : ((acc[i] >> 2) * 18919) >> 14;   /* (Q16 -> Q15; three: / sqrt 3 x 0.5) */
+            if (sub) {
+                uint32_t sp = (uint32_t)v->s[3];
+                s += sine_i(sp) * (int32_t)sub >> 8;
+                v->s[3] = (int32_t)(sp + (inc >> 1));
+            }
+            out[o + i] += voice_amp(soft_knee(s >> 1, 16000) << 1, m, o + i);
+        }
+        fi += dfi * (int32_t)c;
+        mx += dmx * (int32_t)c;
+        am += dam * (int32_t)c;
+    }
+}
+
+/* {A, POS, WARP, AMT, B, MIX, DETUNE, SUB}, {A D S R}, fenv, mono: BYTE's WAVE presets (eng_wave.c), but SHEPARD, PPG
+ * STEP and WAVE SEQ (the spectral warp, FRAMES STEP and SEQ: not here) and VOICES (P_MORPH on BYTE) */
+static const preset_t WAVE_PRESETS[] = {
+    {"INIT WAVE", {0, 0, 0, 0, 0, 0, 0, 0}, {0, 64, 100, 30}, 0, TAG(KEYS), FX(0, 0, 0, 0)},
+    {"FM KEYS", {1, 40, 0, 0, 0, 0, 0, 0}, {0, 70, 60, 40}, 0, TAG(KEYS), FX(0, 15, 25, 30), PAT(6),
+     MODS(MENV2(0, 60, 0, 30), MMOD(1, PS_ENV2, PD_SHP, 30))},          /* POS opens with the note, closes */
+    {"SAW PAD", {4, 20, 0, 0, 3, 50, 40, 0}, {80, 90, 100, 95}, 0, TAG(PAD), FX(0, 40, 30, 60), PAT(5),
+     MODS(P_LRATE, 12, MMOD(1, PS_LFO, PD_SHP, 20))},                  /* three voices, POS breathing */
+    {"SYNC LEAD", {3, 30, 1, 60, 0, 0, 12, 0}, {2, 70, 100, 40}, 0, 1 | TAG(LEAD), FX(0, 0, 35, 25), PAT(4),
+     MODS(MMOD(1, PS_MODW, PD_SHP, 40), P_GLIDE, 10)},
+    {"SUB BASS", {7, 30, 2, 40, 0, 0, 0, 80}, {0, 60, 90, 20}, 0, 1 | TAG(BASS), FX(0, 0, 5, 0), PAT(2),
+     MODS(P_GLIDE, 8)},
+    {"BIT TABLE", {11, 64, 4, 50, 13, 30, 0, 0}, {0, 75, 80, 40}, 0, 1 | TAG(FX), FX(0, 10, 30, 30), PAT(3),
+     MODS(P_LWAVE, LW_SH, P_LRATE, -8, MMOD(1, PS_LFO, PD_SHP, 40))},  /* POS jumps each 1/8 */
+    {"FM BELL", {0, 0, 5, 70, 2, 0, 0, 0}, {0, 88, 0, 70}, 12, TAG(BELL), FX(0, 20, 35, 55), PAT(7),
+     MODS(MMOD(1, PS_VEL, PD_SHP, 30))},                               /* B into A's phase */
+    {"FORMANT", {12, 50, 0, 0, 8, 40, 20, 0}, {30, 80, 90, 60}, 0, TAG(PAD), FX(0, 30, 30, 50), PAT(5),
+     MODS(P_LRATE, 6, MMOD(1, PS_LFO, PD_SHP, 35))},
+    {"REESE", {4, 8, 0, 0, 0, 0, 90, 50}, {0, 70, 110, 25}, 0, 1 | TAG(BASS), FX(10, 0, 0, 10), PAT(2),
+     MODS(P_GLIDE, 8, P_FCUT, 76, P_FRES, 30, MLFO(LW_TRI, 20, 0, 14), MMOD(1, PS_LFO, PD_SHP, 16))},
+    {"ACID BASS", {3, 6, 0, 0, 0, 0, 0, 30}, {0, 60, 100, 15}, 0, 1 | TAG(BASS), FX(25, 0, 20, 0), PAT(2),
+     MODS(P_GLIDE, 12, P_FCUT, 46, P_FRES, 100, MENV2(0, 76, 0, 20), MMOD(1, PS_ENV2, PD_SHP, 50),
+          MMOD(2, PS_ENV2, PD_FCUT, 40))},                             /* ENV 2: the sync and the filter snap */
+    {"FM GROWL", {5, 27, 5, 30, 2, 0, 0, 40}, {0, 70, 110, 20}, 0, 1 | TAG(BASS), FX(15, 0, 0, 0), PAT(2),
+     MODS(P_GLIDE, 6, MENV2(0, 75, 30, 30), MMOD(1, PS_ENV2, PD_E(3), 40), MLFO(LW_TRI, -5, 0, 0),
+          MMOD(2, PS_LFO, PD_E(3), 16), MMOD(3, PS_LFO, PD_SHP, 8))}, /* FM's index: struck, then a 1/4 growl */
+    {"808 BOOM", {5, 6, 0, 0, 0, 0, 0, 30}, {0, 100, 0, 50}, 0, 1 | TAG(BASS), FX(5, 0, 0, 5), PAT(2),
+     MODS(MENV2(0, 68, 0, 10), MMOD(1, PS_ENV2, PD_PITCH, 36), MMOD(2, PS_ENV2, PD_SHP, 40))},   /* the drop, the click */
+    {"WOBBLE", {7, 40, 0, 0, 0, 0, 0, 60}, {0, 70, 110, 20}, 0, 1 | TAG(BASS), FX(20, 0, 0, 0), PAT(2),
+     MODS(P_FCUT, 96, MLFO(LW_SIN, -8, 0, 20), MMOD(1, PS_LFO, PD_SHP, 40))},   /* the fold in 1/8, from each note */
+    {"SWEEP PAD", {7, 0, 0, 0, 0, 0, 40, 0}, {90, 90, 110, 100}, 0, TAG(PAD), FX(0, 30, 30, 70), PAT(5),
+     MODS(MENV2(115, 0, 127, 105), MMOD(1, PS_ENV2, PD_SHP, 63), P_LRATE, 10, MMOD(2, PS_LFO, PD_SHP, 14))},   /* ~4 s up */
+    {"MORPH PAD", {4, 30, 0, 0, 8, 64, 50, 0}, {70, 90, 110, 95}, 0, TAG(PAD), FX(0, 35, 25, 60), PAT(5),
+     MODS(MLFO(LW_TRI, -2, 0, 0), P_LPHASE, -1, MMOD(1, PS_LFO, PD_E(5), 30), MMOD(2, PS_LFO, PD_SHP, -20))},   /* A .. B, 2 bars */
+    {"GLASS PAD", {2, 62, 0, 0, 0, 40, 20, 0}, {40, 90, 100, 90}, 0, TAG(PAD), FX(0, 40, 35, 75), PAT(5),
+     MODS(P_LRATE, 30, MMOD(1, PS_LFO, PD_E(5), 30), MMOD(2, PS_VEL, PD_SHP, 8))},   /* the 4:1 glass, a sine in and out */
+    {"PWM STRNG", {9, 80, 0, 0, 0, 0, 0, 0}, {50, 90, 110, 80}, 0, TAG(PAD), FX(0, 60, 20, 60), PAT(5),
+     MODS(P_LRATE, 45, MMOD(1, PS_LFO, PD_SHP, 36))},                  /* the width swung */
+    {"SUPERSAW", {4, 0, 0, 0, 0, 0, 127, 20}, {20, 90, 110, 70}, 0, TAG(PAD), FX(0, 60, 30, 55), PAT(5),
+     MODS(MENV2(60, 100, 40, 70), MMOD(1, PS_ENV2, PD_SHP, 40), P_DXIMG, 90)},   /* the saws bloom square, settle */
+    {"SHIMMER", {14, 40, 3, 20, 0, 0, 30, 0}, {80, 100, 110, 110}, 0, TAG(PAD), FX(0, 50, 60, 100), PAT(5),
+     MODS(MENV2(110, 0, 127, 110), MMOD(1, PS_ENV2, PD_SHP, 50), P_LRATE, 30, MMOD(2, PS_LFO, PD_E(3), 20), P_DXIMG, 80)},
+    {"DARK DRONE", {8, 30, 0, 0, 0, 0, 60, 60}, {100, 100, 127, 110}, 0, TAG(PAD), FX(10, 20, 20, 80), PAT(5),
+     MODS(P_FCUT, 60, P_FRES, 40, MLFO(LW_SIN, 4, 0, 16), MMOD(1, PS_LFO, PD_SHP, 30))},   /* the odd partials, slowly */
+    {"FM PLUCK", {1, 0, 0, 0, 0, 0, 0, 0}, {0, 85, 0, 60}, 0, TAG(PLUCK), FX(0, 15, 40, 40), PAT(6),
+     MODS(MENV2(0, 70, 0, 40), MMOD(1, PS_ENV2, PD_SHP, 63), MMOD(2, PS_VEL, PD_SHP, 20), P_ED_SHP, 40)},   /* the index struck */
+    {"METAL PLK", {2, 90, 1, 0, 0, 0, 0, 0}, {0, 82, 0, 55}, 0, TAG(PLUCK), FX(0, 10, 45, 45), PAT(6),
+     MODS(MENV2(0, 72, 0, 40), MMOD(1, PS_ENV2, PD_SHP, 30), MMOD(2, PS_ENV2, PD_E(3), 30))},   /* the ratio steps down */
+    {"YAH LEAD", {12, 20, 0, 0, 8, 30, 10, 0}, {5, 80, 110, 40}, 0, 1 | TAG(VOX), FX(0, 10, 40, 35), PAT(4),
+     MODS(P_GLIDE, 15, MENV2(65, 75, 30, 40), MMOD(1, PS_ENV2, PD_SHP, 45), P_LRATE, 88, P_LFADE, 70, P_LD_PIT, 1)},   /* "ya" */
+    {"CHIME", {6, 100, 0, 0, 0, 120, 0, 0}, {0, 100, 0, 95}, 0, TAG(BELL), FX(0, 20, 40, 65), PAT(7),
+     MODS(MENV2(0, 80, 0, 60), MMOD(1, PS_ENV2, PD_E(5), -50))},          /* the 5th and 7th die first */
+    {"NOISE RISE", {13, 0, 0, 0, 7, 50, 0, 0}, {60, 90, 127, 90}, 0, 1 | TAG(FX), FX(0, 20, 50, 70), PAT(3),
+     MODS(MENV2(112, 0, 127, 90), MMOD(1, PS_ENV2, PD_SHP, 63), MMOD(2, PS_ENV2, PD_PITCH, 40))},   /* finer, up */
+    {"HYPER SAW", {4, 0, 0, 0, 0, 0, 100, 0}, {10, 90, 110, 70}, 0, TAG(PAD), FX(0, 30, 30, 60), PAT(5),
+     MODS(P_DXIMG, 127)},
+};
+/* browsing (BYTE's order): KEYS PLUCK, PAD, LEAD VOX, BASS, BELL, FX, INIT */
+static const uint8_t WAVE_ORDER[] = {1, 20, 21, 2, 13, 14, 15, 16, 17, 18, 19, 25, 7, 3, 22, 4, 8, 9, 10, 11, 12, 6, 23, 5,
+                                     24, 0};
+_Static_assert(sizeof WAVE_ORDER == NELEM(WAVE_PRESETS), "WAVE's browsing order: every preset once");
+_Static_assert(NELEM(WAVE_PRESETS) <= 32u, "WAVE's stars: four bytes (favorites.c)");
+
+static const engine_t ENG_WAVE = {
+    .name = "WAVE",
+    .page_title = {"WAVE", "OSC B"},
+    .edit = {
+        {"A", F_ENUM, 0, WV_NT - 1u, 0, N_WAVEF},
+        {"POS", F_PCT, 0, 127, 0, 0},
+        {"WARP", F_ENUM, 0, WW_N - 1u, 0, N_WWARP},
+        {"AMT", F_PCT, 0, 127, 0, 0},
+        {"B", F_ENUM, 0, WV_NT - 1u, 0, N_WAVEF},
+        {"MIX", F_PCT, 0, 127, 0, 0},
+        {"DETUNE", F_PCT, 0, 127, 0, 0},
+        {"SUB", F_PCT, 0, 127, 0, 0},
+    },
+    .presets = WAVE_PRESETS,
+    .npresets = NELEM(WAVE_PRESETS),
+    .note_on = wave_note_on,
+    .render = wave_render,
+    .block = wave_block,                             /* (the tables into the line; MIX's ramp) */
+    .half = 1,                                       /* (voice.c voice_half's generic path: the increments doubled) */
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+};

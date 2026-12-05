@@ -136,12 +136,13 @@ static int32_t v14_at(const uint8_t *r) { return (int32_t)(r[0] | r[1] << 7) - 8
 /* ------------------------------------------------------------------ the frozen tables */
 /* the engine byte: numbers fixed for good, new engines appended. The names INFO sends (the display may differ) */
 static const char *const ENGINE_NAMES[16] = {"ANALOG", "-", "PHASE", "MATH", "-", "VOICE", "-", "WHEEL",
-                                             "STRING", "-", "DRUM", "WEST", "FM6", "ADD", "ANIMAL", "EXT"};
+                                             "STRING", "WAVE", "DRUM", "WEST", "FM6", "ADD", "ANIMAL", "EXT"};
 /* the app's own table (Fm1Link Fm1State.engineName, VisFeed ENG): the number of each engine it names */
 static const struct { uint32_t id; const engine_t *e; const char *app; } APP_ENGINES[] = {
     {0, &ENG_ANALOG, "ANALOG"}, {2, &ENG_PHASE, "PHASE"}, {3, &ENG_LOFI, "LOFI"}, {5, &ENG_FORMANT, "VOICE"},
     {7, &ENG_WHEEL, "WHEEL"}, {10, &ENG_DRUM, "DRUM"}, {11, &ENG_WEST, "WEST"}, {12, &ENG_FM6, "FM6"},
     {14, &ENG_ANIMAL, "ANIMAL"}, {8, &ENG_STRING, "STRING"}, {13, &ENG_ADD, "ADD"}, {15, &ENG_INPUT, "EXT"},
+    {9, &ENG_WAVE, "WAVE"},                              /* (WAVE) the reserved 9 (PHYS, retired before 1.0): the app names it by INFO */
 };
 /* the contract's command numbers (frozen) and the app's parameter ids */
 enum { C_INFO = 1, C_GET = 2, C_SET = 3, C_WATCH = 22, C_CHANGED = 23, C_RELOAD = 24, C_PING = 25, C_TRACK = 27,
@@ -171,7 +172,7 @@ static int contract_constants(void)
        ED_MENU[APP_MO_INDEX][1] == APP_MO_ID && ED_MENU[APP_MO_INDEX][0] == MI_MIDIOUT && MO_ALL == APP_MO_ALL);
     for (i = 0; i < NENGINES; i++)
         same &= !strcmp(ENGINES[i]->name, ENGINE_NAMES[i]);
-    ok("engine id table: 0 ANALOG 2 PHASE 3 MATH 5 VOICE 7 WHEEL 8 STRING 10 DRUM 11 WEST 12 FM6 13 ADD 14 ANIMAL 15 EXT", same);
+    ok("engine id table: 0 ANALOG 2 PHASE 3 MATH 5 VOICE 7 WHEEL 8 STRING 9 WAVE 10 DRUM 11 WEST 12 FM6 13 ADD 14 ANIMAL 15 EXT", same);
     {
         uint32_t pc = 0, k = 0;
         for (i = 0; i < NENG_SHOWN && ENGINE_PC_ORDER[i] != ENGI_WEST; i++)
@@ -188,9 +189,9 @@ static int contract_constants(void)
     ok("every engine the app names is at the number it uses (3 is the LOFI engine, shown as MATH)", same);
     same = 1;
     for (i = 0; i < NENGINES; i++)                       /* the reserved numbers stay reserved */
-        if (i == 1 || i == 4 || i == 6 || i == 9)
+        if (i == 1 || i == 4 || i == 6)                  /* (WAVE: 9 is WAVE's, PHYS's old data gated: upreset.c, project.c) */
             same &= ENGINES[i]->name[0] == '-' && !ENGINES[i]->npresets;
-    ok("reserved engine numbers 1 4 6 9: named '-', no presets", same);
+    ok("reserved engine numbers 1 4 6: named '-', no presets", same);
     return 0;
 }
 

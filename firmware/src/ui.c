@@ -218,6 +218,11 @@ static void prefs_update(void)
         prefs_rev = 6u;
         settings_save();
     }
+    if (prefs_rev < 7u) {                              /* (WAVE) its stars in TRIO's retired row: what TRIO left there gone */
+        memset(favorites.factory[ENGI_TRIO], 0, 4u);   /* (favorites.c fav_row) */
+        prefs_rev = 7u;
+        settings_save();
+    }
 }
 /* MENU > AUDIO CLICK, CLICK LEVEL, COUNT-IN (1.1, Discussion #131; click.c, seq.c): two bits each in another byte no
  * engine uses, saved with the settings: bits 0-1 CLICK (OFF REC ON), 2-3 CLICK LEVEL (stored 0 MID, 1 LOW, 2 HIGH),
@@ -1551,6 +1556,7 @@ static const uint8_t *preset_order(const engine_t *e, uint32_t *n)
     if (e == &ENG_WEST) { *n = sizeof WEST_ORDER; return WEST_ORDER; }
     if (e == &ENG_FM6) { *n = sizeof FM6_ORDER; return FM6_ORDER; }
     if (e == &ENG_WHEEL) { *n = sizeof WHEEL_ORDER; return WHEEL_ORDER; }
+    if (e == &ENG_WAVE) { *n = sizeof WAVE_ORDER; return WAVE_ORDER; }
     *n = 0;
     return 0;
 }

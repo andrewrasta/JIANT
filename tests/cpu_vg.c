@@ -138,7 +138,8 @@ int main(void)
 {
     static const struct { const char *eng, *pre; uint32_t notes; } E[] = {
         {"ANALOG", "FAT BASS", 8}, {"PHASE", "STRING", 8}, {"LOFI", "BYTE BENT", 8}, {"VOICE", "WOW BASS", 4},
-        {"WHEEL", "ROCK DRIVE", 8}, {"DRUM", "", 8}, {"WEST", "METAL", 8}, {"FM6", "BRASS", 8}, {"ANIMAL", "ROAR", 8}};
+        {"WHEEL", "ROCK DRIVE", 8}, {"DRUM", "", 8}, {"WEST", "METAL", 8}, {"FM6", "BRASS", 8}, {"ANIMAL", "ROAR", 8},
+        {"WAVE", "FORMANT", 8}};                        /* (WAVE: its heaviest, B mixed, three voices a note) */
     static const int16_t AM[AN_NMODE][8] = {           /* (0.8.3) ANIMAL's modes, every option on, no gaps */
         {AN_CMOS, 127, 127, 64, 63, 127, 0, 40}, {AN_PULSE, 127, 127, 26, 63, 127, 0, 22},
         {AN_WHSTL, 127, 127, 40, 63, 127, 0, 22}, {AN_WING, 127, 127, 64, 63, 127, 0, 22},

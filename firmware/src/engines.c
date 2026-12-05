@@ -27,14 +27,16 @@ static const int8_t R_WFOLD[] = {P_GLIDE, 12, MMOD(1, PS_MODW, PD_E(0), 40), MMO
 #include "eng_string.c"         /* (JIANT 0.9.9-snd5) STRING: Karplus-Strong, in the COMB's lines (engine 8) */
 #include "eng_add.c"            /* (JIANT 0.9.9-snd5) ADD: additive, nine partials, in WHEEL's voice state (engine 13) */
 #include "eng_input.c"          /* (V10.54) INPUT: the audio input on a track (engine 15) */
+#include "eng_wave.c"           /* WAVE: the wavetable, JIANT BYTE's, in PHYS's 9 (its tables in the COMB's lines) */
 #include "fm4_convert.c"        /* DIGITAL's tables, and its sounds -> FM6 */
 #if FELUCCA_FM4
 #include "eng_digital.c"        /* DIGITAL: four-operator FM (retired; FELUCCA_FM4=1 builds it) */
 #endif
 #include "clay_form.c"            /* (V10.8.21) DRONE CLAY's composer (JIANT BYTE's, GPL): its state before mod.c reads it */
 
-/* PHYS (engine 9): retired in TONIC (its 50 KB of voice state went to the song and the drums); SAMPLE (4), GRAIN (8) and
- * SLICE (13): retired in JIANT (core.h eng_gone). The numbers stay reserved, as DIGITAL's: the stores name engines by
+/* PHYS (engine 9): retired in TONIC (its 50 KB of voice state went to the song and the drums; 9 is WAVE's now: an old
+ * PHYS sound still plays as ANALOG, core.h eng_phys_old); SAMPLE (4), GRAIN (8) and SLICE (13): retired in JIANT (core.h
+ * eng_gone). The numbers stay reserved, as DIGITAL's: the stores name engines by
  * index and the table is append-only. ENG_GONE below has no presets and is never offered (eng_ok); a sound of theirs
  * that arrives anyway -- a project, a user preset, the editor's PRESET / SET G_ENGSEL, a backup -- plays as ANALOG's
  * first preset (eng_live; project.c proj_phys_gone, ui.c set_engine_of, ui_input.c). A SAMPLE PERC user preset still
@@ -73,7 +75,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_GONE,                   /* 6: reserved (TRIO, folded into ANALOG in JIANT 0.4: core.h analog_from_trio) */
     &ENG_WHEEL,                  /* 7 */
     &ENG_STRING,                 /* 8 (ENGI_STRING, 0.9.9-snd5; GRAIN's, retired in JIANT: its sounds play as STRING's) */
-    &ENG_GONE,                   /* 9: reserved (PHYS, retired in TONIC: its sounds play as ANALOG) */
+    &ENG_WAVE,                   /* 9 (ENGI_WAVE; PHYS's, retired in TONIC: a sound stored as PHYS's plays as ANALOG) */
     &ENG_DRUM,                   /* 10 (ENGI_DRUM) */
     &ENG_WEST,                   /* 11 */
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
@@ -108,6 +110,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     ENGI_LOFI, ENGI_WHEEL,       /* MATH (was LOFI) WHEEL */
     ENGI_WEST,                  /* WEST */
     ENGI_STRING, ENGI_ADD,       /* (0.9.9-snd5) STRING ADD */
+    ENGI_WAVE,                   /* the wavetable */
     ENGI_INPUT,                  /* (V10.54) the audio input */
 #if FELUCCA_FM4
     ENGI_DIGITAL,                /* DIGITAL (retired, FELUCCA_FM4 builds only): after the rest */
@@ -124,6 +127,7 @@ static const uint8_t ENGINE_PC_ORDER[NENG_SHOWN] = {
     ENGI_PHASE, ENGI_LOFI, ENGI_VOICE, ENGI_WHEEL, ENGI_WEST, ENGI_DRUM, ENGI_ANIMAL,
     ENGI_STRING, ENGI_ADD,       /* (0.9.9-snd5: after ANIMAL, every number before kept) */
     ENGI_INPUT,                  /* (V10.54) */
+    ENGI_WAVE,                   /* (after INPUT: every number before kept) */
 };
 
 /* the engines one can pick (engine 1 only with FELUCCA_FM4), in ENGINE_ORDER: eng_ok(e), the n-th of them

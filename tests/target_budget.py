@@ -35,6 +35,7 @@ FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_re
          "dly_lo",                                          # (0.8.4) the delay at half / a quarter rate (fx.c)
          "animal_render",                                   # (JIANT 0.8.3) ANIMAL (eng_animal.c): its five sources (one loop a voice)
          "string_render", "add_render",                     # (0.9.9-snd5) STRING (its loop at 1 / 2^d), ADD (nine partials)
+         "wave_render", "wave_block",                       # (WAVE) its tables read, the frames decoded into the line
          "formant_word_render", "formant_block",           # (JIANT 0.8.5) VOICE singing words (eng_formant.c, sing.c)
          "djf_block",                                      # (0.9.1) the master DJ FILTER (fx.c), while it is off the middle
          "eq_block",                                       # (p9) the master EQ (fx.c), while a band is off 0

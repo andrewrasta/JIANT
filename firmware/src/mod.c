@@ -763,6 +763,7 @@ BTAPP_FN static int mod_dst_ok(const track_t *t, uint32_t d)
         if (e == ENGI_FM6 && (k == 7u || k == 3u || k == 5u)) return 0;  /* SLOT requires a bank load, not a parameter offset. */
         if (e == ENGI_LOFI && k == 1u) return 0;         /* (V10.8.62) MATH's WAVE (BYTE FLOAT SYNC): a list, as when it was two */
         if (e == ENGI_STRING && k == 3u && t->p[P_E0] != SX_FDBK) return 0; /* POS is excitation-only. */
+        if (e == ENGI_WAVE && (k == 0u || k == 2u || k == 4u)) return 0;  /* WAVE's A WARP B: lists (a table, a warp) */
         if (e == ENGI_INPUT && (k == 3u || (k == 5u && !t->p[P_E3]) || (k == 4u && (t->p[P_E0] != AIN_ST || t->p[P_E3])))) return 0;
     }
     return 1;
@@ -821,7 +822,7 @@ BTAPP_FN static const char *mod_dst_name_bt(const track_t *t, int32_t v)
     }
     if (v == MD_SHP) {
         static const uint8_t SHP_ID[NENGINES] = {P_MORPH, P_MORPH, P_E2, P_MORPH, P_MORPH, P_E4, P_MORPH, P_E6,
-                                                P_E2, P_MORPH, P_MORPH, P_E1, P_MORPH, P_E5, P_MORPH, P_MORPH};
+                                                P_E2, P_E1, P_MORPH, P_E1, P_MORPH, P_E5, P_MORPH, P_MORPH};
         if (e == ENGI_FM6) return "FB+MOD";
         if (e == ENGI_STRING && t->p[P_E0] == SX_FDBK) return "BR+SIZE";
         k = e == ENGI_LOFI && t->p[P_E1] >= RW_BYTE ? P_E3 : SHP_ID[e];

@@ -95,6 +95,9 @@ static void up_migrate(up_rec_t *r)
     if (!up_valid(r)) return;                           /* (V10.7.13+, room for FORM MY LOOP: SAMPLE PERC, TRIO, LOFI's chips
                                                          * and 0.3 / 0.4's values no longer converted: a retired engine
                                                          * plays ANALOG, eng_live) */
+    if (eng_phys_old(r->engine, r->ver < 4u))           /* (WAVE) a PHYS sound of before (engine 9 is WAVE's now): a
+                                                         * retired engine's, ANALOG's first preset as it was */
+        r->engine = ENGI_SAMPLE;
     if (r->ver >= 4u && r->np <= UP_VEL_AT && r->packed[UP_VEL_AT] != UP_VEL_MARK) {   /* (V10.7.6) VEL 100 % */
         if (P_TVEL + 8u < r->np && r->engine != ENGI_DIGITAL) up_set_value(r, P_TVEL, 127);   /* (DIGITAL: its OP4) */
         r->packed[UP_VEL_AT] = UP_VEL_MARK;

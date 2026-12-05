@@ -424,11 +424,16 @@ def late_fns():
     return names
 
 
-def late_tables():
+# (WAVE) the files whose tables' compound literals (a preset's MODS) go out of .rodata with them: an engine added since
+# the layout was recorded (the older ones' literals sit among the sound's recorded tables, where they stay)
+LATE_LIT_FILES = ("eng_wave.c",)
+
+
+def late_tables(files=None):
     """the generator's own constant tables (gen.c, gen_tables.c): out of .rodata like the UI's recorded ones ('n'), so a
     new one never moves the sound's merged constants after .rodata"""
     names = set()
-    for f in ("gen.c", "gen_tables.c", "eng_string.c", "eng_add.c", "ui_engvis.c", "ui_tools.c"):   # (V10.8.52: SEQ EDIT's)   # (0.9.9-snd5: the two engines' own
+    for f in files or ("gen.c", "gen_tables.c", "eng_string.c", "eng_add.c", "eng_wave.c", "wave_tables.h", "ui_engvis.c", "ui_tools.c"):   # (V10.8.52: SEQ EDIT's)   # (0.9.9-snd5: the two engines' own
         # tables and descriptors, the creatures' new ones: out of .rodata too, the sound's tables where they were)
         txt = (FW / "src" / f).read_text()
         names |= set(re.findall(r"^static const [^=;(]*?\b(\w+)\s*\[", txt, flags=re.M))
@@ -610,6 +615,10 @@ def build_app():
             aligns[m.group(2)] = int(m.group(4))
             return f'{m.group(1)}, section ".rodata.n.{m.group(2)}"{m.group(3)}'
         ir, n, saved = share_strings(hot_ir)
+        owners = late_tables(LATE_LIT_FILES) - tables      # (WAVE) their compound literals late with them
+        for m in re.finditer(r'^@"?([\w.]+)"? = [^\n]*$', ir, flags=re.M):
+            if m[1] in owners:
+                late.update(re.findall(r'@"?(\.compoundliteral[\w.]*)', m[0]))
         if os.environ.get("FELUCCA_CONSTDIV") != "0":
             ir, nd = const_divs(ir)
             print(f"divisions: {nd} by a constant turned into multiplies (DIV_FNS)", flush=True)

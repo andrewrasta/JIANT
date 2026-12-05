@@ -48,6 +48,8 @@ dly_lo 2351
 animal_render 731
 string_render 225
 add_render 300
+wave_render 2762
+wave_block 1841
 formant_word_render 384
 formant_block 55
 djf_block 199

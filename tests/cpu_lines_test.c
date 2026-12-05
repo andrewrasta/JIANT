@@ -91,6 +91,22 @@ static uint32_t scene(uint32_t mask, uint32_t nblk)
             }
 #endif
         }
+        if (mask == 0x0fu) {                             /* (WAVE) its three synths WAVE, their chords and steps kept: its
+                                                         * heaviest (FORMANT: B mixed, three voices a note), SUPERSAW,
+                                                         * FM GROWL (WARP FM) */
+            static const char *const PRE[3] = {"FORMANT", "SUPERSAW", "FM GROWL"};
+            uint32_t k, j;
+            for (k = 0; k < 3u; k++) {
+                static step_t keep[NSTEP];
+                for (j = 0; j < ENG_WAVE.npresets && strcmp(ENG_WAVE.presets[j].name, PRE[k]); j++)
+                    ;
+                memcpy(keep, trk[k].step, sizeof keep);
+                set_engine_of(&trk[k], ENGI_WAVE);
+                apply_preset_to(&trk[k], j);
+                memcpy(trk[k].step, keep, sizeof keep);
+                trk[k].p[P_VOICE] = V_POLY; trk[k].p[P_SLEN] = 32; trk[k].p[P_SGATE] = 120;
+            }
+        }
     }
     song.master_q12 = 4096;
     if (getenv("CL_OTT")) {                              /* (V10.8.71, as JIANT BYTE's) every track's OTT at this DEPTH (the

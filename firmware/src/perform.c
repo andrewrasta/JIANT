@@ -12,9 +12,11 @@
  *   SHUFFLE, FREEZE and the sweeps are not here: the app slot (flash) has a few hundred bytes left.
  * TONIC keeps only the audio stutters (REPEAT): REVERSE, TAPE STOP, FREEZE and OCT UP / DN (the harmonizer) were
  * removed; the punch-in effects of TONIC act on the notes instead (FELUCCA-TONIC-SPEC.md).
- * REPEAT starts on the next 1/16 (at once while stopped); the filters at once; all end when let go, with a 2.9 ms
- * ramp. Effects of different kinds stack; of the REPEATs the last pressed plays, and letting it go returns to the
- * one held before.
+ * REPEAT starts on the next beat (V10.8.86: its slice the beat's first 1/8, 1/16, 1/32, the repeats with the bar; a
+ * shorter one than the loop recorded, a roll, on the next 1/16, in the bar's phase; perf_q), the other buffer effects
+ * on the next 1/16 (all at once while stopped); the filters at once; all end when let go, with a 2.9 ms ramp. Effects
+ * of different kinds stack; of the REPEATs the last pressed plays, and letting it go returns to the one held before
+ * (V10.8.86: in the bar's phase, perf_grid).
  * The buffer: the SLICER's recordings (sl_buf, 32 KB) borrowed as one stereo loop of 8192 frames at 22.05 kHz
  * (371 ms). While borrowed, STUT tracks play live; their recordings are dropped afterwards. A REPEAT 1/8 longer
  * than the loop at the tempo (below 81 BPM) records at 11 kHz (V10.59: lo-fi, down to ~41 BPM; slower: dimmed).
@@ -39,7 +41,7 @@ _Static_assert(PF_N == 26 && PF_CLR == 27 && PF_STR == 21 && PF_PDN == 24, "PF b
 #define PF_BIT(e) (1u << (e))
 #define PF_REPEAT 0x7u                                         /* the three REPEAT rates */
 #define PF_PITCH (PF_BIT(PF_PUP) | PF_BIT(PF_PDN))
-#define PF_Q (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_TAPE) | PF_BIT(PF_STR))   /* start on the 1/16 */
+#define PF_Q (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_TAPE) | PF_BIT(PF_STR))   /* start on the 1/16 (REPEAT: the beat) */
 #define PF_BUF (PF_Q | PF_PITCH)                               /* the buffer effects (the last pressed plays) */
 #define PF_LOOPS PF_BIT(PF_LP3)                                /* (snd2) on the sequencer (pfx.c), as the MIDI ones */
 #define PF_MUTE (((1u << NTRK) - 1u) << PF_M1)
@@ -235,6 +237,15 @@ static __attribute__((noinline)) void perf_buf_start(uint32_t e)
     }
 }
 
+/* (V10.8.86) the switch to a REPEAT's loop (pf.src, pf.len), read where the bar is (a loop recorded from a beat): in
+ * phase when a roll starts on a 1/16, or a REPEAT let go gives the one held before back mid-beat (it was played from its
+ * start: off the beat). At the block's start, or at pf.split for one started there (perf_block); stopped: from its
+ * start. Out of perf_switch (its size pinned: tools/audio_layout.txt) */
+static __attribute__((noinline)) void perf_grid(void)
+{
+    uint32_t off = (pf.act & ~pf.act0) >> pf.src & 1u ? pf.split : 0u;
+    pf.rp = song.playing && clk_pos != CLK_START ? ((clk_n & 3u) * pf.P + clk_pos + off) % pf.len : 0u;
+}
 /* the buffer effect to play becomes e (at a 1/16): a shorter REPEAT of what is
  * recorded switches with a cross-fade, anything else fades the old one out first */
 static void perf_buf_select(uint32_t e)
@@ -249,7 +260,7 @@ static void perf_buf_select(uint32_t e)
         pf.src = (uint8_t)e;
         pf.next = PF_N;
         pf.len = perf_len(e);
-        pf.rp = 0;
+        perf_grid();
         return;
     }
     if (pf.mode == BM_NONE || !pf.w) {
@@ -307,6 +318,30 @@ static __attribute__((noinline)) uint32_t pk_step(uint32_t n)
     return 0;
 }
 static uint32_t (*const volatile PERF_PK)(uint32_t) = pk_step;   /* (out of perf_begin's RAM code: its reach) */
+/* (V10.8.86, a user's, the owner: "cuantizar el inicio") the 1/16 effects q pressed start at the 1/16 bnd of this block
+ * (pf.split: its n samples, none at n; stopped: at once). A REPEAT that records waits for the beat (the transport's 1/16
+ * a multiple of 4; no clock yet: PLAY's), so the slice it repeats is the beat's first 1/8, 1/16, 1/32 and its repeats
+ * stay with the bar (Fatboy Slim's stutter); one no longer than the loop a REPEAT has recorded (a roll, 1/8 -> 1/16 ->
+ * 1/32) needs no recording: on the 1/16, read where the bar is (perf_grid). Out of perf_begin's RAM code. (The buffer
+ * is the SLICER's until a press: nothing recorded before it, so a press just after the beat waits for the next one) */
+static __attribute__((noinline)) void perf_q(uint32_t q, uint32_t bnd)
+{
+    uint32_t e, n = pf.split;
+    if (!song.playing) {
+        pf.split = 0;
+    } else {
+        if (bnd >= n)
+            return;
+        if ((clk_pos != CLK_START ? clk_n + (clk_pos + bnd) / pf.P : (pf.ph - n + bnd) / pf.P) & 3u)   /* (not a beat) */
+            for (e = PF_R8; e <= PF_R32; e++)
+                if (!(pf.mode == BM_LOOP && pf.state && pf.src != PF_N && perf_len(e) <= pf.wr << pf.q))
+                    q &= ~PF_BIT(e);
+        if (!q)
+            return;
+        pf.split = bnd;
+    }
+    pf.act |= q;
+}
 static __attribute__((noinline)) int perf_begin(uint32_t n)
 {
     uint32_t held = perf_kill ? 0u : (perf_held | perf_latched | PERF_PK(n) | (perf_solo ? (~(uint32_t)perf_solo & ((1u << NTRK) - 1u)) << PF_M1 : 0u)) & perf_avail() & ~(PF_MIDI | PF_LOOPS);
@@ -335,9 +370,11 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
     pf.act0 = pf.act;
     q = held & PF_Q & ~pf.act;
     pf.split = n;
-    if (q && (!song.playing || bnd < n)) {
-        pf.split = song.playing ? bnd : 0u;
-        pf.act |= q;
+    if (q) {                                        /* (V10.8.86: REPEAT on the beat; through a register: out of the RAM
+                                                     * code's reach, no constant moved: tools/audio_layout.txt) */
+        void (*f)(uint32_t, uint32_t) = perf_q;
+        FM1_OPAQUE(f);
+        f(q, bnd);
     }
     perf_act = pf.act;
     if (pf.act & PF_BIT(PF_FRZ))                    /* (V10.7.59) FREEZE: the reverb's SIZE at its top (mod.c's offset,

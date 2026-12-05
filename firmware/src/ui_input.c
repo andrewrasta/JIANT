@@ -272,7 +272,7 @@ static uint32_t step_leds(void)
  * dark; 0: the keys held and the notes playing, over the idle glow */
 static int keys_own(void)
 {
-    return (name_on() && !ui.menu) || ui.layer || grid_on();
+    return (name_on() && !ui.menu) || ui.layer || grid_on() || pads_on();
 }
 
 /* Discussion #127 (1.2): MENU > SCALE LEDS ON, the keys of the selected track's scale (ROOT, SCALE), bit k = key k, as
@@ -315,7 +315,7 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
     uint32_t c;
     if (br)
         *br = 0;
-    c = name_on() && !ui.menu ? name_leds() : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() :
+    c = name_on() && !ui.menu ? name_leds() : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() : pads_on() ? pads_leds(0) :
                  (fm1_in.notes & ~kb_layer) | play_leds() | step_leds() | voice_leds();
     return c;
 }
@@ -368,7 +368,7 @@ static __attribute__((noinline)) void ui_leds(void)
     led_put(nb, panel.btn[B_OCTUP], (int)(k & OCT_BREATH));
     led_put(nb, panel.btn[B_OCTDN], (k & OCT_BREATH_DN) != 0u);
     c = key_leds(&br);
-    g = !keys_map ? 0u : grid_on() && !ui.layer && !name_on() ? grid_glow() : 0u;   /* (key_leds: the grid's map) */
+    g = !keys_map || ui.layer || name_on() ? 0u : grid_on() ? grid_glow() : pads_on() ? pads_leds(1) : 0u;   /* (key_leds: the grid's map; GLO > PADS) */
     beat = g ? grid_beats() & ~c : 0u;                  /* (the grid's empty beat starts: brighter than the glow) */
     sc = keys_map ? 0u : scale_leds(&sr);               /* SCALE LEDS: the scale's keys glow, the root's brighter */
     for (k = 0; k < 27u; k++) {
@@ -1564,6 +1564,7 @@ static void edit_param(uint32_t slot, int32_t steps)
         return;
     }
     if (SPLIT_PAGE(pg)) { split_edit(slot, steps); return; }
+    if (pg->graph == GR_LIVE) { pads_knob(slot, steps); return; }   /* GLO > PADS */
     if (FIT_PAGE(pg)) {                                   /* (codex/coherence) RHYTHM: KNOB 1 SPAN, 2 FIT */
         uint32_t v = TSEL->seq_fit, span = fit_span(TSEL);
         if (slot > 1u) return;
@@ -2752,6 +2753,7 @@ static void ui_input_frame(void)
     lytap = layer_gesture(now, combo);
     layer_show();
     layer_keys(lkeys);
+    pads_frame(notes);                                  /* GLO > PADS (ui_pads.c): after the GLO layer's solo */
     for (k = 0; k < 4u; k++)
         if (ks[k]) {
             layer_knob(k, ks[k]);
@@ -3179,7 +3181,7 @@ static void ui_input_frame(void)
         if (ui.home || pg->scope == SC_STEP || pg->scope == SC_TRK || page_desc(pg, k, &hv) ||
             ((pg->graph == GR_USER || pg->graph == GR_MOD || pg->graph == GR_MSEQ || 0 /* PHRASES gone */ || BAR_PAGE(pg)) &&
              k == 0u)
-            || FIT_PAGE(pg) || SPLIT_PAGE(pg) || pg->graph == GR_SONG || pg->graph == GR_DXSND || pg->graph == GR_SWARM || pg->graph == GR_FOCUS) {   /* (not an empty column) */
+            || FIT_PAGE(pg) || SPLIT_PAGE(pg) || pg->graph == GR_SONG || pg->graph == GR_DXSND || pg->graph == GR_SWARM || pg->graph == GR_FOCUS || pg->graph == GR_LIVE) {   /* (not an empty column) */
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40, ui.knob_ms = fm1_ms;
         }

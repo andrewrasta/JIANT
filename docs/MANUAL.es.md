@@ -197,7 +197,7 @@ Los nombres de abajo son los que usa el firmware (la pantalla HARDWARE CALIBRATI
 | **FX** | La sección FX: desde otro lado, la última página mostrada; adentro, el módulo siguiente: **TRACK → BUSES → DELAY → REVERB → CHORUS → SLICER → PUNCH IN → MASTER** (MASTER · TAPE · EQ), en ronda. | Capa de **FX punch-in**. |
 | **SCL** | La sección SCL (0.9.2: propia, separada de ARP): **KEY → CHORD → SCENE** (V10.24). | Capa **SCL**: las teclas fijan la tónica. |
 | **EDIT** | La sección EDIT: desde otro lado, la última página mostrada (una memoria para los sintes y una para FM6 y otra para DRUM); adentro el grupo siguiente: **SOUND → TONE → FOCUS** (FM6: SOUND → TONE → OPERATOR; DRUM: KIT → SOUND → LEVELS → TONE). Siempre EDIT (0.9.2: borrar un paso es SEQ + G5, renombrar SAVE + C5). Un paso mantenido + EDIT sigue borrando los locks de ese paso. | Capa **EDIT**: INIT, RECALL, mutes de los sonidos de DRUM-X, SELECT los dados de sonido. Mantenido + KNOB 1–4: **MOMENTARY** (la página de abajo, vuelve al soltar). |
-| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **LIVE → MIX → G.COMP → SETUP**, en ronda (al prender MIXER; LIVE, las secuencias en vivo, primero; V10.37: G.COMP después de MIX; codex/coherence: SETUP junta GLOBAL, SYSTEM, SYSTEM 2 y KEY SPLIT). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
+| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **PADS → MIX → SETUP**, en ronda (al prender MIXER; PADS, las teclas como pads, primero, donde estuvo LIVE hasta la V10.8.3; G.COMP se fue en la V10.8.21; SETUP junta GLOBAL, SYSTEM y KEY SPLIT). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
 | **SAVE** | La sección SAVE: desde otro lado, la última página mostrada, y USER o PART SLOTS llegan con su **SAVE ya elegido** (SAVE, OCT+, OCT+ como antes); adentro **TOOLS → SONG → PROJECT → SOUND**, en ronda (V10.2: primero el tema; al prender TIMELINE; V10.7.22: TOOLS, con CLEAR PROJECT, es la primera página, un paso de SELECT a la izquierda de TIMELINE). | Capa **SAVE**: tocar/guardar secciones en vivo; C5 NAME. |
 | **ARP** | La sección ARP (ARP · ARP 2, un grupo): desde otro lado, la última página mostrada; adentro, vuelve a ARP. Un acorde mantenido + ARP al grabar por pasos lo sigue arpegiando. | (sin capa) |
 | **SEQ** | La sección SEQ: desde otro lado, la última página mostrada (al encender STEP, el piano roll); adentro el grupo siguiente (V10.6): **STEP → PATTERN → EUCLID → PLAYHEADS → STRETCH → COMP → AUTO → TRACK GEN**, en ronda. | Capa **SEQ TOOLS** (en todas las páginas SEQ); G5 CLR STEP. |
@@ -425,7 +425,7 @@ la misma de la 0.9.1, con sus perillas y su dibujo (los que dibujaban las lentes
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · KIT 3 · KIT 4 — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **LEVELS**: LEVELS · LEVELS 2 — **TONE**: X-MOD · FILTER · STEREO · PLAY | 14 |
 | **SEQ** | (V10.6) **STEP**: STEP — **PATTERN**: LENGTH · RHYTHM · TRACK — **EUCLID**: EUCLID · MODES · MUTATE — **PLAYHEADS**: PLAYHEADS — **STRETCH**: STRETCH — **COMP**: COMP · COMP 2 — **AUTO**: AUTOMATION · AUTO LIST · LYRIC STEP (VOICE) — **TRACK GEN**: TRACK GEN | 15 |
 | **FX** | **TRACK**: SENDS · DIST · AUTO PAN — **BUSES**: BUSES — **DELAY**: DLY · DLY 2 · DLY 3 — **REVERB**: REVERB · REVERB 2 · GATE — **CHORUS**: CHORUS — **SLICER**: SLICER · SL BUS · SL BUS 2 · SL PITCH — **PUNCH IN**: PUNCH IN — **MASTER**: MASTER · TAPE · EQ | 18 |
-| **GLO** | **LIVE**: KEYS · RAILS — **MIX**: MIXER · SENDS — **G.COMP**: G.COMP · G.COMP 2 — **SETUP**: GLOBAL · SYSTEM · SYSTEM 2 · KEY SPLIT · KEY SPLIT 2 | 11 |
+| **GLO** | **PADS**: PADS — **MIX**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 | 7 |
 | **ENV** | **ENV**: ENV · ENV DEST · ENV 2 — **STAGE**: STAGE — **TRACKS**: TRACKS (codex/coherence: al final; TRACKS DEST, gemela de ENV DEST, ya no está) | 5 |
 | **LFO** | **MOD**: MOD — **LFO**: LFO · LFO DEST — **MSEQ**: MSEQ · MSEQ 2 | 5 |
 | **SCL** | **KEY**: SCL — **CHORD**: CHORD — **SCENE**: SCENE (V10.24) | 3 |
@@ -457,8 +457,9 @@ nivel PROJECT) y **PROJECTS** (el nivel LIBRARY); EDIT 1 / EDIT 2 del kit DRUM s
   **ALGORITHM** elige la pista. **ENV**: la envolvente grande / las columnas de ENV DEST, como antes.
   **STAGE**: KNOB 1 elige la etapa (ATK DEC SUS REL), KNOB 2 la ajusta, KNOB 3 LOOP; la
   envolvente entera con la etapa sombreada sobre la curva propia de la etapa, grande, y su tiempo.
-- **GLO** › **LIVE** (0.9.11): KEYS (era MANO), las teclas como botonera de modificadores en vivo sobre las seis secuencias, y
-  RAILS (era RIELES), las seis secuencias como carriles con sus cabezales y fantasmas ([11](#secuencias-en-vivo-glo--live-0911)).
+- **GLO** › **PADS**: el nombre de la página grande, qué hacen los pads ahora, y T1–T6 abajo: encendida con el color de la
+  pista mientras suena por los pads, tenue mientras está callada y un pad la haría sonar, apagada si está muteada o
+  dormida ([11](#pads-glo--pads)). (KEYS y RAILS de LIVE se fueron de GLO en la V10.8.3; JAM toca las secuencias en vivo.)
 - **GLO** › **MIX**: las seis pistas como tiras (MIXER: LEVEL con el vúmetro, PAN, MUTE (codex/coherence; era REV); **SENDS**, nueva:
   CHORUS, DLY y REV de cada pista como tres barras, las perillas de la pista seleccionada). **GLOBAL**: el compás de
   semicorcheas, como antes. **SYSTEM**: las pistas que suenan como fichas, los tres ajustes de LOAD (encendido el
@@ -570,12 +571,13 @@ PHASE −1, como desde 0.6.51: todo proyecto abre como estaba.
 | SWARM, SWARM 2 (V10.6z6) | SIDE (FAR / NEAR) | los RATE, MOVE, TONE / NOISE, MOD de ese lado | | (SWARM 2: NOW, el morph y su fuente) | EXT con SOURCE SWARM |
 | FOCUS (0.8.5) | PARAM (E1–E8) | su valor | SRC (el slot de MOD sobre él) | AMT | los sintes (no FM6, DRUM) |
 
-**GLO** (KEYS y RAILS van a las pistas elegidas; MIXER es por pista; GLOBAL y SYSTEM son globales)
+**GLO** (PADS, GLOBAL y SYSTEM son globales; MIXER es por pista)
 
 | Página | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
-| KEYS (0.9.11; era MANO) | RATE | LOOP | DENS (solo más rala) | DJ FILT (el DJ FILTER del master; las teclas: los modificadores en vivo) |
-| RAILS (0.9.11; era RIELES) | TARGET (ALL, T1 … T6, SYN, DRM; era PISTAS) | RATE | LOOP (era CORTE) | DENS |
+| PADS | MODE (**PLAY**, MUTE, RESET) | START (**RESTART**, RESUME) | QUANT (OFF, **1/16**, 1/4) | LATCH (**OFF**, ON) |
+| KEYS (0.9.11; era MANO; ya no está en GLO desde la V10.8.3) | RATE | LOOP | DENS (solo más rala) | DJ FILT (el DJ FILTER del master; las teclas: los modificadores en vivo) |
+| RAILS (0.9.11; era RIELES; ya no está en GLO desde la V10.8.3) | TARGET (ALL, T1 … T6, SYN, DRM; era PISTAS) | RATE | LOOP (era CORTE) | DENS |
 | MIXER | LEVEL | PAN | MUTE (codex/coherence; era REV, que está en SENDS al lado) | BPM (V10.37; antes el DJ FILTER, ahora en el KNOB 4 de KEYS) |
 | SENDS (0.8.5) | CHORUS | DLY | REV | — (los de la pista seleccionada, como FX > SENDS) |
 | GLOBAL | BPM | SWING | CLOCK | TUNE |
@@ -2494,7 +2496,50 @@ pequeña curva de respuesta donde iría la barra.
 
 ## 11. Tocar en vivo
 
+### PADS (GLO › PADS)
+
+Las teclas se vuelven pads, uno por pista, como en una MPC: tocás los patrones con los dedos, con el transporte parado
+o andando. Es la primera página de GLO (un toque de GLO desde SETUP, o SELECT a la izquierda de MIXER; GLO sigue
+abriendo en el MIXER).
+
+- **Teclas blancas 1–6** (F3 … D4): los pads de T1–T6 (T5 y T6 solo con TRACKS 6). Las otras teclas blancas todavía
+  no hacen nada y quedan apagadas.
+- **KNOB 1 MODE**:
+  - **PLAY**, transporte parado: mantené un pad y su pista toca su secuencia al tempo (GLOBAL BPM), sin arrancar el
+    transporte; soltalo y para en el acto, sin notas colgadas. Cada pad anda por su cuenta, así que podés mantener
+    varios.
+  - **PLAY**, transporte andando: todas las pistas vivas se callan menos las de los pads que mantenés. Un pad
+    mantenido desmutea su pista a tiempo con el tema; nada vuelve a empezar.
+  - **MUTE**: un pad mantenido mutea su pista.
+  - **RESET**: un toque manda la pista al paso 1, sobre la grilla de QUANT. Andando, la pista se queda ahí: los pasos
+    siguientes salen del nuevo paso 1. Parado, el próximo RESUME arranca desde el paso 1.
+- **KNOB 2 START** (PLAY, parado): **RESTART** arranca desde el paso 1 en cada toque; **RESUME** arranca desde el
+  paso siguiente al que soltaste (cada pista se acuerda del suyo).
+- **KNOB 3 QUANT**: **OFF** en el acto; **1/16** o **1/4** en la próxima semicorchea o negra. Parado, la grilla es el
+  reloj propio de los pads, que arranca con el primer pad, así las pistas arrancadas juntas quedan en fase. Andando,
+  es la del transporte.
+- **KNOB 4 LATCH**: **ON**, un toque prende PLAY o MUTE y el siguiente lo apaga. Girar MODE o LATCH suelta lo
+  enganchado.
+- **Teclas negras** mantenidas mientras tocás un pad, en cualquier MODE: **negra 1** (F#3) RESET, **negra 2** (G#3)
+  MUTE mientras el pad está apretado (nunca enganchado). La 3 y la 4 todavía no hacen nada.
+- **LEDs**: un pad se enciende mientras su pista suena por los pads, brilla tenue mientras un toque la haría sonar y
+  queda apagado si está muteada o dormida. Las negras 1 y 2 brillan tenue y se encienden mientras las mantenés.
+
+Los mutes son los de la capa FX (un fundido de ~3 ms, sin notas nuevas): nunca se toca el MUTE propio de una pista y
+nada se guarda ni se graba. Una pista que ya estaba muteada (MIXER, la capa GLO, el tema) sigue muteada bajo los pads.
+Al salir de la página (otra página, el menú, un diálogo) se suelta todo: lo enganchado, las pistas que tocaban los
+pads, y los mutes quedan como estaban. Un botón de capa mantenido se lleva las teclas como siempre.
+
+Las perillas viven en RAM, no en el proyecto: son cómo tocás, no parte del tema, y un proyecto cargado en medio de un
+set no tiene que cambiar lo que hacen tus dedos. Al prender: PLAY, RESTART, 1/16, LATCH OFF.
+
+En PLAY parado no corren la automatización, C.LEN, PLAYHEADS ni la grabación (son del transporte). Con un clock
+externo (GLOBAL CLOCK USB o TRS) y su transporte parado, los pads tocan al tempo interno (GLOBAL BPM).
+
 ### Secuencias en vivo: GLO › LIVE (0.9.11)
+
+(V10.8.3: estas páginas se fueron de GLO, por la flash del modo tema; JAM toca las secuencias en vivo y GLO › PADS
+ocupa su lugar. Lo que sigue queda para firmwares anteriores.)
 
 Las seis secuencias una al lado de la otra y modificadores para tocar encima, como efectos MIDI sobre un master:
 dividir, multiplicar, acortar, dar vuelta, ralear, repetir. Nunca tocan los pasos: cambian cómo el secuenciador los
@@ -2616,6 +2661,8 @@ todo (FX ALL OFF). Los efectos trabados no se graban en el carril.
   MIXER sigue mostrando la insignia MUTE en una pista silenciada.
 - **EDIT mantenido** en una pista DRUM: las teclas negras 1–8 mutean cada sonido de DRUM-X.
 - **FX mantenido**: las teclas negras 1–6 mutean mientras las mantenés.
+- **GLO › PADS**: MUTE, PLAY andando (las otras pistas calladas) y negra 2 + un pad mutean con los mutes de la capa FX,
+  nunca con el MUTE de la pista ([PADS](#pads-glo--pads)).
 
 ### Capas en vivo y el tema
 

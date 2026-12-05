@@ -81,8 +81,13 @@ static void tech_dest(const track_t *t)
 /* (V10.44) pictures in the Bluetooth segment (BTAPP_FN: the app slot full), drawn only once bt_hw_seg() said it is this
  * build's (else the page keeps its old picture) */
 /* (V10.8.53) FX > MASTER > EQ's curve (tech_eq) gone: its room; the page draws MASTER's picture */
-static int graph_tech(const track_t *t, const page_t *pg)
+static __attribute__((noinline)) int graph_tech(const track_t *t, const page_t *pg)   /* (out of draw_graph: its room
+                                                         * before the sound's pinned code, tools/build.py) */
 {
+    if (pg->graph == GR_LIVE) {                         /* GLO > PADS (ui_pads.c; its changes redraw it: pads_frame) */
+        graph_pads();
+        return 1;
+    }
     if (pg->scope != SC_GLOBAL)
         switch (pg->id[0]) {
         case P_ED_FLT: tech_dest(t); return 1;

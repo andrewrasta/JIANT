@@ -1555,6 +1555,10 @@ static void draw_columns(void)
         return;
     }
     if(cur_page()->graph==GR_TRACKGEN) {trackgen_cards();return;}
+    if (cur_page()->graph == GR_LIVE) {                 /* GLO > PADS (ui_pads.c) */
+        pads_cards();
+        return;
+    }
     if (SPLIT_PAGE(cur_page())) {
         static const char labels[] = "SPLIT\0" "LOW TRK\0" "HIGH TRK\0" "KEY CUT\0" "LOW OCT\0" "HIGH OCT\0" "MIDI CH\0" "MIDI CUT";   /* (byte-morph,
                                                          * flash: packed, str_nth) */

@@ -2345,7 +2345,7 @@ static C2_IN int vx_wvf(const track_t *t, uint32_t h, int32_t pq, int8_t *F)
  * back (B), each up and to the right; hidden lines by a horizon (front to back, a line seen only above what is
  * before it). The frame at POS now (a voice's, the modulation's; else the knob's) bright on them, yellow at A .. pink
  * at B; the rail on the right with POS's dot. WARP not drawn. In the second segment, the main loop's only */
-static C2_FN void vx_wave(const track_t *t, const int32_t *A)
+static C2_FN int vx_wave(const track_t *t, const int32_t *A)
 {
     int8_t F[WV_FN], G[WV_FN];
     int16_t hz[80];
@@ -2362,7 +2362,7 @@ static C2_FN void vx_wave(const track_t *t, const int32_t *A)
         uint16_t c = k < 8 ? heat_col(72 - k * 6) : heat_col(184 - pos * 92 / 32512);
         d = k < 8 ? k << 8 : pos * 7 / 127;              /* (its depth, Q8 frames) */
         if (!vx_wvf(t, 0, pq, F))
-            return;
+            return k;                                    /* (a factory table not decoded yet: the being meanwhile) */
         if (mx && vx_wvf(t, 1, pq, G))
             for (i = 0; i < (int32_t)WV_FN; i++) F[i] = (int8_t)(F[i] + (G[i] - F[i]) * mx / 127);
         for (i = 0; i <= 64; i += st) {
@@ -2384,6 +2384,7 @@ static C2_FN void vx_wave(const track_t *t, const int32_t *A)
     og_line(VW_X(39 * 16), cy + ((608 * s) >> 8), VW_X(60 * 16), cy + (((608 - 896) * s) >> 8), T_LINE);
     og_node(VW_X(39 * 16 + d * 48 / 256), cy + (((608 - d / 2) * s) >> 8), s * 3 / 256 + 1, heat_col(128));
 #undef VW_X
+    return 1;
 }
 typedef struct { const engine_t *e; void (*f)(const track_t *, const int32_t *, int32_t); } vxe_t;
 #if !VX_GX
@@ -2415,9 +2416,8 @@ static int vx_draw(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h,
     else if (e == &ENG_ADD)                             /* (V10.8.86) the crown */
         vx_add(t, A);
     else if (e == &ENG_WAVE) {                          /* (V10.8.86) the relief, in the second segment */
-        if (!bt_hw_seg())
+        if (!bt_hw_seg() || !vx_wave(t, A))
             return 0;
-        vx_wave(t, A);
     } else {                                               /* (0.9.9-snd5: the creatures drawn the same way, a table) */
         uint32_t i;
 #if VX_GX

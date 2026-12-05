@@ -1906,7 +1906,7 @@ vx_body 130 text vx_blob
 vx_col 114 text heat_col ux_mix
 vx_curve 124 text pl_pt vx_bez vx_col
 vx_dot 92 text og_plot vx_col
-vx_draw 440 text bt_hw_seg trk_eng trk_engp vx_add vx_animal vx_fit vx_fm6 vx_gx vx_input vx_kit vx_voice vx_wave vx_west
+vx_draw 448 text bt_hw_seg trk_eng trk_engp vx_add vx_animal vx_fit vx_fm6 vx_gx vx_input vx_kit vx_voice vx_wave vx_west
 vx_face 178 text vx_arc vx_dot vx_line
 vx_fall 34 text
 vx_fit 18 text
@@ -1935,7 +1935,7 @@ vx_text 72 text cv_text text_w
 vx_uf 64 text
 vx_voice 3108 text memset noise32 og_cos og_sin vh_along vh_curve vh_jaw vh_len vh_line vh_node vh_poly vh_step vh_xf vx_age vx_bez vx_level vx_line vx_voice_target
 vx_voice_target 710 text sing_phon sing_view
-vx_wave 814 c2 clamp heat_col og_line og_line_a og_node vx_fit vx_text vx_wvf
+vx_wave 824 c2 clamp heat_col og_line og_line_a og_node vx_fit vx_text vx_wvf
 vx_west 978 text str_nth vx_age vx_bface vx_col vx_fall vx_level vx_line vx_poly vx_ring vx_text vx_uf vx_wv
 vx_wf 62 text og_sin
 vx_wv 180 text og_sin vx_line

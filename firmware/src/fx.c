@@ -428,7 +428,7 @@ static inline __attribute__((always_inline)) int ott_on(uint32_t ti) { return ot
 /* master: peak limiter in front of the soft clipper. Fast attack (~0.1 ms),
  * ~150 ms release, threshold where tanh is still nearly linear, so chords
  * get quieter instead of crushed. */
-#define LIM_T 18000
+#define LIM_T 72000                     /* (V10.8.85: in master_out's Q17; 18000 at Q15) */
 static int32_t lim_env = LIM_T;
 /* (JIANT) CLIP (G_CLIP 0..100): the mix driven x1 .. x4 into the soft clip ahead of the limiter, its level kept near
  * -4 dBFS (as DRUM's DRV); 0: out of the chain. Set each block (master_begin) */
@@ -810,7 +810,7 @@ static inline int32_t dc_block(int32_t x, int32_t *dc, int32_t *err)
     int32_t e = (x << 6) - *dc + *err, d = e >> 12;
     *err = e - (d << 12);
     *dc += d;
-    return x - ((*dc + 32) >> 6);
+    return x - (*dc >> 6);                              /* (V10.8.85: on master_out's Q17, its 1/4 LSB of Q15 unrounded) */
 }
 
 static int32_t lce[4];
@@ -848,6 +848,20 @@ static inline int32_t spk_bass(int32_t m)
     return sb_hl * 3;
 }
 
+/* (V10.8.85) softclip on Q17 (master_out): the same curve, finer into the interpolation, the Q15 out rounded */
+static inline int32_t softclip17(int32_t x)
+{
+    int32_t a = (x < 0 ? -x : x) + 2, i = a >> 10, y, s = x >> 31;   /* (+ 2: half of Q15's LSB, the out rounded) */
+    if (i >= 256)
+        y = TANH_Q15[256];
+    else
+        y = TANH_Q15[i] + (((TANH_Q15[i + 1] - TANH_Q15[i]) * ((a >> 1) & 511)) >> 9);   /* (one bit of the two: one
+                                                         * extract instruction; the other's part -0.1 dB under the rounding's) */
+    return (y ^ s) - s;
+}
+/* the master's end: l, r in Q17 (V10.8.85, the hiss under every sound: two bits finer than the mix's Q15 from the
+ * MASTER level on, the DC block, the leveler and the limiter on them, the soft clip back to Q15 rounded; the MASTER
+ * level's >> 2 and the Q15 between took a floor of ~-93 dBFS, -88 with the leveler's lift: ~-107 now) */
 static inline void master_out(int32_t *l, int32_t *r)
 {
     int32_t al, ar, a;
@@ -855,14 +869,14 @@ static inline void master_out(int32_t *l, int32_t *r)
     *r = dc_block(*r, &dc_r, &dce_r);
     if (fx_lowcut) {                  /* two one-pole high-passes, error feedback as dc_block (the */
         uint32_t sh = fx_lowcut == 2u ? 5u : 6u;    /* rounded step stopped at |x - lc| < 32: an offset) */
-        int32_t b = fx_lowcut == 2u ? spk_bass((*l + *r) >> 1) : 0;
+        int32_t b = fx_lowcut == 2u ? spk_bass((*l + *r) >> 3) * 4 : 0;   /* (BASS+ at Q15) */
         *l = lowcut1(*l, &lc_l1, &lce[0], sh);
         *l = lowcut1(*l, &lc_l2, &lce[1], sh) + b;
         *r = lowcut1(*r, &lc_r1, &lce[2], sh);
         *r = lowcut1(*r, &lc_r2, &lce[3], sh) + b;
     }
-    *l = (clamp(*l, -262143, 262143) * (lev_cur >> 4)) >> 11;   /* (JIANT 0.5) the leveler's gain (lev_block) */
-    *r = (clamp(*r, -262143, 262143) * (lev_cur >> 4)) >> 11;
+    *l = (clamp(*l, -1048575, 1048575) * (lev_cur >> 5)) >> 10;   /* (JIANT 0.5) the leveler's gain (lev_block) */
+    *r = (clamp(*r, -1048575, 1048575) * (lev_cur >> 5)) >> 10;
     lev_cur += lev_dg;
     al = *l < 0 ? -*l : *l;
     ar = *r < 0 ? -*r : *r;
@@ -870,14 +884,15 @@ static inline void master_out(int32_t *l, int32_t *r)
     if (a > lim_env)
         lim_env += (a - lim_env) >> 2;
     else if (lim_env > LIM_T)
-        lim_env -= ((lim_env - LIM_T) >> 11) + 1;   /* (0.5.1: ~45 ms back, was ~90) */
+        lim_env -= ((lim_env - LIM_T + 8192) >> 13) << 2;   /* (0.5.1: ~45 ms back, was ~90; V10.8.85: Q17, the steps of Q15's
+                                                         * (d >> 11) + 1 kept: a finer step let it back ~2x as fast) */
     if (lim_env > LIM_T) {
         int32_t g = (int32_t)(((uint32_t)LIM_T << 15) / (uint32_t)lim_env);   /* < 32768 */
-        *l = ((*l >> 4) * g) >> 11;                      /* >> 4 first: |l| may be far above Q15 */
-        *r = ((*r >> 4) * g) >> 11;
+        *l = ((*l >> 5) * g) >> 10;                      /* >> 5 first: |l| may be far above Q17 */
+        *r = ((*r >> 5) * g) >> 10;
     }
-    *l = softclip(*l);
-    *r = softclip(*r);
+    *l = softclip17(*l);
+    *r = softclip17(*r);
 }
 
 /* length of one division (N_DIV order) in samples at the song tempo */
@@ -2933,14 +2948,15 @@ static __attribute__((noinline)) void stem_fx_block(uint32_t n)
 static __attribute__((noinline)) void perf_master(int32_t *out, uint32_t n)
 {
     uint32_t i;
-    int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
+    int32_t mg = (fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12) >> 2;   /* (USB LEVEL FIXED: MASTER after;
+                                                         * V10.8.85: Q10, the mix's bits kept) */
     for (i = 0; i < n; i++) {
-        mix_l[i] = (((mix_l[i] + wet[i]) >> 2) * mg) >> 10;
-        mix_r[i] = (((mix_r[i] + wet[i]) >> 2) * mg) >> 10;
+        mix_l[i] = ((mix_l[i] + wet[i]) * mg) >> 10;
+        mix_r[i] = ((mix_r[i] + wet[i]) * mg) >> 10;
     }
     perf_block(mix_l, mix_r, n);
     for (i = 0; i < n; i++) {
-        int32_t l = mix_l[i], r = mix_r[i];
+        int32_t l = mix_l[i] * 4, r = mix_r[i] * 4;     /* (master_out's Q17: the FX layer's effects at Q15) */
         master_out(&l, &r);
         out[2u * i] = l;
         out[2u * i + 1u] = r;
@@ -3251,7 +3267,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
 {
     uint32_t i, c1m = 0, c1j = 0;
     int perf;
-    int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
+    int32_t mg = (fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12) >> 2;   /* (USB LEVEL FIXED: MASTER after;
+                                                         * V10.8.85: Q10, the mix's bits kept) */
     for (i = 0; i < n; i++)
         send_c[i] = send_d[i] = send_r[i] = mix_l[i] = mix_r[i] = sl_l[i] = sl_r[i] = 0;
     if (fx_stems)                                       /* (0.7.1) a part not mixed this block: a silent stem */
@@ -3348,8 +3365,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         return;
     }
     for (i = 0; i < n; i++) {
-        int32_t l = (((mix_l[i] + wet[i]) >> 2) * mg) >> 10;
-        int32_t r = (((mix_r[i] + wet[i]) >> 2) * mg) >> 10;
+        int32_t l = ((mix_l[i] + wet[i]) * mg) >> 8;   /* (V10.8.85: Q17 into master_out) */
+        int32_t r = ((mix_r[i] + wet[i]) * mg) >> 8;
         master_out(&l, &r);
         out[2u * i] = l;
         out[2u * i + 1u] = r;

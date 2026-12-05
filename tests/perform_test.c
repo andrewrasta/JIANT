@@ -14,7 +14,7 @@
  * 5. the keys: a layer key plays nothing and sends no MIDI; a key held before FX stays a note; the white
  *    keys past the first 5 are the layer's too but do nothing.
  * 6. idle: nothing held, nothing ramping, the mix is bit-identical (and the goldens of regress.c too).
- * 7. no clicks, no overflow; the filters, the CRUSH and THROW macros and the mutes do what they say.
+ * 7. no clicks, no overflow; the mutes do what they say (codex/djfx: the knob stages FILTER CRUSH THROW DEPTH gone).
  * 8. cost: instructions per sample of the song, idle and with every effect at once (proc_pid_rusage).
  * 9. the punch-in MIDI effects (pfx.c): OCT+ doubles a held note's frequency and lets it back; A#4 DRM leaves a synth
  *    alone; DEC- shortens a kick's tail (DECY back after the block); STUTTER 1/16 strikes a kick 4 times a beat;
@@ -49,7 +49,6 @@ static void perf_reset(void)
 {
     memset(&pf, 0, sizeof pf);
     pf.src = pf.next = PF_N;
-    pf.lc = PF_TOP;
     for (uint32_t m = 0; m < NTRK; m++) pf.mg[m] = 32768;
     perf_held = perf_act = 0;
     perf_kill = 0;
@@ -63,15 +62,11 @@ static void perf_reset(void)
 /* the stage alone on the test signal: samples [t0, t1); ev: press (+e + 1) / let go (-(e + 1)) at block bt */
 typedef struct { uint32_t t; int e; } ev_t;
 static int busy_seen;
-static int8_t run_crush;                           /* KNOB 2 (CRUSH) during run(), 0 = untouched */
-static int8_t run_k4;                              /* KNOB 4 (DEPTH) during run() */
 static void run(uint32_t bpm, int playing, const ev_t *ev, uint32_t nev, uint32_t t1)
 {
     uint32_t t, k = 0;
     host_tracks_init();
     perf_reset();
-    perf_k[1] = run_crush;
-    perf_k[3] = run_k4;
     song.g[G_BPM] = (int16_t)bpm;
     song.playing = (uint8_t)playing;
     perf_start();
@@ -543,15 +538,15 @@ static int test_misc(void)
         }
         {
             ev_t e2[] = {{0, PF_R16 + 1}};
-            run_crush = 100;
             run(120, 1, e2, 1, 100000);
-            run_crush = 0;
-            snprintf(what, sizeof what, "4x full scale through KNOB 2 CRUSH + REPEAT: peak %d (no wrap)",
+            snprintf(what, sizeof what, "4x full scale through REPEAT: peak %d (no wrap)",
                      peak(out_l, 0, 100000) > peak(out_r, 0, 100000) ? peak(out_l, 0, 100000) : peak(out_r, 0, 100000));
             bad += check(what, peak(out_l, 0, 100000) < 300000 && peak(out_r, 0, 100000) < 300000);
         }
     }
-    {   /* KNOB 1 left: a low-pass at once; KNOB 4: the REPEAT's level */
+    {   /* (codex/djfx) KNOB 1's FILTER gone (FX + KNOB 1 is the master DJ FILTER, fx.c): perf_k[0] alone, the stage idle,
+         * the mix bit for bit */
+        int idle = 1;
         test_signal(5000, 30000, 5000, 30000);
         host_tracks_init();
         perf_reset();
@@ -562,29 +557,34 @@ static int test_misc(void)
         for (t = 0; t < 20000u; t += CTL) {
             memcpy(out_l + t, in_l + t, CTL * 4);
             memcpy(out_r + t, in_r + t, CTL * 4);
-            if (perf_begin(CTL))
+            if (perf_begin(CTL)) {
+                idle = 0;
                 perf_block(out_l + t, out_r + t, CTL);
+            }
         }
         perf_k[0] = 0;
-        snprintf(what, sizeof what, "KNOB 1 FILTER all the way left: a 5 kHz sine down to %d", peak(out_l, 10000, 20000));
-        bad += check(what, peak(out_l, 10000, 20000) < 3000);
+        bad += check("KNOB 1's old FILTER gone: perf_k[0] alone leaves the stage idle, the mix bit for bit",
+                     idle && !memcmp(out_l, in_l, 20000u * 4) && !memcmp(out_r, in_r, 20000u * 4));
     }
-    {   /* THROW (KNOB 3): the dry mix into the delay and reverb sends; mutes: a track ramps out */
+    {   /* (codex/djfx) THROW gone: with a mute held (the stage busy) perf_pre sends nothing of the dry mix */
         static int32_t ml[CTL], mr[CTL], sd[CTL], sr[CTL], z[CTL];
         uint32_t i;
+        int ran = 0;
         host_tracks_init();
         perf_reset();
         song.playing = 1;
-        perf_k[2] = 100;
+        perf_press(PF_M1, 1);
         for (t = 0; t < 1024u; t += CTL) {
             for (i = 0; i < CTL; i++)
                 ml[i] = mr[i] = 8000, sd[i] = sr[i] = 0;
-            if (perf_begin(CTL))
+            if (perf_begin(CTL)) {
+                ran = 1;
                 perf_pre(ml, mr, z, z, sd, sr, CTL);
+            }
         }
-        bad += check("KNOB 3 THROW at 100: the dry mix into both sends, full, the dry mix untouched",
-                     sd[CTL - 1] > 7900 && sr[CTL - 1] > 7900 && ml[CTL - 1] == 8000 && mr[CTL - 1] == 8000);
-        perf_k[2] = 0;
+        perf_press(PF_M1, 0);
+        bad += check("THROW gone: the stage busy (a mute), the sends and the dry mix untouched",
+                     ran && !sd[CTL - 1] && !sr[CTL - 1] && ml[CTL - 1] == 8000 && mr[CTL - 1] == 8000);
     }
     {
         int32_t o[2 * CTL];
@@ -637,7 +637,6 @@ static double cost_run(int on)
     if (on == 1) {
         for (k = 0; k < sizeof ALL / sizeof ALL[0]; k++)
             perf_press((uint32_t)ALL[k], 1);
-        perf_k[1] = perf_k[2] = 100;                /* the CRUSH and THROW macros */
     } else if (on == 3) {                           /* REPEAT 1/16 alone: the layer's own cost, for scale */
         perf_press(PF_R16, 1);
     }
@@ -646,7 +645,6 @@ static double cost_run(int on)
         mix_block(o, CTL);
     for (k = 0; k < PF_N; k++)
         perf_press(k, 0);
-    perf_k[1] = perf_k[2] = perf_k[3] = 0;
     transport_req = 2;
     return i0 ? (double)(instr_now() - i0) / (2.0 * FS) : 0;
 }
@@ -659,7 +657,7 @@ static int test_cost(void)
         printf("perform: cost: no instruction counter on this host\n");
         return 0;
     }
-    snprintf(what, sizeof what, "cost: the song %.0f instructions / sample idle, %.0f with REPEAT+LPF+HPF+MUTE, K2 CRUSH, K3 THROW: +%.0f",
+    snprintf(what, sizeof what, "cost: the song %.0f instructions / sample idle, %.0f with REPEAT+FREEZE+MUTE: +%.0f",
              idle, on, on - idle);
     bad = check(what, on - idle < 400);
     printf("perform: cost: over the idle song: REPEAT 1/16 alone +%.0f (the layer's own stage)\n", rep - idle);
@@ -674,10 +672,6 @@ static void demo_at(uint32_t t)
         {126592, -(PF_R32 + 1)}, {132096, -(PF_R16 + 1)}, {176384, PF_REV + 1}, {220480, -(PF_REV + 1)},
         {264576, PF_TAPE + 1}, {308672, -(PF_TAPE + 1)}, {440896, PF_M1 + 1}, {462848, -(PF_M1 + 1)}};
     uint32_t i;
-    if (t == 462848u)
-        perf_k[2] = 100;                            /* KNOB 3 THROW for a moment */
-    if (t == 474880u)
-        perf_k[2] = 0;
     for (i = 0; i < sizeof D / sizeof D[0]; i++)
         if (D[i].t == t)
             perf_press((uint32_t)abs(D[i].e) - 1u, D[i].e > 0);
@@ -696,7 +690,7 @@ static void demos(const char *dir)
     for (t = 0; t < NT - 4096u; t++)
         wav_put(f, song_l[t], song_r[t]);
     fclose(f);
-    printf("perform: demo %s (REPEAT 1/8, a 1/16 -> 1/32 roll, LPF, HPF, MUTE 1, KNOB 3 THROW)\n", path);
+    printf("perform: demo %s (REPEAT 1/8, a 1/16 -> 1/32 roll, REVERSE, TAPE STOP, MUTE 1)\n", path);
 }
 
 /* ------------------------------------------------- 9. punch-in MIDI --- */

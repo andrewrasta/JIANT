@@ -357,7 +357,7 @@ static __attribute__((noinline)) void ui_leds(void)
         led_put(nl, panel.btn[FAM_BTN[fam]], 1);
     if ((k = arp_led()) != 2u && (!ui.layer || layer_btn() != B_ARP))
         led_put(nl, panel.btn[B_ARP], FAM_BTN[fam] == B_ARP ? !k : (int)k);   /* (on ARP's page: dark flashes) */
-    if (!ui.layer && (perf_latched || fx_mon || perf_k[0] || perf_k[1] || perf_k[2] || perf_k[3]))
+    if (!ui.layer && (perf_latched || fx_mon))
         led_put(nl, panel.btn[B_FX], 1);                /* FX LATCH: lit while an effect or a macro is on */
     if (ui.layer)                                       /* the layer's button breathes while its map is up */
         led_put(nb, panel.btn[layer_btn()], 1);
@@ -496,6 +496,15 @@ static void excite_turn(track_t *t, const int16_t *vp, int32_t old)
     }
     had[k] |= (uint8_t)(1u << was);
 }
+/* the master DJ FILTER turned by encoder en: MIXER's KNOB 4 (OCT+), (codex/djfx, the owner) FX + KNOB 1, one value; no
+ * acceleration across the middle; recorded as the knob is (motion_djf_set) */
+static void djf_knob(uint32_t en, int32_t steps)
+{
+    int32_t v = song.g[G_DJF], to = clamp(v + accel(en, steps, 127), -64, 63);
+    if ((v < 0 && to > 0) || (v > 0 && to < 0))
+        to = 0;
+    motion_djf_set(TSEL, (int16_t)to);
+}
 static void tracks_edit(uint32_t slot, int32_t steps)
 {
     track_t *t = TSEL;
@@ -508,14 +517,8 @@ static void tracks_edit(uint32_t slot, int32_t steps)
             ui.bpm_t = 40;
             return;
         }
-        {                                               /* (V10.8.38, the owner) OCT+ on MIXER: KNOB 4 the DJ FILTER again
-                                                         * (V10.45's of LIVE > KEYS); no acceleration across the middle */
-        int32_t v = song.g[G_DJF], to = clamp(v + accel(EN_K4, steps, 127), -64, 63);
-        if ((v < 0 && to > 0) || (v > 0 && to < 0))
-            to = 0;
-        motion_djf_set(t, (int16_t)to);
+        djf_knob(EN_K4, steps);                         /* (V10.8.38, the owner) OCT+ on MIXER: KNOB 4 the DJ FILTER again */
         return;
-    }
     case 0:
         vp = &t->p[P_LEVEL];
         d = &TP[P_LEVEL];
@@ -2696,7 +2699,6 @@ static void ui_input_frame(void)
     if (!layer_allowed()) {
         perf_kill = 1;                                  /* (effects off until their keys are let go) */
         perf_latched = 0;                               /* (FX LATCH: the latched ones and the macros off) */
-        perf_k[0] = perf_k[1] = perf_k[2] = perf_k[3] = 0;
         fx_macro_back();                                /* (V10.7.59: the MACROS as before the FX layer) */
     }
     else if (!kb_layer)

@@ -30,10 +30,10 @@ click_render 30
 mod_begin 206
 mod_voice 18
 mod_end 6
-perf_begin 28
+perf_begin 11
 perf_mute 13
-perf_pre 30
-perf_block 324
+perf_pre 0
+perf_block 32
 perf_master 30
 perf_buf 0
 perf_rtp 109

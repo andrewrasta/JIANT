@@ -1056,7 +1056,8 @@ static inline int32_t dly_drive(int32_t x, int32_t g, int32_t gi)
     u3 = (((u * u) >> 15) * (u >> 2)) >> 13;
     return mulq15(u - ((u3 * 4855) >> 15), gi);
 }
-/* (0.9.9-snd2) the loop's band, tape-echo style: while THROW (the FX layer's KNOB 3: the punch-in delay) sends the
+/* (codex/djfx: THROW gone, pf.td always 0, the band never in: its pinned code kept, tools/audio_layout.txt)
+ * (0.9.9-snd2) the loop's band, tape-echo style: while THROW (the FX layer's KNOB 3: the punch-in delay) sends the
  * whole mix in, and DB_HOLD blocks after (its tail), the repeat goes
  * through a low cut (~180 Hz, one pole) and a low-pass (two poles at ~4.8 kHz, closing to ~3 kHz with FEEDBK at 100 %
  * and to ~1.8 kHz over the tail's hold), mixed in by the share a: each pass loses a hat's / a snare's noise energy

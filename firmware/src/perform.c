@@ -20,13 +20,16 @@
  * The buffer: the SLICER's recordings (sl_buf, 32 KB) borrowed as one stereo loop of 8192 frames at 22.05 kHz
  * (371 ms). While borrowed, STUT tracks play live; their recordings are dropped afterwards. A REPEAT 1/8 longer
  * than the loop at the tempo (below 81 BPM) records at 11 kHz (V10.59: lo-fi, down to ~41 BPM; slower: dimmed).
- * KNOB 1..4 with FX: the macros FILTER (the LPF / HPF), CRUSH, THROW (the dry mix into the delay and reverb
- * sends), DEPTH (the REPEAT's level).
+ * KNOB 1..4 with FX: (V10.7.59) the MACROS M1..M4 (ui_layer.c); (codex/djfx, the owner) KNOB 1 the master DJ FILTER
+ * (fx.c djf_block, GLO > MIXER's KNOB 4's value), KNOB 2..4 M2..M4. The old knob stages, set by no knob since V10.7.59,
+ * gone (codex/djfx): FILTER (perf_k[0], the LPF / HPF), CRUSH, THROW (the dry mix into the delay and reverb sends, and
+ * with it fx.c's loop band) and DEPTH (the REPEAT's level). What the sound's pinned code reads of them stays, always 0
+ * (perf_k[3] in perf_buf, pf.td in fx.c db_block: tools/audio_layout.txt, unmoved).
  * MENU > FX LATCH ON (#40, a hand that cannot hold FX, a key and a knob together): a key pressed with FX turns its
  * effect on, the next press turns it off (perf_latched; letting the key or FX go does nothing), the macros keep
  * their values when FX is let go, FX + OCT- turns everything off (ui_layer.c), so does the menu or a dialog.
- * Chain: REPEAT -> LPF -> HPF -> CRUSH, after the master level and before
- * master_out (the limiter); THROW and the mutes act before the buses (fx.c mix_block / mix_part).
+ * Chain: REPEAT, after the master level and before master_out (the limiter); FREEZE and the mutes act before the buses
+ * (fx.c mix_block / mix_part).
  * Idle (no key, no knob, no ramp left) every stage is skipped: the output is bit-identical. */
 /* (V10.7.59, the owner) B3 REVERSE and C4 FREEZE where the LPF / HPF sweeps were (KNOB 1's FILTER stays); A#4 TAPE STOP,
  * C#5 D#5 PITCH UP / DOWN, F#5 STRETCH where TRACKS, LOOP 5 / 7 and GLITCH were (the MIDI effects on every track). A lane
@@ -49,9 +52,6 @@ _Static_assert(PF_N == 26 && PF_CLR == 27 && PF_STR == 21 && PF_PDN == 24, "PF b
 #define PB_FRAMES SL_FR                       /* stereo frames in sl_buf (a power of 2: the mask), 371 ms at 22.05 kHz */
 _Static_assert(PB_FRAMES <= SL_FR && !(PB_FRAMES & (PB_FRAMES - 1u)), "the REPEAT loop in sl_buf");
 #define PB_MAX (2u * PB_FRAMES)               /* the longest loop, 44.1 kHz samples */
-#define PF_TOP (63 << 8)                      /* filter cutoff index, Q8 (PF_SVF): the LPF's open end */
-#define PF_LOW (14 << 8)                      /* .. the LPF sweep's end, the HPF sweep's (and K1's) top */
-#define PF_CSTEP (192 * (int32_t)CTL / 32)    /* (ctl64) a cutoff's step a block: 192 a block of 32, the range in ~45 ms */
 #define PT_G 2048u                            /* (V10.7.36) PITCH: the delay's span read (46 ms), its least, the jump's fade */
 #define PT_LO 320u
 #define PT_X 256u
@@ -63,8 +63,8 @@ static volatile uint32_t kb_mask;     /* main: the button bits whose hold makes 
 static volatile uint8_t perf_solo;    /* main: tracks soloed in the GLO layer (the others muted as by a black key) */
 static volatile uint32_t scene_pfx;  /* (JIANT) the punch-in MIDI effects a song row's scene holds (song_play.c), PF bits */
 static volatile uint8_t perf_kill;    /* main: every effect off (the menu, a dialog, UBOOT) */
-static volatile int8_t perf_k[4];     /* main: the knob macros, 0 = untouched: FILTER -100..100 (- LPF, + HPF),
-                                       * CRUSH 0..100, THROW 0..100, DEPTH cut 0..100 (the buffer effects' level) */
+static volatile int8_t perf_k[4];     /* (codex/djfx) the old knob macros, gone: never written, 0 (perf_buf's pinned code
+                                       * still reads [3], DEPTH) */
 static volatile uint32_t kb_layer;    /* ISR: the keys held that are the layer's, a bit per key */
 static volatile uint32_t perf_held;   /* ISR: the effects held (PF_*) */
 static volatile uint8_t perf_latch_on;   /* main: MENU > FX LATCH ON (#40): a key with FX toggles its effect */
@@ -92,6 +92,8 @@ static struct {
 
 /* the ZDF state-variable filter at cutoff index i (30 Hz * 2^(i / 7), 0..63: up to 15.4 kHz), k = 1:
  * a1 a2 a3 in Q14 (tools: g = tan(pi fc / fs), a1 = 1 / (1 + g (g + k)), a2 = g a1, a3 = g a2) */
+/* (codex/djfx) the FILTER gone, its table kept where it was (perf_begin names it: one of the sound's tables, so it
+ * and those after it in tools/audio_layout.txt keep their addresses; a repin may drop it) */
 static const int16_t PF_SVF[64][3] = {
     {16349, 35, 0}, {16345, 39, 0}, {16341, 43, 0}, {16337, 47, 0}, {16332, 52, 0}, {16327, 57, 0}, {16321, 63, 0},
     {16314, 70, 0}, {16307, 77, 0}, {16299, 85, 0}, {16290, 94, 1}, {16280, 103, 1}, {16269, 114, 1},
@@ -131,16 +133,13 @@ static struct {
             int32_t v;
         } r;
     } u;
-    /* the filters, CRUSH, THROW, mutes */
-    int32_t lc, hc, la, ha;            /* cutoffs (Q8 index) and shares (Q15) of LPF and HPF */
-    int32_t lz[4], hz[4];              /* their states: L ic1 ic2, R ic1 ic2 */
-    int16_t lk[3], hk[3];              /* their coefficients this block */
+    int32_t gone[15];                  /* (codex/djfx) the FILTER's LPF / HPF state, gone: its room kept (what follows keeps
+                                        * its offsets: the sound's pinned code, tools/audio_layout.txt, unmoved) */
     int32_t fz;                        /* (V10.7.59) FREEZE: the reverb's send shut, Q15 */
-    int32_t cw, cc, chl, chr;          /* CRUSH share, amount, held sample */
-    uint32_t cn;
-    int32_t td;                        /* THROW: the share of the dry mix sent, Q15 */
+    int32_t gone2[5];                  /* (codex/djfx) CRUSH's state, gone: its room kept (as gone) */
+    int32_t td;                        /* THROW's share, gone: 0 (fx.c db_block's pinned code reads it) */
     int32_t mg[NTRK];                  /* mute gains, Q15 (32768 = open) */
-} pf = {.src = PF_N, .next = PF_N, .lc = PF_TOP, .mg = {[0 ... NTRK - 1] = 32768}};   /* (every track open: 0.6, six) */
+} pf = {.src = PF_N, .next = PF_N, .mg = {[0 ... NTRK - 1] = 32768}};   /* (every track open: 0.6, six) */
 
 /* the loop length of a REPEAT at the tempo, 44.1 kHz samples; 0 = not one */
 static const uint8_t PF_DEN[PF_R32 + 1] = {2, 4, 8};
@@ -346,13 +345,17 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
 {
     uint32_t held = perf_kill ? 0u : (perf_held | perf_latched | PERF_PK(n) | (perf_solo ? (~(uint32_t)perf_solo & ((1u << NTRK) - 1u)) << PF_M1 : 0u)) & perf_avail() & ~(PF_MIDI | PF_LOOPS);
     uint32_t q, k, ph0, bnd;
-    int32_t m;
-    if (!held && !pf.busy && !(perf_k[0] | perf_k[1] | perf_k[2])) {   /* idle: the clock only */
+    if (!held && !pf.busy) {                        /* idle: the clock only */
         pf.ph += n;
         pf.sync = 0;
         perf_act = 0;
         trk_hush = 0;
         return 0;
+    }
+    {                                               /* (codex/djfx) the FILTER's table, never read, kept in its place */
+        const void *keep = PF_SVF;
+        FM1_OPAQUE(keep);
+        pf.gone[0] = (int32_t)(uintptr_t)keep;
     }
     pf.P = beat_samples() >> 2;
     if (pf.sync) {
@@ -381,22 +384,6 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
                                                      * written again every block: let go, the user's; perf_pre: nothing
                                                      * new sent into it) */
         gfx_off[GF_RSIZE] = 255;
-    /* the filters: KNOB 1 FILTER, left a low-pass, right a high-pass (V10.7.59: the LPF / HPF keys' sweeps gone) */
-    m = perf_k[0];
-    {
-        int32_t lt = PF_TOP, ht = 0;
-        if (m < 0)
-            lt = PF_TOP + m * (PF_TOP - PF_LOW) / 100;
-        if (m > 0)
-            ht = m * (PF_TOP - PF_LOW) / 100;
-        pf.lc += clamp(lt - pf.lc, -PF_CSTEP, PF_CSTEP);   /* ~45 ms over the range */
-        pf.hc += clamp(ht - pf.hc, -PF_CSTEP, PF_CSTEP);
-        for (k = 0; k < 3u; k++) {                  /* the coefficients, between two table rows */
-            int32_t i = pf.lc >> 8, f = pf.lc & 255, j = pf.hc >> 8, g = pf.hc & 255;
-            pf.lk[k] = (int16_t)(PF_SVF[i][k] + (((PF_SVF[i < 63 ? i + 1 : 63][k] - PF_SVF[i][k]) * f) >> 8));
-            pf.hk[k] = (int16_t)(PF_SVF[j][k] + (((PF_SVF[j < 63 ? j + 1 : 63][k] - PF_SVF[j][k]) * g) >> 8));
-        }
-    }
     pf.mute = 0;
     perf_unhush();
     for (k = 0; k < NTRK; k++)
@@ -442,20 +429,12 @@ static __attribute__((noinline)) void perf_frz(int32_t *sr, uint32_t n)
         sr[i] = mulq16(sr[i], (uint32_t)(32768 - pf.fz) << 1);
     }
 }
-/* before the buses: THROW (KNOB 3) adds the dry mix (and the SLICER's bus, bl / br) to the delay and reverb sends */
+/* before the buses: FREEZE on the reverb's send (codex/djfx: THROW, the dry mix into the sends, gone; the arguments
+ * kept: fx.c's call as it was) */
 static __attribute__((noinline)) void perf_pre(const int32_t *ml, const int32_t *mr, const int32_t *bl, const int32_t *br,
                                                int32_t *sd, int32_t *sr, uint32_t n)
 {
-    uint32_t i;
-    int32_t m = perf_k[2] * 327;
-    for (i = 0; i < n; i++) {
-        pf.td += clamp(m - pf.td, -SL_SLOPE, SL_SLOPE);
-        if (pf.td) {
-            int32_t x = mulq16((ml[i] + mr[i] + bl[i] + br[i]) >> 1, (uint32_t)pf.td << 1);
-            sd[i] += x;
-            sr[i] += x;
-        }
-    }
+    (void)ml; (void)mr; (void)bl; (void)br; (void)sd;
     if ((pf.act & PF_BIT(PF_FRZ)) || pf.fz) {       /* (V10.7.59, through a register: out of the RAM code's reach) */
         void (*f)(int32_t *, uint32_t) = perf_frz;
         FM1_OPAQUE(f);
@@ -703,27 +682,12 @@ static __attribute__((noinline)) void perf_buf(int32_t *pl, int32_t *pr)
     }
 }
 
-/* one channel of a state-variable filter (k = 1): x in Q15 >> 2 */
-static inline int32_t pf_svf(int32_t x, int32_t *z, const int16_t *c, int hp)
-{
-    int32_t v3 = x - z[1], v1 = (c[0] * z[0] + c[1] * v3) >> 14, v2 = z[1] + ((c[1] * z[0] + c[2] * v3) >> 14);
-    z[0] = 2 * v1 - z[0];
-    z[1] = 2 * v2 - z[1];
-    return hp ? x - v1 - v2 : v2;
-}
-
 static __attribute__((noinline)) void perf_switch(uint32_t a) { perf_buf_select(perf_pick(a)); }
 
-/* after the master level: the buffer effect, LPF, HPF, CRUSH on l / r (stereo, Q15) */
+/* after the master level: the buffer effect on l / r (stereo, Q15) */
 static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint32_t n)
 {
-    uint32_t i, a = pf.act0, sh, hold;
-    int32_t c = perf_k[1], lt, ht, ct;
-    if (c)
-        pf.cc = c;
-    ct = c ? 32768 : 0;
-    sh = 4u + (uint32_t)pf.cc * 7u / 100u;
-    hold = sh - 3u;
+    uint32_t i, a = pf.act0;
     if (pf.split)
         perf_switch(a);
     for (i = 0; i < n; i++) {
@@ -734,41 +698,8 @@ static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint3
         }
         if (pf.mode != BM_NONE)
             perf_buf(&l, &r);
-        lt = perf_k[0] < 0 || pf.lc < PF_TOP ? 32768 : 0;
-        pf.la += clamp(lt - pf.la, -SL_SLOPE, SL_SLOPE);
-        if (pf.la) {
-            int32_t fl = pf_svf(clamp(l >> 2, -32767, 32767), &pf.lz[0], pf.lk, 0) << 2;
-            int32_t fr = pf_svf(clamp(r >> 2, -32767, 32767), &pf.lz[2], pf.lk, 0) << 2;
-            l = pf_mix(l, fl, pf.la);
-            r = pf_mix(r, fr, pf.la);
-        } else {
-            pf.lz[0] = pf.lz[1] = pf.lz[2] = pf.lz[3] = 0;
-        }
-        ht = perf_k[0] > 0 || pf.hc > 0 ? 32768 : 0;
-        pf.ha += clamp(ht - pf.ha, -SL_SLOPE, SL_SLOPE);
-        if (pf.ha) {
-            int32_t fl = pf_svf(clamp(l >> 2, -32767, 32767), &pf.hz[0], pf.hk, 1) << 2;
-            int32_t fr = pf_svf(clamp(r >> 2, -32767, 32767), &pf.hz[2], pf.hk, 1) << 2;
-            l = pf_mix(l, fl, pf.ha);
-            r = pf_mix(r, fr, pf.ha);
-        } else {
-            pf.hz[0] = pf.hz[1] = pf.hz[2] = pf.hz[3] = 0;
-        }
-        {   /* CRUSH: fewer bits, a held sample (KNOB 2) */
-            pf.cw += clamp(ct - pf.cw, -SL_SLOPE, SL_SLOPE);
-            if (pf.cw) {
-                if (++pf.cn >= hold) {
-                    pf.cn = 0;
-                    pf.chl = ((l >> sh) << sh) + (1 << (sh - 1u));
-                    pf.chr = ((r >> sh) << sh) + (1 << (sh - 1u));
-                }
-                l = pf_mix(l, pf.chl, pf.cw);
-                r = pf_mix(r, pf.chr, pf.cw);
-            }
-        }
         bl[i] = l;
         br[i] = r;
     }
-    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || pf.fz || pf.mute || perf_k[0] ||
-              perf_k[1] || perf_k[2];
+    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.fz || pf.mute;
 }

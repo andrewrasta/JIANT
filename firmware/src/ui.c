@@ -24,7 +24,10 @@ static int song_save_as(uint32_t target, const char *name);
 static int song_draft_begin(void);
 static int song_erase_parts(uint32_t target, uint32_t parts);
 static void song_poll(void);
-static uint8_t song_save_loop;                         /* SAVE's SCOPE (NAME's KNOB 3): 0 SONG, 1..4 LOOP into part A..D */
+static uint8_t song_save_loop;                         /* SAVE's SCOPE (NAME's KNOB 3): 0 SONG, 1..4 LOOP into part A..D;
+                                                        * | SSL_CLEAR for the save alone: the destination's rest cleared */
+#define SSL_PART(v) (((uint32_t)(v) & 7u) - 1u)        /* (a LOOP's part 0..3) */
+#define SSL_CLEAR 0x10u
 static void song_name(char *b);
 static uint8_t song_save_target __attribute__((section(".pool")));                   /* destination picker: never opens the project */
 static void panel_setup(void);

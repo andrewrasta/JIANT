@@ -76,7 +76,7 @@ int main(void)
  {/* (V10.7.20, the owner's use) a LOOP saved over a whole song elsewhere; (loop save) over one part, the rest kept */
   for(unsigned n=0;n<4;n++)assert(saved_note(3,n)>=0);assert(song_idx.rows[3].count==4);
   int was[4];for(unsigned n=0;n<4;n++)was[n]=saved_note(3,n);
-  song_save_loop=1;assert(!song_save_as(3,"LOOP OVER"));   /* (over A: NAME asked OVERWRITE PROJECT 4 A? first) */
+  song_save_loop=1;assert(!song_save_as(3,"LOOP OVER"));   /* (NAME asked LOOP TO PROJECT 4A: OCT+ KEEP) */
   assert(saved_note(3,0)==trk[0].step[0].note[0]);for(unsigned n=1;n<4;n++)assert(saved_note(3,n)==was[n]);
   assert(song_idx.rows[3].count==4&&!song_draft&&song_cur==3&&chain_config.count==4&&live.cur==0);   /* (the open one now) */
   assert(!song_draft_begin());draft_music(72);

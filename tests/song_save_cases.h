@@ -85,6 +85,35 @@ static int loop_save_test(void)
     ok &= trk[0].step[0].note[0] == 90;
     bad += check("SAVE LOOP over one part of the open project: A B C, the arrangement and SONG mode kept; D the music", ok);
 
+    song_fixture();                              /* LOOP TO PROJECT 2B, OCT-: B the loop, the rest cleared */
+    song_save_loop = 0;
+    ok = !song_save_as(1, "FULL") && lib_scan(1, name) == 15u && song_idx.rows[1].count == 4;
+    song_save_loop = (1u + 1u) | SSL_CLEAR;
+    ok &= !song_save_as(1, "CLEARED");
+    song_save_loop &= 7u;
+    ok &= ls_note(1, 1) == 90 && ls_note(1, 0) == -1 && ls_note(1, 2) == -1 && ls_note(1, 3) == -1;
+    ok &= lib_scan(1, name) == 2u && song_idx.rows[1].count == 0 && song_cur == 0 && chain_config.count == 4;
+    memset(&song_idx, 0, sizeof song_idx);
+    song_index_load();
+    ok &= song_idx.rows[1].count == 0 && !song_idx.tsrc[1][0] && !song_idx.scene[1][0].on;
+    ok &= !song_select(1) && !project_used(0) && project_used(1) && !project_used(2) && !project_used(3) && !chain_config.count;
+    bad += check("SAVE LOOP, CLEAR THE REST: the chosen part the loop, the other parts and the arrangement cleared", ok);
+
+    song_fixture();                              /* the open project, CLEAR into C: only C, no rows, LOOP mode */
+    song_save_loop = (1u + 2u) | SSL_CLEAR;
+    ok = !song_save_as(0, "ONLY C");
+    song_save_loop &= 7u;
+    ok &= ls_note(0, 2) == 90 && ls_note(0, 0) == -1 && ls_note(0, 1) == -1 && ls_note(0, 3) == -1;
+    ok &= !project_used(0) && project_used(2) && !project_used(3) && !chain_config.count && !live.mode && live.cur == 2;
+    bad += check("SAVE LOOP, CLEAR THE REST on the open project: its music part C, the rest and the rows gone", ok);
+
+    song_fixture();                              /* an empty project (no question): that part alone */
+    song_save_loop = 1u;
+    ok = lib_scan(4, name) == 0u && !song_idx.rows[4].count && !song_save_as(4, "FIRST");
+    ok &= ls_note(4, 0) == 90 && lib_scan(4, name) == 1u && !strcmp(name, "FIRST") && !song_idx.rows[4].count;
+    ok &= song_cur == 0 && chain_config.count == 4 && !memcmp(source_flash, nor + 0x97000u, sizeof source_flash);
+    bad += check("SAVE LOOP to an empty project: A the loop, nothing else, the source untouched", ok);
+
     song_fixture();
     song_save_loop = 1u + 4u;                    /* no such part */
     {

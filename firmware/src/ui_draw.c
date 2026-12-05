@@ -1998,15 +1998,15 @@ static void confirm_text(char *a, char *b)
         str_cpy(a, "CLEAR TRACK 1?", 24);
         a[12] = (char)('1' + k % NTRK);
         break;
-    case CF_OVR_SONG:                                /* (loop save) | 0x80: a LOOP over part B of 3: "..3 B?" */
-        str_cpy(a, "OVERWRITE PROJECT ", 24);
+    case CF_OVR_SONG:                                /* (loop save) | 0x80: a LOOP into part B of 3: "LOOP TO PROJECT 3B" */
+        str_cpy(a, k & 0x80u ? "LOOP TO PROJECT " : "OVERWRITE PROJECT ", 24);
         fmt_cat(a, (int32_t)(k & 0x7Fu) + 1);
         if (k & 0x80u) {
-            char p[3] = {' ', (char)('A' + (song_save_loop - 1u) % 4u), 0};
-            str_cat(a, p, 3);
-            str_cpy(b, "ITS OTHER PARTS STAY", 24);
-        }
-        str_cat(a, "?", 2);
+            char p[2] = {(char)('A' + SSL_PART(song_save_loop) % 4u), 0};
+            str_cat(a, p, 2);
+            str_cpy(b, "THE REST: KEEP OR CLEAR", 24);
+        } else
+            str_cat(a, "?", 2);
         break;
     case CF_OVR_PROJ:
         str_cpy(a, "OVERWRITE PROJECT A?", 24);
@@ -2194,11 +2194,14 @@ static void draw_confirm(void)
         GFX_HOOK_ALIGN(0, 0, 212, 0, AL_H, "dialog detail centred");
         cv_text_flags(ink_in(&AF_S, f, 212), 60, &AF_S, f, T_MID, cb, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
     }
-    dlg_button(12, 92, 90, "OCT -", ui.confirm == CF_DICE_ALL ? "CANCEL" : "NO", 0, cb);
-    dlg_button(110, 92, 90, "OCT +", "YES", 1, cb);
+    {
+        int lp = ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u);   /* (loop save) LOOP TO PROJECT nB */
+        dlg_button(12, 92, 90, "OCT -", lp ? "CLEAR" : ui.confirm == CF_DICE_ALL ? "CANCEL" : "NO", 0, cb);
+        dlg_button(110, 92, 90, "OCT +", lp ? "KEEP" : "YES", 1, cb);
+    }
     }
     cv_blit(14, 66);
-    dlg_crumb("NOTICE", "CONFIRM");
+    dlg_crumb("NOTICE", ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u) ? "OTHER KEY CANCELS" : "CONFIRM");
 }
 
 

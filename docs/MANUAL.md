@@ -1820,17 +1820,20 @@ it: its sections, its rows, its A as the music) and **KNOB 4 SAVE**, each done w
 the project that is open (V10.7.22: also when the music is a GEN draft) the music goes too, as **CLEAR PROJECT** leaves
 it: no steps, rows or sections left behind. To clear the music but keep the saved copy, use SAVE > TOOLS > CLEAR PROJECT.
 
-**SAVE** asks **OVERWRITE PROJECT n?** when the destination holds something (OCT+ goes on, OCT− cancels), then opens the
-**NAME** screen. There **KNOB 3** chooses what is written (the title and the SCOPE card say it, **SAVE SONG TO
+**SAVE** opens the **NAME** screen. There **KNOB 3** chooses what is written (the title and the SCOPE card say it, **SAVE SONG TO
 PROJECT n** or **SAVE LOOP TO PROJECT nB**; it starts at SONG each time):
 
 - **SONG** (left): the **whole song**: parts A–D (with the unsaved edits of the one playing), the tempo and
-  globals, the rows, bars, END, scenes, FROM and VAR, and LOOP / SONG.
+  globals, the rows, bars, END, scenes, FROM and VAR, and LOOP / SONG. If the destination holds something, **OCT+**
+  asks **OVERWRITE PROJECT n?** (OCT+ writes, OCT− goes back to NAME).
 - **LOOP A**, **LOOP B**, **LOOP C**, **LOOP D** (right): only the music now, into **one part** of the destination.
-  The first turn lands on its **next free part**; turn on to pick another. Only that part is written: the
-  destination's other parts and its arrangement stay as they were. If that part already has music, **OCT+** asks
-  **OVERWRITE PROJECT n B?** (OCT+ writes it, OCT− goes back to NAME). A full project starts at the part picked on
-  PART SLOTS (the open project) or at A, and always asks. To replace a whole song with a loop, ERASE it first.
+  The first turn lands on its **next free part**; turn on to pick another (a full project starts at the part picked
+  on PART SLOTS for the open project, else at A). Into an empty project it is saved straight away. If the
+  destination holds anything, **OCT+** asks one question, **LOOP TO PROJECT nB**:
+  - **OCT+ KEEP**: only that part is written; the other parts and the arrangement stay as they were.
+  - **OCT− CLEAR**: that part is written and the rest is cleared (the other parts and the arrangement), to put a
+    loop over a project that held a whole song.
+  - Any other button or key cancels and writes nothing (back to NAME).
 
 Type a name, **OCT+** saves, OCT− cancels and writes nothing. Stop first. Saving to another project leaves the one
 you copied from open and unchanged; LOAD the copy on PROJECTS.

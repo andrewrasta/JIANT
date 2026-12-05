@@ -20,3 +20,11 @@
 #else
 #define FM1_ADDR(p, g) ((p) = (const void *)&(g))
 #endif
+/* fm1_pad2(): two bytes of code on the device (one nop, one cycle), nothing on the host: a pinned function of the
+ * sound kept at its recorded size after a change, so what follows it stays where tools/audio_layout.txt has it
+ * (V10.8.87: fx.c dac_block's call in audio.c fm1_alnk0_irq) */
+#if defined(__clang__) && !defined(__EMSCRIPTEN__) && !defined(__x86_64__) && !defined(__aarch64__) && !defined(__i386__)
+FM1_INLINE void fm1_pad2(void) { __asm__ volatile("nop"); }
+#else
+FM1_INLINE void fm1_pad2(void) {}
+#endif

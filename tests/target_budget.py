@@ -28,6 +28,7 @@ FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_re
          "uac_rs_run",                                      # the USB audio input at 48 kHz: the 44.1 -> 48 resampler (usb.c;
                                                             # 0.8.9: in RAM, on core 1 with CORES 2; was uac_tap48)
          "click_render",                                    # the metronome's click (click.c), while it sounds
+         "dac_block",                                       # (V10.8.87) the DAC's 24-bit words, the master's Q17 in them (fx.c)
          "mod_begin", "mod_voice", "mod_end",                 # the modulation matrix (mod.c), called when active
          "clay_tick", "clay_mod",                             # (V10.8.21) DRONE CLAY: once a block; its four slots
          "perf_begin", "perf_mute", "perf_pre", "perf_block", "perf_master", "perf_buf", "perf_rtp", "perf_str", "perf_frz",   # the FX layer (perform.c), when busy (its buffer effects out of perf_block; V10.7.59: REVERSE TAPE PITCH STRETCH, FREEZE)

@@ -436,6 +436,11 @@ static int32_t clip_g, clip_mk;
 /* the mix (dry + wet, before the MASTER knob: the same saturation at any volume) through CLIP, in place; wet
  * cleared (it is in the mix now). Its own loop, only while CLIP is on: the ISR's master loop stays as it was */
 static int32_t mix_l[CTL], mix_r[CTL], wet[CTL];
+/* (V10.8.87) what the DAC gets past out's Q15: the master's Q17 minus out's, x 32 (24-bit words: dac_block adds it to
+ * out << 7), in mix_l / mix_r once the master has read them (mix_block's last loop; the next block's start zeroes
+ * them). 0 with USB LEVEL FIXED (MASTER after the master: usb_fixed_dac on out, as before) */
+#define dac_l mix_l
+#define dac_r mix_r
 /* (JIANT 0.6.75) the buses run a block behind, on the second core when there is one (mix_block): what they give, kept
  * apart until the next block's mix takes it: their sides (the chorus's, the delay's, the reverbs' WIDE: left and right
  * as they were added to mix_l / mix_r), their return; the sends they work on (the block before's); their scratch */
@@ -848,20 +853,23 @@ static inline int32_t spk_bass(int32_t m)
     return sb_hl * 3;
 }
 
-/* (V10.8.85) softclip on Q17 (master_out): the same curve, finer into the interpolation, the Q15 out rounded */
+/* (V10.8.85) softclip on Q17 (master_out): the same curve, finer into the interpolation. (V10.8.87) Its out Q17 too,
+ * the table's Q15 x 4 and the step's ten bits whole: the DAC takes 24 bits (audio.c), the Q15 of mix_block's out is
+ * rounded from it */
 static inline int32_t softclip17(int32_t x)
 {
-    int32_t a = (x < 0 ? -x : x) + 2, i = a >> 10, y, s = x >> 31;   /* (+ 2: half of Q15's LSB, the out rounded) */
-    if (i >= 256)
-        y = TANH_Q15[256];
-    else
-        y = TANH_Q15[i] + (((TANH_Q15[i + 1] - TANH_Q15[i]) * ((a >> 1) & 511)) >> 9);   /* (one bit of the two: one
-                                                         * extract instruction; the other's part -0.1 dB under the rounding's) */
+    int32_t a = x < 0 ? -x : x, i, y, s = x >> 31;
+    if (a > 262143)                                     /* (the table's end: its last step's top, T[256] x 4 - 1 at most) */
+        a = 262143;
+    i = a >> 10;
+    y = TANH_Q15[i] * 4 + (((TANH_Q15[i + 1] - TANH_Q15[i]) * (a & 1023)) >> 8);
     return (y ^ s) - s;
 }
 /* the master's end: l, r in Q17 (V10.8.85, the hiss under every sound: two bits finer than the mix's Q15 from the
- * MASTER level on, the DC block, the leveler and the limiter on them, the soft clip back to Q15 rounded; the MASTER
- * level's >> 2 and the Q15 between took a floor of ~-93 dBFS, -88 with the leveler's lift: ~-107 now) */
+ * MASTER level on, the DC block, the leveler and the limiter on them, the soft clip; the MASTER level's >> 2 and the
+ * Q15 between took a floor of ~-93 dBFS, -88 with the leveler's lift: ~-107 now). (V10.8.87) Out in Q17 as well
+ * (the DAC gets it: mix_block's dac_l, dac_block): the bitcrushed tail with MASTER down, the knob's attenuation
+ * rounded to Q15 after it */
 static inline void master_out(int32_t *l, int32_t *r)
 {
     int32_t al, ar, a;
@@ -967,6 +975,24 @@ static void seq_note_on(track_t *t, uint32_t note, uint32_t vel);   /* (0.6.72: 
 static void seq_note_off(track_t *t, uint32_t note);
 #include "pfx.c"                                   /* .. its punch-in MIDI effects (on the notes) */
 #include "click.c"                                   /* the metronome's click (after the master: audio.c) */
+/* (V10.8.87, the owner: "una cola extremadamente bitcrasheada pero tenue hasta el silencio", any sound) The DAC's
+ * words. ALNK0 runs 24-bit words (hal/fm1_audio.h); until V10.8.86 the DAC got audio.c's out << 7 (OUT_SHIFT): Q15, its
+ * 7 low bits zero, rounded after the MASTER knob (digital, before master_out): a tail with MASTER down fell to silence
+ * in a few coarse steps (-12 dB: two bits fewer, -24 dB: four). Now the master's Q17 reaches it: out << 7 plus
+ * mix_block's dac_l. audio.c stays V23's byte for byte (CI): its click_render call, the last before its own << 7, is
+ * this, which does the click and the words and leaves that loop nothing to do (n = 0). In RAM (tools/build.py
+ * HOT_FNS); three fm1_pad2 (6 B, three cycles a block): fm1_alnk0_irq the size tools/audio_layout.txt pins (its
+ * loop gone, a call for it) */
+static __attribute__((noinline)) void dac_block(int32_t *out, uint32_t n)
+{
+    uint32_t i;
+    click_render(out, n);                               /* (on out's Q15, as before) */
+    for (i = 0; i < n; i++) {
+        out[2u * i] = out[2u * i] * (1 << 7) + dac_l[i];   /* (audio.c OUT_SHIFT) */
+        out[2u * i + 1u] = out[2u * i + 1u] * (1 << 7) + dac_r[i];
+    }
+}
+#define click_render(o, n) (fm1_pad2(), fm1_pad2(), fm1_pad2(), dac_block(o, n), (n) = 0u)
 
 /* (JIANT) GRAIN delay (G_DPIT / G_DSPRY not 0): the line is read by two grains of GR_LEN samples, half a grain
  * apart, each faded in and out (triangles: their sum is flat), each sweeping its read point so it plays PITCH
@@ -2959,8 +2985,10 @@ static __attribute__((noinline)) void perf_master(int32_t *out, uint32_t n)
     for (i = 0; i < n; i++) {
         int32_t l = mix_l[i] * 4, r = mix_r[i] * 4;     /* (master_out's Q17: the FX layer's effects at Q15) */
         master_out(&l, &r);
-        out[2u * i] = l;
-        out[2u * i + 1u] = r;
+        out[2u * i] = (l + 2) >> 2;                     /* (V10.8.87: out Q15, USB's and the scope's; the DAC's */
+        out[2u * i + 1u] = (r + 2) >> 2;                /* two bits more, dac_l) */
+        dac_l[i] = l * 32 - out[2u * i] * 128;
+        dac_r[i] = r * 32 - out[2u * i + 1u] * 128;
     }
 }
 
@@ -3361,16 +3389,19 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     if (clip_g)
         clip_block(n);
     lev_block(n);                                       /* (JIANT 0.5) the leveler: the loudness held */
-    if (perf) {
+    if (perf)
         perf_master(out, n);
-        return;
-    }
-    for (i = 0; i < n; i++) {
+    else for (i = 0; i < n; i++) {
         int32_t l = ((mix_l[i] + wet[i]) * mg) >> 8;   /* (V10.8.85: Q17 into master_out) */
         int32_t r = ((mix_r[i] + wet[i]) * mg) >> 8;
         master_out(&l, &r);
-        out[2u * i] = l;
-        out[2u * i + 1u] = r;
+        out[2u * i] = (l + 2) >> 2;                     /* (V10.8.87: out Q15, USB's, the scope's, the tests'; what */
+        out[2u * i + 1u] = (r + 2) >> 2;                /* the DAC gets past it, dac_l: audio.c) */
+        dac_l[i] = l * 32 - out[2u * i] * 128;
+        dac_r[i] = r * 32 - out[2u * i + 1u] * 128;
     }
+    if (fx_usb_fixed)                                   /* (MASTER after, on out's Q15: usb_fixed_dac) */
+        for (i = 0; i < n; i++)
+            dac_l[i] = dac_r[i] = 0;
 }
 

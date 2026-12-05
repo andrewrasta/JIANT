@@ -195,7 +195,7 @@ static void dma(void)
 }
 /* MENU > USB LEVEL (fx.c fx_usb_fixed, audio.c audio_block): MASTER (default) as before, USB = the DAC's signal and
  * follows the knob; FIXED: USB at the full level whatever MASTER is (MASTER 0: USB still plays, the DAC is silent),
- * the DAC exactly USB scaled by MASTER */
+ * the DAC USB scaled by MASTER (V10.8.87: to one Q15 LSB, the DAC finer) */
 static double block_rms(const int32_t *b, uint32_t n)
 {
     double s = 0;
@@ -203,6 +203,7 @@ static double block_rms(const int32_t *b, uint32_t n)
     for (i = 0; i < 2u * n; i++) s += (double)b[i] * b[i];
     return sqrt(s / (2.0 * n));
 }
+static uint32_t dac_fine[2];                           /* (V10.8.87) DAC words with bits under Q15 << 7: MASTER, FIXED */
 static double usb_run(uint32_t fixed, uint32_t master, int dac_is_tap_scaled_ok[1], double *dac_rms)
 {
     int32_t out[2 * 32];
@@ -220,7 +221,9 @@ static double usb_run(uint32_t fixed, uint32_t master, int dac_is_tap_scaled_ok[
         audio_block(out, 32);
         for (i = 0; i < 64u; i++) {
             int32_t want = fixed ? ((host_tap[i] * (int32_t)master) >> 12) << OUT_SHIFT : host_tap[i] << OUT_SHIFT;
-            if (out[i] != want) dac_is_tap_scaled_ok[0] = 0;
+            if (abs(out[i] - want) > 1 << OUT_SHIFT) dac_is_tap_scaled_ok[0] = 0;
+            if (out[i] & ((1 << OUT_SHIFT) - 1)) dac_fine[fixed != 0u]++;   /* (V10.8.87: the DAC's Q17, finer
+                                                         * than USB's Q15: within one of its LSB) */
         }
         if (b >= 100u) { usb += block_rms(host_tap, 32); dac += block_rms(out, 32) / (1 << OUT_SHIFT); }
     }
@@ -452,8 +455,11 @@ static void usb_level(void)
           ok_full && ok_quiet && ok_off && u_full > 1000.0 && u_quiet < u_full * 0.5 && u_off == 0.0);
     check("USB LEVEL FIXED: USB at the full level whatever MASTER is (within 0.1 dB), MASTER 0 too",
           fabs(20.0 * log10(u_fixed / u_full)) < 0.1 && fabs(20.0 * log10(u_fixed0 / u_full)) < 0.1);
-    check("USB LEVEL FIXED: the DAC gets exactly USB scaled by MASTER (MASTER 0: silent, 1/4: -12 dB)",
+    check("USB LEVEL FIXED: the DAC gets USB scaled by MASTER (MASTER 0: silent, 1/4: -12 dB)",
           ok_fixed && ok_fixed0 && d_fixed0 == 0.0 && fabs(20.0 * log10(d_fixed / u_fixed) + 12.04) < 0.2);
+    printf("audio: DAC words finer than Q15 << 7: MASTER %u, FIXED %u\n", dac_fine[0], dac_fine[1]);
+    check("V10.8.87: the DAC gets the master's Q17 (its two bits under Q15 in the 24-bit words); FIXED: USB's Q15 scaled",
+          dac_fine[0] > 10000u && dac_fine[1] == 0u);
 }
 
 /* #137: keys pressed under the splash. main.c: master_boot before audio_init (the pot's level from the first block),

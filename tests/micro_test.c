@@ -35,7 +35,8 @@ static uint32_t mfnv(uint32_t h, const void *p, uint32_t n)
 }
 
 /* ---- 2. a project of before: the steps' MICRO set as 0.9.0 stored it (cwhen's bits 4-7, sixteenths) ---- */
-#define MICRO_OLD_090 0xc48234cau   /* (V10.8.85: 0xc56108c1 before the master's Q17 (its last bits, the limiter's
+#define MICRO_OLD_090 0x65cc1f00u   /* (V10.8.87: 0xc48234ca before the master's Q15 out rounded from its Q17 (the
+                                         * soft clip's step interpolated whole, its top a plain clamp): a last bit; V10.8.85: 0xc56108c1 before the master's Q17 (its last bits, the limiter's
                                          * release as it was) and DRUM's noise filter rounded (a tom's DC gone); V10.8.81: 0x7dc7b323 before ROOM's new kernel (the whole ring, input diffusion, noise-moved lines, the send's lows out); V10.8.40: 0x58422cca before the tempo's exact grid, a beat a multiple of 24 samples and the sequencer's time (fx.c seq_time): the steps a few samples elsewhere; V10.8.37: 0xcc6ae3e1 before the factory sounds' retouch, the kit's RAND -> TONE and the sends; V10.7.56: 0x91835b33 before ROOM at half the rate and VPOL; V10.7.17: 0x6377849c before ROOM's network, the mix's reverb; 2026-11-09 bug review: 0xe7ee65d3 until the sounds and defaults since V10.6
                                          * (GATE 100 % for new tracks V10.6z4, the levelled presets V10.6t, V10.7's mix):
                                          * the steps' places, checked below, as before. 0.9.9 ctl64: the render in blocks of 64 differs from 0.9.0's bit for bit

@@ -132,12 +132,17 @@ static __attribute__((noinline)) uint32_t pads_leds(int glow)
     return m;
 }
 static const char PD_HINT[] PD_RO = "PADS PLAY THEIR TRACKS\0" "PADS UNMUTE THEIR TRACKS\0" "PADS MUTE THEIR TRACKS\0"
-                              "PADS SEND TRACKS TO STEP 1";
+                              "PADS SEND TRACKS TO STEP 1\0" "TAP A PAD: ITS TRACK TO STEP 1\0" "HOLD A PAD: ITS TRACK MUTED";
 /* the picture: the page's name large, what the pads do, the six tracks (lit sounding, dim silent, dark muted) */
 static __attribute__((noinline)) void graph_pads(void)
 {
     uint32_t i, mode = pd_k[0];
-    page_big("PADS", str_nth(PD_HINT, mode == PM_PLAY ? (uint32_t)song.playing : mode + 1u));
+    /* (V10.8.86, the owner: "no entiendo qué hace el resto de las teclas, no se muestra en ningún lado") a black key
+     * held: what a pad does now; the two black keys' line, dim, under the tracks */
+    page_big("PADS", str_nth(PD_HINT, black_held(0) ? 4u : black_held(1) ? 5u : mode == PM_PLAY ? (uint32_t)song.playing
+                                                                                               : mode + 1u));
+    if (graph_h() >= 100u)
+        cv_text(8, 84, &AF_S, "BLACK 1 + PAD: RESET   BLACK 2 + PAD: MUTE", T_DIM);
     for (i = 0; i < NTRK; i++) {
         char n[3] = {'T', (char)('1' + i), 0};
         uint32_t st = pd_state(i);
@@ -146,7 +151,8 @@ static __attribute__((noinline)) void graph_pads(void)
 }
 static __attribute__((noinline)) uint32_t pads_sig(void)
 {
-    uint32_t i, h = (uint32_t)pd_k[0] | pd_k[1] << 2 | pd_k[2] << 3 | pd_k[3] << 5 | (uint32_t)song.playing << 6;
+    uint32_t i, h = (uint32_t)pd_k[0] | pd_k[1] << 2 | pd_k[2] << 3 | pd_k[3] << 5 | (uint32_t)song.playing << 6 |
+                      (uint32_t)black_held(0) << 7 | (uint32_t)black_held(1) << 8;
     for (i = 0; i < NTRK; i++)
         h = h * 3u + pd_state(i);
     return h * 2654435761u;

@@ -774,7 +774,7 @@ graph_lfodest 514 text cv_line_t cv_rect cv_text_r ed_cap heat_col lfo_cap lfo_w
 graph_lz_presets 722 text cv_clip_text cv_rect cv_text_fit cv_text_in cv_text_on cv_text_r eng_vis favorite_has fmt_int graph_h heat_col lz_mini_being preset_at preset_pos str_cpy str_eq str_nth tsel_p up_name ux_mix
 graph_lz_tools 514 text cv_frame cv_rect cv_text cv_text_in cv_text_on fmt_int graph_h str_cpy str_nth
 graph_morph 704 text an_morph bt_hw_seg cv_line_t cv_rect cv_text heat_col morph_wave pd_setup pd_wave str_cat str_cpy str_nth trk_eng
-graph_pads 166 text cv_text_flags page_big pd_state str_nth
+graph_pads 228 text black_held cv_text_flags graph_h page_big pd_state str_nth
 graph_proj 920 text cv_frame cv_rect cv_text cv_text_fit cv_text_in cv_text_on cv_text_r fmt_int graph_project_used lz_sec song_bars song_len_txt str_cat
 graph_project_used 270 text as_mix project_name
 graph_roll 2084 text bar_cells comp_col cur_page cv_frame cv_rect cv_text_r fmt_int lens_strip lz_comp_mark memcpy motion_lock_steps pr_bars pr_follow_bar pr_geom pr_head_col pr_head_step pr_heads pr_held pr_lit pr_row_y pr_src scale_mask st_micro step_ratchet str_cpy text_w trk_index
@@ -1249,7 +1249,7 @@ pads_frame 626 text black_held key_place pads_on pads_sig pd_play ui_say
 pads_knob 120 text
 pads_leds 116 text black_held key_place pd_state
 pads_on 54 text cur_page name_on
-pads_sig 76 text pd_state
+pads_sig 98 text black_held pd_state
 page_big 92 text cv_text face_has text_w
 page_desc 1832 text clay_desc eu_of str_nth track_desc trk_slot tsel_p
 page_desc_v 298 text

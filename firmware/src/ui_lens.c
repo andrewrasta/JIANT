@@ -111,10 +111,12 @@ static const nv_t CE_GLO[] = {NV("PADS", 0, 0, 0),   /* GLO > PADS: the performi
                               NV("MIXER", 0, 1, 0), NV("SENDS", 0, 1, 0),   /* (V10.8.3, the owner: LIVE's KEYS RAILS gone for the
                                                          * song mode's flash; JAM plays the sequences live) */
                               NV("GLOBAL", 0, 2, 1),   /* (V10.8.21, the owner: G.COMP gone for DRONE CLAY's flash) */
-                              NV("SYSTEM", 0, 2, 2), NV("KEY SPLIT", 0, 2, 2), NV("KEY SPLIT 2", 0, 2, 2)};   /* (V10.37) the performing pages first, the
+                              NV("SYSTEM", 0, 2, 2), NV("KEY SPLIT", 0, 2, 2), NV("KEY SPLIT 2", 0, 2, 2),
+                              NV("GLOBAL ENVELOPE", 0, 3, 1)};   /* (V10.8.89, the owner) every track's ENV scaled: a tab of
+                                                         * its own after SETUP (SETUP a GLO tap from MIXER as before) */   /* (V10.37) the performing pages first, the
                                                          * settings (GLOBAL, SYSTEM) last */   /* (0.9.9-seq2f) the global lane; (p2) LIVE first
                                                          * (ui_live.c) */
-static const ng_t CG_GLO[] = {{"PADS", 0}, {"MIXER", "MIX"}, {"SETUP", 0}};   /* (codex/coherence: SETUP, the
+static const ng_t CG_GLO[] = {{"PADS", 0}, {"MIXER", "MIX"}, {"SETUP", 0}, {"ENVELOPE", "ENV"}};   /* (codex/coherence: SETUP, the
                                                          * settings in one group: GLOBAL, SYSTEM, SYSTEM 2, KEY SPLIT) */   /* (five tabs of 44 px in the labels' face) */
 static const nv_t CE_ENV[] = {NV("ENV", 0, 0, 1), NV("ENV DEST", 0, 0, 1), NV("ENV 2", 0, 0, 1)};   /* (V10.8.35, the owner: STAGE gone) */   /* (V10.8.16, the owner: TRACKS, the six
                                                          * envelopes together, gone for ENV's layers' room) */   /* (V10.22: ENV 2) (codex/coherence) the track's pages first;

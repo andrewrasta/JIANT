@@ -150,6 +150,9 @@ typedef struct {
     uint8_t cln[NTRK][16];                     /* (V10.8.79) DRONE CLAY's lines (clay.c CL_LN: each MOD's 32 steps, the keys'):
                                                 * FUNC's 'C' 'K' block after MATH USER's (the last: an older firmware stops
                                                 * before it), when one is set; absent: none, the EUCLIDs */
+    int8_t ge[4];                              /* (V10.8.89) GLO > GLOBAL ENVELOPE (params.c genv_v, -19 .. 19): FUNC's 'G' 'E'
+                                                * block after 'C' 'K' (the last: an older firmware stops before it), when
+                                                * one is off its middle; absent (every project of before): OFF */
     uint8_t lf[4];                             /* (V10.7.62) LIFE (params.c life_v, 0..100): FUNC's 'L' 'F' block after
                                                 * MACROS', when any is set; absent: all 0 (off) */
     uint32_t sum;
@@ -659,7 +662,8 @@ static uint32_t proj_packed_size(const project_t *q)
     n = proj_blk(0, n, 0, q->dnz, sizeof q->dnz);       /* (V10.8.36) DIST NOISE, CHORUS MIX; (V10.8.37) KEY TRK */
     n = proj_blk(0, n, 0, q->gt, sizeof q->gt);         /* (V10.8.44) GATE */
     n = proj_blk(0, n, 0, q->ott, sizeof q->ott);       /* (V10.8.71) OTT */
-    return proj_blk(0, proj_mu_blk(0, n), 0, q->cln, sizeof q->cln);   /* (V10.8.75) MATH USER; (V10.8.79) CLAY's lines */
+    n = proj_blk(0, proj_mu_blk(0, n), 0, q->cln, sizeof q->cln);   /* (V10.8.75) MATH USER; (V10.8.79) CLAY's lines */
+    return proj_blk(0, n, 0, q->ge, sizeof q->ge);      /* (V10.8.89) GLOBAL ENVELOPE */
 }
 static int proj_split_ok(const uint8_t *s)
 {
@@ -862,7 +866,8 @@ static int proj_pack(project_store_t *out, const project_t *q)
     pos = proj_blk(b, pos, PB('O', 'T'), q->ott, sizeof q->ott);   /* (V10.8.71) the tracks' OTT (the last: an older
                                                          * firmware stops before it) */
     pos = proj_mu_blk(b, pos);                          /* (V10.8.75) MATH USER's formulas (the last) */
-    pos = proj_blk(b, pos, PB('C', 'K'), q->cln, sizeof q->cln);   /* (V10.8.79) DRONE CLAY's lines (the last) */
+    pos = proj_blk(b, pos, PB('C', 'K'), q->cln, sizeof q->cln);   /* (V10.8.79) DRONE CLAY's lines */
+    pos = proj_blk(b, pos, PB('G', 'E'), q->ge, sizeof q->ge);   /* (V10.8.89) GLOBAL ENVELOPE (the last) */
     memcpy(b + PROJC_PFX_OFF, q->pfx_lane, sizeof q->pfx_lane);
     b[PROJC_PFX_OFF + sizeof q->pfx_lane] = q->pfx_ltgt > 2u ? 0u : q->pfx_ltgt;
     for (i = 0; i < 4u; i++)
@@ -1244,6 +1249,8 @@ static int proj_unpack_c(project_t *q, const uint8_t *b)
         }
     memset(q->cln, 0, sizeof q->cln);                   /* (V10.8.79) DRONE CLAY's lines: as saved, else none */
     pos = proj_get(q->cln, b, pos, room, PB('C', 'K'), sizeof q->cln);
+    memset(q->ge, 0, sizeof q->ge);                     /* (V10.8.89) GLOBAL ENVELOPE: as saved, else OFF */
+    pos = proj_get(q->ge, b, pos, room, PB('G', 'E'), sizeof q->ge);
     proj_new_tracks(q, nt);                             /* (a FUNC of fewer tracks: the rest at power-on) */
     for (t = nt; t < NTRK; t++)
         memcpy(q->fm6[t], FM6_INIT, FM6_PACKED);
@@ -1382,7 +1389,10 @@ static __attribute__((noinline)) void proj_master_put(project_t *p)
         clay_pack(clay[k], p->clay[k]);
         memcpy(p->cln[k], clay[k] + CL_LN, 16u);
     }
-    for (k = 0; k < 4u; k++) p->eq[k] = (int8_t)eq_v[k];
+    for (k = 0; k < 4u; k++) {
+        p->eq[k] = (int8_t)eq_v[k];
+        p->ge[k] = (int8_t)genv_v[k];                   /* (V10.8.89) GLOBAL ENVELOPE */
+    }
     p->tp[0] = (uint8_t)tape_v[0]; p->tp[1] = (uint8_t)tape_v[1];
 }
 static void project_capture(project_t *p)
@@ -1646,7 +1656,10 @@ static int project_restore_runtime(const project_t *input)
     memcpy(dx_mot, p->dx_mot, sizeof dx_mot);           /* (0.5.1: the kit's X-MOD) */
     {                                                   /* (V10.58) the master's EQ and TAPE, as stored (was set by the read) */
         uint32_t k;
-        for (k = 0; k < 4u; k++) eq_v[k] = clamp(p->eq[k], -12, 12);
+        for (k = 0; k < 4u; k++) {
+            eq_v[k] = clamp(p->eq[k], -12, 12);
+            genv_v[k] = (int16_t)clamp(p->ge[k], -GE_MAX, GE_MAX);   /* (V10.8.89) GLOBAL ENVELOPE */
+        }
         tape_v[0] = p->tp[0] > 100u ? 100 : p->tp[0]; tape_v[1] = p->tp[1] > 100u ? 100 : p->tp[1];
         proj_mx_get(p);                                 /* (V10.7.59) the MACROS' routes */
         for (k = 0; k < 4u; k++) life_v[k] = p->lf[k] > 100u ? 100 : p->lf[k];   /* (V10.7.62) LIFE */
@@ -1766,7 +1779,7 @@ static __attribute__((noinline)) void system_init(void)   /* (snd8: out of its c
     for (i = 0; i < 5u; i++) kept[i] = song.g[KEEP[i]];
     for (i = 0; i < G_COUNT; i++) song.g[i] = GP[i].def;
     tape_v[0] = tape_v[1] = 0;                          /* (snd8) the master's TAPE out */
-    eq_v[0] = eq_v[1] = eq_v[2] = eq_v[3] = 0;          /* (p9) its EQ flat */
+    memset(eq_v, 0, sizeof eq_v);                       /* (p9) its EQ flat; (V10.8.89) GLOBAL ENVELOPE OFF */
     life_v[0] = life_v[1] = life_v[2] = life_v[3] = 0;  /* (V10.7.62) LIFE off */
     dx_gain = 0;                                        /* (V10.7.63) the kit's GAIN */
     memset(trk_gain, 0, sizeof trk_gain);               /* (V10.7.64) the tracks' GAIN */

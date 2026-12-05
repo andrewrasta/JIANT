@@ -388,7 +388,9 @@ static __attribute__((noinline)) void life_mod(track_t *t, int32_t *off)
         off[j] += (((x * a) >> 6) * (pd->max - pd->min)) >> 15;
     }
 }
-static void (*const volatile LIFE_MOD)(track_t *, int32_t *) = life_mod;   /* (mod_begin's RAM copy: its reach) */
+static void genv_mod(track_t *t, int32_t *off);
+static void (*const volatile LIFE_MOD)(track_t *, int32_t *) = genv_mod;   /* (mod_begin's RAM copy: its reach; V10.8.89:
+                                                         * genv_mod, life_mod first) */
 
 /* (BYTE's 1adbf0a6) a per-block destination id moved by x, Q15 of its range: its slot among the block's, kept to put back */
 static void clay_off(const track_t *t, mod_t *mp, int32_t *off, uint32_t id, int32_t x)
@@ -407,6 +409,28 @@ static void clay_off(const track_t *t, mod_t *mp, int32_t *off, uint32_t id, int
         mp->nk++;
     }
     off[j] += (x * (id == P_LRATE ? 127 : pd->max - pd->min)) >> 15;
+}
+/* (V10.8.89) GLO > GLOBAL ENVELOPE (params.c genv_v) on track t, once a part's block while a knob is off its middle: ATK
+ * DEC REL each moved by its knob's steps (their times x 10000^(k/127)), SUS times that factor (GENV_F), and a kit's DECAY
+ * (P_E3: its hits') moved by DECAY's steps x1.5 (the kit's 9 octaves over 127 against ENV's 13.3: the same factor), added
+ * to what the slots move them by (clay_off: d steps of the 0..127 range, d * 258 + 1 above 0), put back by mod_end. A
+ * parameter with no room left among the block's stays as it is */
+static __attribute__((noinline)) void genv_mod(track_t *t, int32_t *off)
+{
+    uint32_t k;
+    life_mod(t, off);                                   /* (LIFE's and a punch-in key's routes; none on: nothing) */
+    if (!GENV_ON)
+        return;
+    for (k = 0; k < 5u; k++) {
+        int32_t g = genv_v[k & 3u], v = t->p[P_ATK + (k & 3u)], f = GENV_F[g < 0 ? -g : g], d = v + g;
+        if (k == 2u)
+            d = g > 0 ? (v * f + 32) >> 6 : (v * 64 + f / 2) / f;
+        d = clamp(d, 0, 127) - v;
+        if (k == 4u)
+            d = t->engine == ENGI_DRUM ? genv_v[1] + (genv_v[1] >> 1) : 0;
+        if (d)
+            clay_off(t, &MOD, off, k < 4u ? P_ATK + k : P_E3, d * 258 + (d > 0));
+    }
 }
 /* (FM) a destination's knob: CUTOFF on the engines whose filter is the track's (as the matrix), ANALOG's its E5 */
 static uint32_t clay_param(const track_t *t, uint32_t d)
@@ -463,7 +487,7 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
     for (k = 0; k < NMSLOT; k++)
         if (p[P_M1SRC + 3u * k] && p[P_M1DST + 3u * k] && p[P_M1AMT + 3u * k])
             break;
-    if (k == NMSLOT && !mx_trk && !life_on && !pkr_v && !cl)
+    if (k == NMSLOT && !mx_trk && !life_on && !pkr_v && !cl && !GENV_ON)   /* (V10.8.89: GLOBAL ENV) */
         return 0;
     lfo = mulq15(t->lfo_val, t->lfo_fade);              /* (the LFO of the block before: track_render ticks it) */
     for (j = k; j < NMSLOT; j++)
@@ -522,7 +546,8 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
     if (cl)                                             /* (V10.8.21, BYTE's) DRONE CLAY's four (out of mod_begin's
                                                          * budget: its own function) */
         clay_mod(mp, t, tr, off);
-    if (life_on || pkr_v)                               /* (V10.7.62) LIFE's routes; (V10.7.66) a punch-in key's */
+    if (life_on || pkr_v || GENV_ON)                    /* (V10.7.62) LIFE's routes; (V10.7.66) a punch-in key's; (V10.8.89)
+                                                         * GLOBAL ENVELOPE's (genv_mod, life_mod first) */
         LIFE_MOD(t, off);
     for (j = 0; j < mp->nk; j++) {
         uint32_t id = mp->kid[j];

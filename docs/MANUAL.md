@@ -186,7 +186,7 @@ The names below are the ones the firmware uses (the HARDWARE CALIBRATION screen 
 | **FX** | The FX section: from elsewhere the page last shown; inside, the next module: **TRACK → BUSES → DELAY → REVERB → CHORUS → SLICER → PUNCH IN → MASTER** (MASTER · TAPE · EQ), round. | **Punch-in FX** layer. |
 | **SCL** | The SCL section (0.9.2: its own, ARP apart): **KEY → CHORD → SCENE** (V10.24). | **SCL** layer: keys set the root. |
 | **EDIT** | The EDIT section: from elsewhere the page last shown (one memory for the synths, one each for FM6 and DRUM); inside the next group: **SOUND → TONE → FOCUS** (FM6: SOUND → TONE → OPERATOR; DRUM: KIT → SOUND → LEVELS → TONE). Always EDIT (0.9.2: clearing a step is SEQ + G5, renaming SAVE + C5). A step held + EDIT still clears that step's locks. | **EDIT** layer: INIT, RECALL, DRUM-X sound mutes, SELECT the sound dice. Held + KNOB 1–4: **MOMENTARY** (the page under, put back when let go). |
-| **GLO** | The GLO section: from elsewhere the page last shown; inside **PADS → MIX → SETUP**, round (at power-on MIXER; PADS, the keys as pads, first, where LIVE was until V10.8.3; G.COMP gone in V10.8.21; SETUP holds GLOBAL, SYSTEM and KEY SPLIT). | **GLO** layer: mutes, solos, levels, tap tempo, UNDO. |
+| **GLO** | The GLO section: from elsewhere the page last shown; inside **PADS → MIX → SETUP → ENV**, round (at power-on MIXER; PADS, the keys as pads, first, where LIVE was until V10.8.3; G.COMP gone in V10.8.21; SETUP holds GLOBAL, SYSTEM and KEY SPLIT; ENV, V10.8.89, the GLOBAL ENVELOPE). | **GLO** layer: mutes, solos, levels, tap tempo, UNDO. |
 | **SAVE** | The SAVE section: from elsewhere the page last shown, and USER or PART SLOTS come with their **SAVE already picked** (SAVE, OCT+, OCT+ as before); inside **TOOLS → SONG → PROJECT → SOUND**, round (V10.2: the song first; at power-on TIMELINE; V10.7.22: TOOLS, with CLEAR PROJECT, the first page, one SELECT left of TIMELINE). | **SAVE** layer: play/store parts live; C5 NAME. |
 | **ARP** | The ARP section (ARP · ARP 2, one group): from elsewhere the page last shown; inside, back to ARP. A chord held + ARP during step recording still arpeggiates it. | (no layer) |
 | **SEQ** | The SEQ section: from elsewhere the page last shown (at power-on STEP, the piano roll); inside the next group (V10.6): **STEP → PATTERN → EUCLID → PLAYHEADS → STRETCH → COMP → AUTO → TRACK GEN**, round. | **SEQ TOOLS** layer (on every SEQ page); G5 CLR STEP. |
@@ -405,7 +405,7 @@ it was in 0.9.1, with its knobs and its picture (the ones 0.8.5's lenses drew).
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · KIT 3 · KIT 4 — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **LEVELS**: LEVELS · LEVELS 2 — **TONE**: X-MOD · FILTER · STEREO · PLAY | 14 |
 | **SEQ** | (V10.6) **STEP**: STEP — **PATTERN**: LENGTH · RHYTHM · TRACK — **EUCLID**: EUCLID · MODES · MUTATE — **PLAYHEADS**: PLAYHEADS — **STRETCH**: STRETCH — **COMP**: COMP · COMP 2 — **AUTO**: AUTOMATION · AUTO LIST · LYRIC STEP (VOICE) — **TRACK GEN**: TRACK GEN | 15 |
 | **FX** | **TRACK**: SENDS · DIST · AUTO PAN — **BUSES**: BUSES — **DELAY**: DLY · DLY 2 · DLY 3 — **REVERB**: REVERB · REVERB 2 · GATE — **CHORUS**: CHORUS — **SLICER**: SLICER · SL BUS · SL BUS 2 · SL PITCH — **PUNCH IN**: PUNCH IN — **MASTER**: MASTER · TAPE · EQ | 18 |
-| **GLO** | **PADS**: PADS — **MIX**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 | 7 |
+| **GLO** | **PADS**: PADS — **MIX**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 — **ENV**: GLOBAL ENVELOPE | 8 |
 | **ENV** | **ENV**: ENV · ENV DEST · ENV 2 — **STAGE**: STAGE — **TRACKS**: TRACKS (codex/coherence: last; TRACKS DEST gone, ENV DEST's twin) | 5 |
 | **LFO** | **MOD**: MOD — **LFO**: LFO · LFO DEST — **MSEQ**: MSEQ · MSEQ 2 | 5 |
 | **SCL** | **KEY**: SCL — **CHORD**: CHORD — **SCENE**: SCENE (V10.24) | 3 |
@@ -547,7 +547,7 @@ since 0.6.51: every project opens as it was.
 | SWARM, SWARM 2 (V10.6z6) | SIDE (FAR / NEAR) | that side's RATE, MOVE, TONE / NOISE, MOD | | (SWARM 2: NOW, the morph and its source) | EXT with SOURCE SWARM |
 | FOCUS (0.8.5) | PARAM (E1–E8) | its value | SRC (the MOD slot on it) | AMT | the synths (not FM6, DRUM) |
 
-**GLO** (PADS, GLOBAL and SYSTEM are global; MIXER is per track)
+**GLO** (PADS, GLOBAL, SYSTEM and GLOBAL ENVELOPE are global; MIXER is per track)
 
 | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
@@ -559,6 +559,7 @@ since 0.6.51: every project opens as it was.
 | G.COMP, G.COMP 2 (were COMPS; gone in V10.8.21) | the global lane's step components (V10.37: right after MIX) | | | |
 | GLOBAL | BPM | SWING | CLOCK | TUNE |
 | SYSTEM | TRACKS | LOAD | ROUTE | CPU (%) |
+| GLOBAL ENVELOPE (V10.8.89) | ATK (**OFF**, x0.25 … x3.97) | DEC (same) | SUS (same, the level) | REL (same) |
 
 **SAVE**
 
@@ -2375,7 +2376,7 @@ curve where the bar would be.
 ### PADS (GLO › PADS)
 
 The keys become pads, one per track, as on an MPC: you play the patterns with your fingers, with the transport stopped
-or running. GLO's first page (a GLO tap from SETUP, or SELECT left of MIXER; GLO still opens on the MIXER).
+or running. GLO's first page (a GLO tap from ENV, or SELECT left of MIXER; GLO still opens on the MIXER).
 
 - **White keys 1–6** (F3 … D4) are the pads of T1–T6 (T5 and T6 only with TRACKS 6). The other white keys do nothing
   yet; they stay dark.
@@ -2408,6 +2409,32 @@ mid-set must not change what your fingers do. At power-on they are PLAY, RESTART
 
 Not in stopped PLAY: automation, C.LEN, PLAYHEADS and recording (they belong to the transport). With an external
 clock (GLOBAL CLOCK USB or TRS) and its transport stopped, the pads play at the internal tempo (GLOBAL BPM).
+
+### GLOBAL ENVELOPE (GLO › ENV, V10.8.89)
+
+Lengthen or shorten the envelopes of every track at once, without touching any track's own settings: one knob makes
+every decay longer, another every release shorter. GLO's last tab: a GLO tap from SETUP (MIXER → SETUP → ENV → PADS),
+or SELECT on past KEY SPLIT 2.
+
+| KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- |
+| ATK (attack) | DEC (decay) | SUS (sustain) | REL (release) |
+
+- Each knob has 19 steps on each side of the middle. The middle is **OFF**: the tracks sound exactly as they are, bit
+  for bit (nothing runs).
+- **Right** makes that stage longer on every track, up to **x3.97** (about four times); **left** makes it shorter, down
+  to **x0.25** (a quarter). The card shows the factor: x1.55, x2.06, x0.48 … Each step is one step of ENV's own knob
+  (ENV's times go from 1 ms to 10 s over 127 steps), so every track gets the same factor whatever its own value: DECAY
+  at x2.06 (10 steps right) doubles every track's decay.
+- **SUS** multiplies each track's sustain level by its factor (x0.25 … x3.97), up to the top.
+- **What it changes**: the ENV page's envelope of every track — a synth's amplitude envelope (and ENV DEST, which rides
+  it), FM6 through the envelope it takes from ENV, a DRUM kit's ENV — and a DRUM kit's hits: their DECAY follows the
+  DEC knob (x2.06: every hit rings about twice as long). **What it leaves alone**: ENV 2, the filters' own envelopes
+  and FM6's per-operator envelopes (only the amplitude envelope and a kit's DECAY, so the sound's character stays).
+- It works like a modulation: no track's knob moves (ENV still shows each track's own value) and back at OFF
+  everything is as it was. A stage already at its end (DECAY 127) cannot go further; at 0 it cannot go shorter.
+- A change is heard on the next block (~1.5 ms); a drum hit already ringing may keep the decay it started with.
+- **Saved with the project** (FUNC's 'G' 'E' block). Projects from before load with it OFF; CLEAR PROJECT sets it OFF.
 
 ### Live sequences: GLO › LIVE (0.9.11)
 

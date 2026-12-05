@@ -597,6 +597,32 @@ static int32_t semi_snap(int32_t v)
             best = C[i];
     return best;
 }
+/* (V10.8.89, the owner: "una página GLOBAL ENVELOPE ... cada etapa del ADSR en off deje como están los canales y cada uno
+ * aumenta proporcionalmente, por ejemplo el decay en todas las pistas") GLO > GLOBAL ENVELOPE: KNOB 1..4 ATTACK DECAY
+ * SUSTAIN RELEASE, -19 .. 19 each, 0 (the middle) OFF: every track's ENV as it is. Each step one of the times' own steps
+ * (ENV's knobs: 1 ms .. 10 s, x10000 over 127, so +k is every time x 10000^(k/127)): +19 x3.97, -19 x0.25, the same factor
+ * on every track whatever its own value; SUSTAIN its level times that factor (up to the top). The ENV page's envelope of
+ * every track (a synth's amplitude, and ENV DEST through it; a kit's ENV) and a kit's hits' DECAY (DECAY x1.5 in the kit's
+ * own steps: 9 octaves over 127); ENV 2, the filters' and the operators' own envelopes as they are. Applied a block at a
+ * time in the matrix's place (mod.c genv_mod, mod_begin): every knob OFF, nothing runs, the sound bit for bit. Kept with
+ * the project ('G' 'E', project.c; absent: OFF) */
+#define ID_GE0 0xB4u                                    /* (past OTT's ids, under DRONE CLAY's) */
+#define GE_MAX 19
+_Static_assert(P_COUNT < ID_GE0 && ID_GE0 + 4u <= ID_CL0, "GLOBAL ENV's ids between the parameters and CLAY's");
+#define ID_EQ0 0xE0u
+static const param_desc_t EQ_DESC[8] __attribute__((section(".rodata.tape"))) = {   /* (V10.8.89: GLOBAL ENVELOPE's after
+                                                         * the EQ's, ENV's names and icons; flash: one table, one store) */
+    PD("LOW", F_INT, -12, 12, 0), PD("LO MID", F_INT, -12, 12, 0), PD("HI MID", F_INT, -12, 12, 0), PD("HIGH", F_INT, -12, 12, 0),
+    PD("ATK", F_INT, -GE_MAX, GE_MAX, 0), PD("DEC", F_INT, -GE_MAX, GE_MAX, 0), PD("SUS", F_INT, -GE_MAX, GE_MAX, 0),
+    PD("REL", F_INT, -GE_MAX, GE_MAX, 0)};
+#define GENV_DESC (EQ_DESC + 4)
+static union { int16_t v[8]; uint32_t w[4]; } eqg __attribute__((section(".bss.tape")));   /* (out of the merged statics, as
+                                                         * fx.c's djf) the master's EQ, then GLOBAL ENVELOPE's four */
+#define eq_v eqg.v
+#define genv_v (eqg.v + 4)
+#define GENV_ON (eqg.w[2] | eqg.w[3])                   /* (a knob of GLOBAL ENVELOPE off its middle) */
+static const uint8_t GENV_F[GE_MAX + 1] __attribute__((section(".rodata.tape"))) =   /* 10000^(k/127), Q6 */
+    {64, 69, 74, 80, 86, 92, 99, 106, 114, 123, 132, 142, 153, 164, 177, 190, 204, 220, 236, 254};
 static void param_format(const param_desc_t *d, int32_t v, char *val, const char **unit)
 {
     *unit = "";
@@ -626,6 +652,17 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         static const param_desc_t SEMI = {0, F_SEMI, 0, 0, 0, 0};
         d = &SEMI;
         v = 64 - v;
+    }
+    if (d >= GENV_DESC && d < GENV_DESC + 4) {          /* (V10.8.89) GLOBAL ENV: OFF, else its factor x0.25 .. x3.97 */
+        int32_t f = GENV_F[v < 0 ? -v : v];
+        fmt_named = 1;
+        str_cpy(val, "OFF", 6);
+        if (v) {
+            val[0] = 'x';
+            val[1] = '0';                               /* (x0.25: under 1 its 0) */
+            fmt_fix(val + 1 + (v < 0), v > 0 ? (f * 100 + 32) >> 6 : (6400 + f / 2) / f, 2);
+        }
+        return;
     }
     if (d == &VCONS_DESC) {                             /* (V10.6y) VOICE's CONS: 50 .. 400 % */
         fmt_int(val, (int32_t)vcons_q6(v) * 100 / 64);
@@ -829,10 +866,6 @@ static const param_desc_t VIS_DESC[4] = {PD("DENSITY", F_PCT, 0, 100, 0), PD("WO
                                          PEN("PALETTE", N_VPAL, 0), PD("REACT", F_PCT, 0, 100, 0)};
 static int16_t vis_v[4] __attribute__((section(".bss.tape")));
 static uint16_t vis_seed __attribute__((section(".bss.tape")));   /* (0: not set yet: vis_fig sets the knobs' defaults) */
-#define ID_EQ0 0xE0u
-static const param_desc_t EQ_DESC[4] __attribute__((section(".rodata.tape"))) = {
-    PD("LOW", F_INT, -12, 12, 0), PD("LO MID", F_INT, -12, 12, 0), PD("HI MID", F_INT, -12, 12, 0), PD("HIGH", F_INT, -12, 12, 0)};
-static int16_t eq_v[4] __attribute__((section(".bss.tape")));   /* (out of the merged statics, as fx.c's djf) */
 /* (V10.8.71, JIANT BYTE 43923fd4's, GPL) FX > OTT, a track each (fx.c ott_block): DEPTH (0: off, the track's chain as
  * before, bit for bit, not run), TIME (the envelopes' release, the attack's index 50 under it; V10.8.72: 48, ~32 ms back and 1 ms up, pumping with
  * the kick; a V10.8.71 file's TIME, kept less its default, comes 24 lower), UP/DN (- less upward, + less downward), X-OVER (the two bands' split). Not track parameters (as DIST's NOISE): kept with the project ('O' 'T',
@@ -841,7 +874,7 @@ static int16_t eq_v[4] __attribute__((section(".bss.tape")));   /* (out of the m
  * Studio protocol as it was) */
 #define ID_OT0 0xB0u
 enum { OT_DEPTH, OT_TIME, OT_UPDN, OT_XO, OT_N };
-_Static_assert(P_COUNT < ID_OT0 && ID_OT0 + OT_N <= ID_CL0 && MOT_DJF < ID_OT0, "OTT's ids between the parameters and CLAY's");
+_Static_assert(P_COUNT < ID_OT0 && ID_OT0 + OT_N <= ID_GE0 && MOT_DJF < ID_OT0, "OTT's ids between the parameters and GLOBAL ENV's");
 static const param_desc_t OTT_DESC[OT_N] __attribute__((section(".rodata.tape"))) = {
     PD("DEPTH", F_PCT, 0, 100, 0), PD("TIME", F_TIME, 30, 100, 48), PD("UP/DN", F_BIPCT, -64, 63, 0),
     PD("X-OVER", F_CUTOFF, 15, 100, 37)};
@@ -956,8 +989,9 @@ static const page_t PAGES[] = {
     {"KEY SPLIT 2", FAM_GLO, SC_GLOBAL, GR_SPLIT2, {0xFF, 0xFF, 0xFF, 0xFF}},
     {"LYRIC STEP", FAM_SEQ, SC_TRACK, GR_LYRSTEP, {0xFF,0xFF,0xFF,0xFF}},
     {"TRACK GEN", FAM_SEQ, SC_TRACK, GR_TRACKGEN, {0xFF,0xFF,0xFF,0xFF}},   /* (codex/coherence: was GENERATE, beside HOME's GENE) */
-    {"" /* G.COMP */, FAM_GLO, SC_GLOBAL, GR_GCOMP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (0.9.9-seq2f) the global lane's step: ACTION
-                                                         * LENGTH CONDITION VALUE (ui_input.c gco_knob) */
+    {"GLOBAL ENVELOPE", FAM_GLO, SC_GLOBAL, GR_NONE, {ID_GE0, ID_GE0 + 1u, ID_GE0 + 2u, ID_GE0 + 3u}},   /* (V10.8.89) GLO >
+                                                         * GLOBAL ENVELOPE, in G.COMP's row (gone; the index kept): (0.9.9-seq2f)
+                                                         * the global lane's step: ACTION LENGTH CONDITION VALUE */
     {"" /* G.COMP 2 */, FAM_GLO, SC_GLOBAL, GR_GCOMP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* .. its TRACKS, MONO / POLY (codex/coherence:
                                                          * G.COMP, was COMPS, SEQ > COMP's name and an S) */
     {"PRESETS", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* browser: PRESETS knob / KNOB 1 */
@@ -1080,9 +1114,10 @@ static __attribute__((noinline)) const param_desc_t *page_desc_v(uint32_t id, in
         *valp = &mx_ui[id - ID_MX0];
         return &MX_DESC[id - ID_MX0];
     }
-    if (id >= ID_EQ0 && id < ID_EQ0 + 4u) {           /* (p9) the master's EQ */
-        *valp = &eq_v[id - ID_EQ0];
-        return &EQ_DESC[id - ID_EQ0];
+    if (id - ID_EQ0 < 4u || id - ID_GE0 < 4u) {       /* (p9) the master's EQ; (V10.8.89) GLO > GLOBAL ENVELOPE */
+        uint32_t k = id - ID_EQ0 < 4u ? id - ID_EQ0 : id - ID_GE0 + 4u;
+        *valp = eq_v + k;
+        return EQ_DESC + k;
     }
     if (id == ID_TAPE || id == ID_TWOW) {
         *valp = &tape_v[id - ID_TAPE];
@@ -1138,7 +1173,8 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         *valp = &trks_ui;
         return &TRKS_DESC;
     }
-    if ((id >= ID_TAPE && id <= ID_LMODE) || (id >= ID_EQ0 && id < ID_EQ0 + 4u) || (id >= ID_MX0 && id < ID_MX0 + 4u))   /* (0.9.18) the LFO's MODE and PHASE;
+    if ((id >= ID_TAPE && id <= ID_LMODE) || (id >= ID_EQ0 && id < ID_EQ0 + 4u) || (id >= ID_MX0 && id < ID_MX0 + 4u) ||
+        id - ID_GE0 < 4u)   /* (0.9.18) the LFO's MODE and PHASE;
                                                          * (snd8) the master's TAPE; (p9) its EQ */
         return page_desc_v(id, valp);
     if (ENGINES[eng_idx(TSEL->eng_req)] == &ENG_DRUM && pg->fam == FAM_EDIT && pg->scope == SC_ENGINE &&

@@ -197,7 +197,7 @@ Los nombres de abajo son los que usa el firmware (la pantalla HARDWARE CALIBRATI
 | **FX** | La sección FX: desde otro lado, la última página mostrada; adentro, el módulo siguiente: **TRACK → BUSES → DELAY → REVERB → CHORUS → SLICER → PUNCH IN → MASTER** (MASTER · TAPE · EQ), en ronda. | Capa de **FX punch-in**. |
 | **SCL** | La sección SCL (0.9.2: propia, separada de ARP): **KEY → CHORD → SCENE** (V10.24). | Capa **SCL**: las teclas fijan la tónica. |
 | **EDIT** | La sección EDIT: desde otro lado, la última página mostrada (una memoria para los sintes y una para FM6 y otra para DRUM); adentro el grupo siguiente: **SOUND → TONE → FOCUS** (FM6: SOUND → TONE → OPERATOR; DRUM: KIT → SOUND → LEVELS → TONE). Siempre EDIT (0.9.2: borrar un paso es SEQ + G5, renombrar SAVE + C5). Un paso mantenido + EDIT sigue borrando los locks de ese paso. | Capa **EDIT**: INIT, RECALL, mutes de los sonidos de DRUM-X, SELECT los dados de sonido. Mantenido + KNOB 1–4: **MOMENTARY** (la página de abajo, vuelve al soltar). |
-| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **PADS → MIX → SETUP**, en ronda (al prender MIXER; PADS, las teclas como pads, primero, donde estuvo LIVE hasta la V10.8.3; G.COMP se fue en la V10.8.21; SETUP junta GLOBAL, SYSTEM y KEY SPLIT). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
+| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **PADS → MIX → SETUP → ENV**, en ronda (al prender MIXER; PADS, las teclas como pads, primero, donde estuvo LIVE hasta la V10.8.3; G.COMP se fue en la V10.8.21; SETUP junta GLOBAL, SYSTEM y KEY SPLIT; ENV, V10.8.89, el GLOBAL ENVELOPE). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
 | **SAVE** | La sección SAVE: desde otro lado, la última página mostrada, y USER o PART SLOTS llegan con su **SAVE ya elegido** (SAVE, OCT+, OCT+ como antes); adentro **TOOLS → SONG → PROJECT → SOUND**, en ronda (V10.2: primero el tema; al prender TIMELINE; V10.7.22: TOOLS, con CLEAR PROJECT, es la primera página, un paso de SELECT a la izquierda de TIMELINE). | Capa **SAVE**: tocar/guardar secciones en vivo; C5 NAME. |
 | **ARP** | La sección ARP (ARP · ARP 2, un grupo): desde otro lado, la última página mostrada; adentro, vuelve a ARP. Un acorde mantenido + ARP al grabar por pasos lo sigue arpegiando. | (sin capa) |
 | **SEQ** | La sección SEQ: desde otro lado, la última página mostrada (al encender STEP, el piano roll); adentro el grupo siguiente (V10.6): **STEP → PATTERN → EUCLID → PLAYHEADS → STRETCH → COMP → AUTO → TRACK GEN**, en ronda. | Capa **SEQ TOOLS** (en todas las páginas SEQ); G5 CLR STEP. |
@@ -425,7 +425,7 @@ la misma de la 0.9.1, con sus perillas y su dibujo (los que dibujaban las lentes
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · KIT 3 · KIT 4 — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **LEVELS**: LEVELS · LEVELS 2 — **TONE**: X-MOD · FILTER · STEREO · PLAY | 14 |
 | **SEQ** | (V10.6) **STEP**: STEP — **PATTERN**: LENGTH · RHYTHM · TRACK — **EUCLID**: EUCLID · MODES · MUTATE — **PLAYHEADS**: PLAYHEADS — **STRETCH**: STRETCH — **COMP**: COMP · COMP 2 — **AUTO**: AUTOMATION · AUTO LIST · LYRIC STEP (VOICE) — **TRACK GEN**: TRACK GEN | 15 |
 | **FX** | **TRACK**: SENDS · DIST · AUTO PAN — **BUSES**: BUSES — **DELAY**: DLY · DLY 2 · DLY 3 — **REVERB**: REVERB · REVERB 2 · GATE — **CHORUS**: CHORUS — **SLICER**: SLICER · SL BUS · SL BUS 2 · SL PITCH — **PUNCH IN**: PUNCH IN — **MASTER**: MASTER · TAPE · EQ | 18 |
-| **GLO** | **PADS**: PADS — **MIX**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 | 7 |
+| **GLO** | **PADS**: PADS — **MIX**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 — **ENV**: GLOBAL ENVELOPE | 8 |
 | **ENV** | **ENV**: ENV · ENV DEST · ENV 2 — **STAGE**: STAGE — **TRACKS**: TRACKS (codex/coherence: al final; TRACKS DEST, gemela de ENV DEST, ya no está) | 5 |
 | **LFO** | **MOD**: MOD — **LFO**: LFO · LFO DEST — **MSEQ**: MSEQ · MSEQ 2 | 5 |
 | **SCL** | **KEY**: SCL — **CHORD**: CHORD — **SCENE**: SCENE (V10.24) | 3 |
@@ -571,7 +571,7 @@ PHASE −1, como desde 0.6.51: todo proyecto abre como estaba.
 | SWARM, SWARM 2 (V10.6z6) | SIDE (FAR / NEAR) | los RATE, MOVE, TONE / NOISE, MOD de ese lado | | (SWARM 2: NOW, el morph y su fuente) | EXT con SOURCE SWARM |
 | FOCUS (0.8.5) | PARAM (E1–E8) | su valor | SRC (el slot de MOD sobre él) | AMT | los sintes (no FM6, DRUM) |
 
-**GLO** (PADS, GLOBAL y SYSTEM son globales; MIXER es por pista)
+**GLO** (PADS, GLOBAL, SYSTEM y GLOBAL ENVELOPE son globales; MIXER es por pista)
 
 | Página | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
@@ -582,6 +582,7 @@ PHASE −1, como desde 0.6.51: todo proyecto abre como estaba.
 | SENDS (0.8.5) | CHORUS | DLY | REV | — (los de la pista seleccionada, como FX > SENDS) |
 | GLOBAL | BPM | SWING | CLOCK | TUNE |
 | SYSTEM | TRACKS | LOAD | ROUTE | CPU (%) |
+| GLOBAL ENVELOPE (V10.8.89) | ATK (**OFF**, x0.25 … x3.97) | DEC (igual) | SUS (igual, el nivel) | REL (igual) |
 
 **SAVE**
 
@@ -2505,7 +2506,7 @@ pequeña curva de respuesta donde iría la barra.
 ### PADS (GLO › PADS)
 
 Las teclas se vuelven pads, uno por pista, como en una MPC: tocás los patrones con los dedos, con el transporte parado
-o andando. Es la primera página de GLO (un toque de GLO desde SETUP, o SELECT a la izquierda de MIXER; GLO sigue
+o andando. Es la primera página de GLO (un toque de GLO desde ENV, o SELECT a la izquierda de MIXER; GLO sigue
 abriendo en el MIXER).
 
 - **Teclas blancas 1–6** (F3 … D4): los pads de T1–T6 (T5 y T6 solo con TRACKS 6). Las otras teclas blancas todavía
@@ -2541,6 +2542,36 @@ set no tiene que cambiar lo que hacen tus dedos. Al prender: PLAY, RESTART, 1/16
 
 En PLAY parado no corren la automatización, C.LEN, PLAYHEADS ni la grabación (son del transporte). Con un clock
 externo (GLOBAL CLOCK USB o TRS) y su transporte parado, los pads tocan al tempo interno (GLOBAL BPM).
+
+### GLOBAL ENVELOPE (GLO › ENV, V10.8.89)
+
+Alargá o acortá las envolventes de todas las pistas a la vez, sin tocar lo que tiene cada pista: una perilla alarga
+todos los decays, otra acorta todos los releases. Es la última solapa de GLO: un toque de GLO desde SETUP (MIXER →
+SETUP → ENV → PADS), o SELECT pasando KEY SPLIT 2.
+
+| KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- |
+| ATK (ataque) | DEC (decay) | SUS (sustain) | REL (release) |
+
+- Cada perilla tiene 19 pasos a cada lado del medio. El medio es **OFF**: las pistas suenan exactamente como están, bit
+  por bit (no corre nada).
+- **A la derecha** esa etapa se alarga en todas las pistas, hasta **x3.97** (unas cuatro veces); **a la izquierda** se
+  acorta, hasta **x0.25** (la cuarta parte). La tarjeta muestra el factor: x1.55, x2.06, x0.48 … Cada paso es un paso
+  de la perilla del propio ENV (los tiempos de ENV van de 1 ms a 10 s en 127 pasos), así que todas las pistas reciben
+  el mismo factor, tengan el valor que tengan: DECAY en x2.06 (10 pasos a la derecha) duplica el decay de todas.
+- **SUS** multiplica el nivel de sustain de cada pista por su factor (x0.25 … x3.97), hasta el tope.
+- **Qué cambia**: la envolvente de la página ENV de cada pista — la envolvente de amplitud de un sinte (y ENV DEST, que
+  va con ella), FM6 a través de la envolvente que toma de ENV, el ENV de un kit DRUM — y los golpes de un kit DRUM: su
+  DECAY sigue a la perilla DEC (x2.06: cada golpe suena más o menos el doble). **Qué no toca**: ENV 2, las envolventes
+  propias de los filtros y las de cada operador de FM6 (solo la de amplitud y el DECAY del kit, así el carácter del
+  sonido queda).
+- Funciona como una modulación: ninguna perilla de pista se mueve (ENV sigue mostrando el valor propio de cada pista) y
+  al volver a OFF todo queda como estaba. Una etapa que ya está en su punta (DECAY 127) no puede ir más allá; en 0 no
+  se acorta más.
+- Un cambio se oye en el bloque siguiente (~1,5 ms); un golpe de batería que ya está sonando puede quedarse con el
+  decay con el que arrancó.
+- **Se guarda con el proyecto** (el bloque 'G' 'E' de FUNC). Los proyectos de antes cargan con OFF; CLEAR PROJECT lo
+  pone en OFF.
 
 ### Secuencias en vivo: GLO › LIVE (0.9.11)
 

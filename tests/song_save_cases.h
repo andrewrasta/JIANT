@@ -44,6 +44,87 @@ static void song_fixture(void)
     index_before = song_idx;
 }
 
+/* (loop save) SAVE > PROJECTS, SAVE, LOOP: the music now into ONE part of the destination (song_save_loop: 1 + the part,
+ * NAME's KNOB 3), its other parts and its arrangement as they were (was: always into A, B-D and the rows cleared) */
+static int ls_note(uint32_t n, uint32_t s)              /* project n's part s in flash: T1's first note, -1 empty */
+{
+    uint32_t obj = n ? OBJ_SONG1 + (n - 1u) * 4u + s : OBJ_PROJECT0 + s;
+    if (st_load(obj, &proj_wire, sizeof proj_wire) != sizeof proj_wire ||
+        !proj_import(&proj_scratch, &proj_wire, sizeof proj_wire)) return -1;
+    return proj_scratch.t[0].step[0].note[0];
+}
+static int loop_save_test(void)
+{
+    int bad = 0, ok;
+    char name[13];
+    chain_config_t rows;
+    project_store_t keep[4];
+    song_fixture();                              /* project 1: A..D 48 49 90 51, four rows */
+    song_save_loop = 0;
+    ok = !song_save_as(1, "FULL") && !song_erase_parts(1, 4u);   /* .. its C erased (and its row) */
+    ok &= lib_scan(1, name) == 11u && ls_note(1, 0) == 48 && ls_note(1, 1) == 49 && ls_note(1, 3) == 51;
+    rows = song_idx.rows[1];
+    trk[0].step[0].note[0] = 77;                 /* the loop now */
+    song_save_loop = 1u + 2u;                    /* LOOP into C, the free one */
+    ok &= !song_save_as(1, "NEW LOOP");
+    ok &= ls_note(1, 2) == 77 && ls_note(1, 0) == 48 && ls_note(1, 1) == 49 && ls_note(1, 3) == 51;
+    ok &= lib_scan(1, name) == 15u && !strcmp(name, "FULL");
+    ok &= !memcmp(&rows, &song_idx.rows[1], sizeof rows) && song_cur == 0 && chain_config.count == 4;
+    memset(&song_idx, 0, sizeof song_idx);
+    song_index_load();                           /* as on reboot */
+    ok &= !memcmp(&rows, &song_idx.rows[1], sizeof rows);
+    bad += check("SAVE LOOP into a free part of another project: only that part written, A B D and its rows kept", ok);
+
+    song_fixture();                              /* the open project, full: LOOP over D (asked first: ui_name.c) */
+    memcpy(keep, proj_slot, sizeof keep);
+    song_save_loop = 1u + 3u;
+    ok = !song_save_as(0, "OVER D");
+    ok &= ls_note(0, 0) == 48 && ls_note(0, 1) == 49 && ls_note(0, 2) == 50 && ls_note(0, 3) == 90;
+    ok &= !memcmp(keep, proj_slot, 3u * sizeof keep[0]) && project_used(3);
+    ok &= chain_config.count == 4 && song_idx.rows[0].count == 4 && live.mode == 1 && live.cur == 3 && !live.dirty;
+    ok &= trk[0].step[0].note[0] == 90;
+    bad += check("SAVE LOOP over one part of the open project: A B C, the arrangement and SONG mode kept; D the music", ok);
+
+    song_fixture();                              /* LOOP TO PROJECT 2B, OCT-: B the loop, the rest cleared */
+    song_save_loop = 0;
+    ok = !song_save_as(1, "FULL") && lib_scan(1, name) == 15u && song_idx.rows[1].count == 4;
+    song_save_loop = (1u + 1u) | SSL_CLEAR;
+    ok &= !song_save_as(1, "CLEARED");
+    song_save_loop &= 7u;
+    ok &= ls_note(1, 1) == 90 && ls_note(1, 0) == -1 && ls_note(1, 2) == -1 && ls_note(1, 3) == -1;
+    ok &= lib_scan(1, name) == 2u && song_idx.rows[1].count == 0 && song_cur == 0 && chain_config.count == 4;
+    memset(&song_idx, 0, sizeof song_idx);
+    song_index_load();
+    ok &= song_idx.rows[1].count == 0 && !song_idx.tsrc[1][0] && !song_idx.scene[1][0].on;
+    ok &= !song_select(1) && !project_used(0) && project_used(1) && !project_used(2) && !project_used(3) && !chain_config.count;
+    bad += check("SAVE LOOP, CLEAR THE REST: the chosen part the loop, the other parts and the arrangement cleared", ok);
+
+    song_fixture();                              /* the open project, CLEAR into C: only C, no rows, LOOP mode */
+    song_save_loop = (1u + 2u) | SSL_CLEAR;
+    ok = !song_save_as(0, "ONLY C");
+    song_save_loop &= 7u;
+    ok &= ls_note(0, 2) == 90 && ls_note(0, 0) == -1 && ls_note(0, 1) == -1 && ls_note(0, 3) == -1;
+    ok &= !project_used(0) && project_used(2) && !project_used(3) && !chain_config.count && !live.mode && live.cur == 2;
+    bad += check("SAVE LOOP, CLEAR THE REST on the open project: its music part C, the rest and the rows gone", ok);
+
+    song_fixture();                              /* an empty project (no question): that part alone */
+    song_save_loop = 1u;
+    ok = lib_scan(4, name) == 0u && !song_idx.rows[4].count && !song_save_as(4, "FIRST");
+    ok &= ls_note(4, 0) == 90 && lib_scan(4, name) == 1u && !strcmp(name, "FIRST") && !song_idx.rows[4].count;
+    ok &= song_cur == 0 && chain_config.count == 4 && !memcmp(source_flash, nor + 0x97000u, sizeof source_flash);
+    bad += check("SAVE LOOP to an empty project: A the loop, nothing else, the source untouched", ok);
+
+    song_fixture();
+    song_save_loop = 1u + 4u;                    /* no such part */
+    {
+        uint32_t before = erases;
+        ok = song_save_as(1, "X") != 0 && erases == before;
+    }
+    song_save_loop = 0;
+    bad += check("SAVE LOOP to a part that is not A-D refuses without writing", ok);
+    return bad;
+}
+
 static int song_save_test(void)
 {
     int bad = 0, ok;
@@ -115,6 +196,7 @@ static int song_save_test(void)
     { char name[13]; ok &= lib_scan(1, name) == 3u && !strcmp(name, "TWO PARTS"); }
     ok &= !song_select(1) && project_used(0) && project_used(1) && !project_used(2) && !project_used(3);
     bad += check("overwriting with two sections hides old C/D in library and on reload", ok);
+    bad += loop_save_test();
     printf("song save: %s\n", bad ? "FAILED" : "passed");
     return bad;
 }

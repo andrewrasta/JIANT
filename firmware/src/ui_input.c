@@ -1834,15 +1834,13 @@ static __attribute__((noinline)) void act_do(void)
         } else if (c == 1u && (song_draft || target != song_cur)) (void)song_select(target);
         else if (c == 3u) {                              /* (V10.7.20) SAVE here (the SAVE SONG AS page is gone): this
                                                          * project; SONG or LOOP on the NAME screen's KNOB 3 */
-            char title[13];
             ui.act = 0;
             song_save_target = (uint8_t)target;
             song_save_loop = 0;                          /* (the whole SONG unless NAME's KNOB 3 says LOOP: a LOOP left
                                                          * chosen from the save before would clear B-D unasked) */
             if (transport_busy()) ui_message("STOP TO SAVE");
-            else if (lib_scan(target, title) || ((!song_draft || target != song_cur) && song_idx.rows[target].count))
-                confirm_open(CF_OVR_SONG, target);
-            else name_open(NK_SONG_SAVE, target);
+            else name_open(NK_SONG_SAVE, target);       /* (loop save) a destination with music: asked on NAME's OCT+,
+                                                         * once SONG or LOOP is chosen (name_ok) */
         }
         else goto slot_action;
         return;
@@ -2809,8 +2807,8 @@ static void ui_input_frame(void)
                 undo_mark();                            /* (0.6.21) the music before a clear, INIT, RECALL, pattern */
             if (kind == CF_OVR_PROJ) {                  /* overwrite: the NAME screen writes it */
                 name_open(NK_PROJ_SAVE, ui.confirm_trk & 3u);
-            } else if (kind == CF_OVR_SONG) {
-                name_open(NK_SONG_SAVE, ui.confirm_trk);
+            } else if (kind == CF_OVR_SONG) {           /* (loop save) from NAME: SONG overwrite; LOOP (| 0x80) keep the rest */
+                name_ok(1);
             } else if (kind == CF_OVR_USER) {
                 name_open(NK_USER_SAVE, ui.confirm_trk);
             } else if (kind == CF_ERASE_USER) {
@@ -2923,6 +2921,11 @@ static void ui_input_frame(void)
                     }
                 }
             }
+        } else if (ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u) &&
+                   ((oct & 1u) || (pressed & ~(1u << panel.btn[B_OCTDN] | 1u << panel.btn[B_OCTUP])) || notes)) {
+            ui.confirm = 0;                             /* (loop save) LOOP TO PROJECT nB: OCT- the rest cleared, any */
+            ui.force = 1;                               /* other button or key: cancelled, back to NAME, nothing written */
+            if (oct & 1u) name_ok(2);
         } else if (oct & 1u) {
             if (dice_kind(ui.confirm))                  /* (0.6.65) CANCEL: the part before the dice */
                 ui_message(dk_back(ui.confirm, ui.confirm_trk) ? "CAN'T UNDO" :

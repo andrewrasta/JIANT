@@ -1329,7 +1329,7 @@ phys_gone_render 2 text *
 pitch_inc 36 text
 pk_amt 6 text
 pk_fill 128 text ux_mix
-pk_load 162 text memcpy memset pk_row
+pk_load 190 text memcpy memset pk_row
 pk_name 146 text str_cpy str_nth
 pk_per 46 text
 pk_press 150 text *

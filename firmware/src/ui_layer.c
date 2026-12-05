@@ -1246,6 +1246,11 @@ static void pk_load(void)                               /* the slot played, from
     for (s = 0; s < PK_KEYS; s++)
         if ((pk.e[s] & 31u) > PK_N || (pk.e[s] > 31u && (pk.e[s] & 31u) != PK_MOD + 1u)) pk.e[s] = 0;   /* (unknown: the
                                                          * map's own; bit 5 a PARAM key's HOW only) */
+        else if (pk.e[s] && pk.e[s] <= PF_R32 + 1u && (pk.o[s] & 0x20u))
+            pk.o[s] &= (uint8_t)~0x30u;                 /* (V10.8.86, the owner) a REPEAT key's QUANT plays as HOLD: REPEAT
+                                                         * starts on the beat itself (perform.c perf_q); QUANT's wait
+                                                         * (pk_step, the block after the beat) put it a beat late. The
+                                                         * slot keeps QUANT (the editor shows it) */
     pk.qpend = pk.exd = pk.exs = 0;
     memset(pk.mt, 0, sizeof pk.mt);
     pk.mod = pk.mon = pk.edit = pk.pkey = 0;

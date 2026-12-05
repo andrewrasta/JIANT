@@ -59,6 +59,8 @@
  *           spider sits at POS on the top thread and plucks with a front leg at each note (saws while BOW feeds it), a
  *           cocoon under the web as large as SIZE glows with BODY; BRIGHT warms the silk
  *   ADD     (MEDUSA, the jellyfish of its partials, until V10.7.13: gone for GEN's FORM MY LOOP; the being now)
+ * (V10.8.86) ADD's CROWN (a ray a partial, its level, shrinking as it decays) and WAVE's RELIEF (the table's frames
+ *           stacked, POS's bright on them): vx_add, vx_wave (in the second segment), by the glue below
  * Each takes a rectangle (vx_draw: EDIT's left panel, HOME's middle, or a whole panel) and scales to it.
  * State: vxs (in the pool: no global of the RAM region moves). MENU > ANIM OFF: they rest. */
 #ifndef VX_GX
@@ -1883,7 +1885,7 @@ static VX_SEG void vx_string(const track_t *t, const int32_t *A, int32_t en_home
 }
 
 #endif
-/* (snd5) ADD's creature: gone in V10.7.13+ (room for GEN's FORM MY LOOP): ADD draws the being (ui_being.c) */
+/* (snd5) ADD's creature: gone in V10.7.13+ (room for GEN's FORM MY LOOP); (V10.8.86) its crown, with WAVE's relief: the glue */
 
 /* (V10.54) INPUT: the audio interface's two inputs as meters (lit: the ones SOURCE takes), GATE's level across them,
  * between them FOLLOW (the matrix's source) and the gate's gain; the source over them */
@@ -2260,6 +2262,130 @@ static int32_t vx_fit(int32_t w, int32_t h, int32_t uw, int32_t uh)   /* a unit'
 {
     return w * 256 / uw < h * 256 / uh ? w * 256 / uw : h * 256 / uh;
 }
+/* (V10.8.86) ADD: a crown of partials. A ray each of its nine (eng_add.c) round a small ring: the lowest straight up,
+ * the others clockwise at their ratio's place (MODE, MORPH, SHIFT down's stretch: the lowest at 0, the highest at 320
+ * degrees), as long as a root of its level (add_render's own: BRIGHT's tilt, COMB's notches, PARTIAL), a dot at its
+ * end, its colour its pitch's heat (low yellow .. high violet). While a note sounds, the level its voices have now
+ * (drw_v gp: DECAY, the higher sooner, BLOOM, SHIMMER, COMB's sweep): the crown shrinks. A partial out (PARTIAL, a
+ * whole notch): a dim dot. (In the slot: the second segment holds WAVE's) */
+static __attribute__((noinline)) void vx_add(const track_t *t, const int32_t *A)
+{
+    const int16_t *p = t->p;
+    uint32_t mo = (uint32_t)p[P_E0] % AD_N, k, i, a;
+    const uint16_t *R = ADD_RATIO[mo], *R2 = ADD_RATIO[(mo + 1u) % AD_N];
+    int32_t mp = clamp(p[P_E1], 0, 127), slope = (96 - clamp(p[P_E2], 0, 127)) * 5, np = 256 + clamp(p[P_E3], 0, 127) * 2048 / 127;
+    int32_t sh = clamp(p[P_E4], -64, 63), cmb = clamp(p[P_E5], 0, 127) * 2, lv[DRW_NP], rt[DRW_NP], sum = 0, mx = 1, lo = 1 << 30, hi = 0;
+    int32_t S = A[2] < A[3] ? A[2] : A[3], cx = A[0] * 16 + A[2] * 8, cy = A[1] * 16 + A[3] * 8, on = 0, r0 = S * 12 / 7;
+    for (k = 0; k < DRW_NP; k++) {
+        uint32_t lt = slope >= 0 ? (uint32_t)(slope * ADD_LOG2[k]) : (uint32_t)(-slope * (ADD_LOG2[DRW_NP - 1u] - ADD_LOG2[k]));
+        int32_t l = (int32_t)(str_exp2n(lt >> 8) >> 1), kq = (int32_t)k << 8, r = (int32_t)R[k] + ((((int32_t)R2[k] - (int32_t)R[k]) * mp * 258) >> 15);
+        if (cmb) {
+            int32_t c = SINE[((k + 1u) * (uint32_t)cmb + 256u) & 1023u];
+            l = (l * ((c < 0 ? -c : c) + 1024)) >> 15;
+        }
+        l = kq >= np ? 0 : np - kq < 256 ? l * (np - kq) >> 8 : l;
+        if (sh < 0)
+            r = clamp(r + ((r * ((-sh * (r - 1024)) >> 10)) >> 10), 256, 40000);
+        lv[k] = l; rt[k] = r; sum += l;
+        mx = l > mx ? l : mx; lo = r < lo ? r : lo; hi = r > hi ? r : hi;
+    }
+    for (i = 0; i < NVOICE; i++)
+        on |= t->v[i].active;
+    for (k = 0; on && k < DRW_NP; k++) {                 /* (sounding: gp = lv x norm x its decay, norm 2^30 / (sum + 2^14)) */
+        int32_t g = 0, l;
+        for (i = 0; i < NVOICE; i++)
+            if (t->v[i].active && drw_v[drw_part(t)][i].gp[k] > g) g = drw_v[drw_part(t)][i].gp[k];
+        l = (g * ((sum + 16384) >> 4)) >> 11;
+        lv[k] = l < lv[k] ? l : lv[k];
+    }
+    og_node(cx, cy, S / 12, heat_col(200));
+    og_node(cx, cy, S / 12 - 2, T_SURF);
+    for (k = 0; k < DRW_NP; k++) {
+        int32_t q = lv[k] * 256 / mx, dx, dy, L, x0, y0, x1, y1;
+        uint16_t c;
+        a = hi > lo ? (uint32_t)(rt[k] - lo) * 58254u / (uint32_t)(hi - lo) : k * 7282u;
+        dx = og_sin(a); dy = -og_cos(a);
+        c = heat_col(190 - (int32_t)(a * 150u / 58254u));
+        L = r0 + ((q * (512 - q)) >> 8) * S * 6 / 256;   /* (a root's curve: the small ones seen) */
+        x0 = cx + ((dx * r0) >> 15); y0 = cy + ((dy * r0) >> 15);
+        if (!lv[k]) {
+            og_node(x0, y0, 1, T_DIM);
+            continue;
+        }
+        x1 = cx + ((dx * L) >> 15); y1 = cy + ((dy * L) >> 15);
+        og_line(x0, y0, x1, y1, c);
+        og_line(x0 - (dy * 14 >> 15), y0 + (dx * 14 >> 15), x1 - (dy * 14 >> 15), y1 + (dx * 14 >> 15), c);
+        og_node(x1, y1, S / 50 + 1, c);
+    }
+}
+/* half h of WAVE's part t at POS pq (Q8) into F: a user table read from the flash as the engine draws its grid
+ * (wv_draw: XIP, as the audio's wv_dread; the main loop is the only writer, editor_wt.c, the interrupts off), a
+ * factory table from the frames the audio decoded into the part's line (comb_buf: read only, when whole); 0: none yet */
+static C2_IN int vx_wvf(const track_t *t, uint32_t h, int32_t pq, int8_t *F)
+{
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, f = (uint32_t)clamp(t->p[h ? P_E4 : P_E0], 0, 255), i;
+    const wv_t *w = &wv[ti];
+    const int8_t *L;
+    int32_t fi = pq * 112 / 127, b = fi & 4095;
+    if (f >= WV_NT || (f >= WT_NF && !((wvs.play >> (f - WT_NF)) & 1u)))
+        f = 0;                                       /* (eng_wave.c wv_table: an empty slot plays SINE) */
+    if (f >= WT_NF) {
+        wv_draw(F, f - WT_NF, pq);
+        return 1;
+    }
+    if (w->want[h] != f + 1u || w->have[h] != w->want[h])
+        return 0;
+    L = (const int8_t *)comb_buf[ti] + h * WV_HALF + (uint32_t)(fi >> 12) * WV_FN;
+    for (i = 0; i < WV_FN; i++)
+        F[i] = (int8_t)(L[i] + (b ? ((L[i + WV_FN] - L[i]) * b) >> 12 : 0));
+    return 1;
+}
+/* (V10.8.86) WAVE: the table in relief. Its eight frames (POS 0 .. 127: a factory table's own, a user table's at those
+ * POS), two periods each, B mixed in by MIX as the engine does, stacked in perspective: POS 0 in front (A), 127 at the
+ * back (B), each up and to the right; hidden lines by a horizon (front to back, a line seen only above what is
+ * before it). The frame at POS now (a voice's, the modulation's; else the knob's) bright on them, yellow at A .. pink
+ * at B; the rail on the right with POS's dot. WARP not drawn. In the second segment, the main loop's only */
+static C2_FN int vx_wave(const track_t *t, const int32_t *A)
+{
+    int8_t F[WV_FN], G[WV_FN];
+    int16_t hz[80];
+    const int16_t *p = t->p;
+    int32_t s = vx_fit(A[2], A[3], 132, 100), cx = A[0] * 16 + A[2] * 8, cy = A[1] * 16 + A[3] * 8, mx = clamp(p[P_E5], 0, 127);
+    int32_t pos = clamp(p[P_E1], 0, 127) << 8, k, i, st = sys_load ? 2 : 1, d = 0;
+    for (i = 0; i < NVOICE; i++)
+        if (t->v[i].active && t->v[i].s[0]) pos = t->v[i].s[0] - 1;
+    for (i = 0; i < 80; i++)
+        hz[i] = 0x7FFF;
+#define VW_X(u) (cx + (((u) * s) >> 8))                  /* (Q4 units -> Q4 px) */
+    for (k = 0; k <= 8; k++) {                           /* (8: the frame at POS, on top) */
+        int32_t pq = k < 8 ? k * 32512 / 7 : pos, px = 0, py = 0, Y;
+        uint16_t c = k < 8 ? heat_col(72 - k * 6) : heat_col(184 - pos * 92 / 32512);
+        d = k < 8 ? k << 8 : pos * 7 / 127;              /* (its depth, Q8 frames) */
+        if (!vx_wvf(t, 0, pq, F))
+            return k;                                    /* (a factory table not decoded yet: the being meanwhile) */
+        if (mx && vx_wvf(t, 1, pq, G))
+            for (i = 0; i < (int32_t)WV_FN; i++) F[i] = (int8_t)(F[i] + (G[i] - F[i]) * mx / 127);
+        for (i = 0; i <= 64; i += st) {
+            int32_t X = VW_X(-62 * 16 + i * 24 + d * 48 / 256), c1 = i + 2 * k, c0 = c1 - st;
+            Y = cy + (((544 - d / 2 - F[(i * 4) & 127] * 3 / 2) * s) >> 8);
+            if (k == 8) {
+                if (i) { og_line(px, py, X, Y, c); og_line(px, py - 12, X, Y - 12, c); }
+            } else if (i) {
+                if (py < hz[c0] || Y < hz[c1])
+                    og_line_a(px, py < hz[c0] ? py : hz[c0], X, Y < hz[c1] ? Y : hz[c1], c, 170);
+                if (py < hz[c0]) hz[c0] = (int16_t)py;
+            }
+            px = X; py = Y;
+        }
+        if (k < 8 && py < hz[64 + 2 * k]) hz[64 + 2 * k] = (int16_t)py;
+    }
+    vx_text(VW_X(-68 * 16), cy + (((544 - 48) * s) >> 8), "A", T_MID);
+    vx_text(VW_X(-47 * 16), cy + (((544 - 896 - 48) * s) >> 8), "B", T_MID);
+    og_line(VW_X(39 * 16), cy + ((608 * s) >> 8), VW_X(60 * 16), cy + (((608 - 896) * s) >> 8), T_LINE);
+    og_node(VW_X(39 * 16 + d * 48 / 256), cy + (((608 - d / 2) * s) >> 8), s * 3 / 256 + 1, heat_col(128));
+#undef VW_X
+    return 1;
+}
 typedef struct { const engine_t *e; void (*f)(const track_t *, const int32_t *, int32_t); } vxe_t;
 #if !VX_GX
 static const vxe_t VX_F[] = {{&ENG_ANALOG, vx_analog}, {&ENG_WHEEL, vx_wheel}, {&ENG_WEST, vx_west}, {&ENG_PHASE, vx_phase},
@@ -2287,7 +2413,12 @@ static int vx_draw(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h,
         vx_animal(t, cx, cy, vx_fit(w, h, 103, 78), en_home);
     else if (trk_eng(t) == ENGI_FM6)
         vx_fm6(t, A, en_home, 6u, 0);
-    else {                                               /* (0.9.9-snd5: the creatures drawn the same way, a table) */
+    else if (e == &ENG_ADD)                             /* (V10.8.86) the crown */
+        vx_add(t, A);
+    else if (e == &ENG_WAVE) {                          /* (V10.8.86) the relief, in the second segment */
+        if (!bt_hw_seg() || !vx_wave(t, A))
+            return 0;
+    } else {                                               /* (0.9.9-snd5: the creatures drawn the same way, a table) */
         uint32_t i;
 #if VX_GX
         if (e == &ENG_WEST) { vx_west(t, A, en_home); return 1; }   /* (WEST keeps its own: a diagram, not a being) */

@@ -2481,8 +2481,11 @@ passes get it; **G5** held erases where the playhead passes. Saved with the sect
 - **On the notes**: OCT− / OCT+ (D4 E4), 1/2 TEMPO (F4), DEC− (short, plucky) / DEC+ (long) (G4 A4), STUTTER 1/8 / 1/16
   (B4 C5), ATK+ (slow attacks, drums too) (D5), ARP (E5; on a DRUM track a new fill every press), RANDOM (F5). They come
   in on the next 1/16. **A#4** chooses which tracks they touch: ALL, SYN (synths) or DRM (drums); the header shows it.
-- **Knobs** while FX is held: **FILTER** (left low-pass, right high-pass), **CRUSH**, **THROW** (sends the dry mix into
-  the delay and reverb), **DEPTH** (the REPEAT's level). (0.9.9-snd2) While THROW sends, and for 12 s after (its tail),
+- **Knobs** while FX is held: **KNOB 1 the DJ FILTER** (centre off, left low-pass, right high-pass): the same value as
+  GLO › MIXER's KNOB 4 (OCT+), so a turn here shows there and the other way round; it stays where you leave it when FX
+  is let go (a mixer setting, recorded as automation with REC armed, as on MIXER). **KNOB 2–4 the macros M2–M4**, back
+  where they were when FX is let go (FX LATCH: they stay). (Until V10.7.59 the knobs were FILTER, CRUSH, THROW and
+  DEPTH; the separate FILTER is gone, the DJ FILTER is the one filter.) (0.9.9-snd2) While THROW sends, and for 12 s after (its tail),
   the delay's repeats go through a band, tape-echo style: a low cut at ~180 Hz and a low-pass at ~4.8 kHz that closes
   to ~3 kHz as FEEDBK goes up and further (~1.8 kHz) over the tail: a thrown drum loop rings out as echoes instead of a
   wash of hats and snare noise (each pass loses the noise much faster than the notes). The delay without THROW is as
@@ -2509,7 +2512,7 @@ works as before and closes when let go.
 
 **FX LATCH** (MENU > CONTROL > FX LATCH, **OFF by default**; ON by default from 0.6.44 to 0.6.63): ON, a key pressed
 with FX toggles its effect on and off, the knob macros keep their values, **FX + OCT−** turns everything off (FX ALL
-OFF). Latched effects are not recorded into the lane.
+OFF; not the DJ FILTER, a mixer setting). Latched effects are not recorded into the lane.
 
 ### Mutes and solos
 

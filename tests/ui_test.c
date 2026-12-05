@@ -4493,21 +4493,26 @@ static int test_layer(void)
     for (i = 0; i < 4u; i++) events_block(CTL);
     bad += check("a key held before FX stays a note: note-on, note-off, nothing left held", mo_w == mo + 2u && !gates() &&
                  !kb_layer);
-    /* knob macros: not the page's, not recorded, back to 0 when FX is let go */
+    /* knob macros: not the page's, not recorded, back to 0 when FX is let go; (codex/djfx, the owner) KNOB 1 the DJ FILTER:
+     * MIXER's KNOB 4's value, recorded as there (DJ FILT rows only), kept when FX is let go */
     ui_power_on();
     go_title("ENV"); song.rec = 1; song.playing = 1;
     {
         int16_t atk = TSEL->p[P_ATK];
-        uint32_t ev = motion.count;
+        uint32_t ev = motion.count, i, other = 0;
+        for (i = 0; i < motion.count; i++)
+            other += motion.event[i].param != MOT_DJF;
         btn_down(B_FX); frame();
-        turn(EN_K1, 12); turn(EN_K2, 30);
-        ok = macro_v[0] && macro_v[1] && TSEL->p[P_ATK] == atk && motion.count == ev && ui.layer == LAYER_FX;   /* (V10.7.59:
-                                                         * the MACROS) */
+        turn(EN_K1, -12); turn(EN_K2, 30);
+        for (i = 0; i < motion.count; i++)
+            other -= motion.event[i].param != MOT_DJF;
+        ok = song.g[G_DJF] < 0 && !macro_v[0] && macro_v[1] && TSEL->p[P_ATK] == atk && motion.count > ev && !other &&
+             ui.layer == LAYER_FX;
         turn(EN_PRESET, 3);
         ok &= user_of(TSEL) == UP_SLOTS && TSEL->preset == trk[0].preset;
         btn_up(B_FX); frame();
-        bad += check("FX + KNOB 1 / 2: the macros, not ATK, not recorded; FX let go: back to 0, no tap",
-                     ok && !macro_v[0] && !macro_v[1] && str_eq(cur_page()->title, "ENV"));
+        bad += check("FX + KNOB 1 / 2: the DJ FILTER (recorded as MIXER's) and M2, not ATK; FX let go: M2 back to 0, the "
+                     "DJ FILTER stays, no tap", ok && song.g[G_DJF] < 0 && !macro_v[1] && str_eq(cur_page()->title, "ENV"));
     }
     song.rec = 0; song.playing = 0;
     /* buttons in the layer: PLAY works, SAVE, HOME, a page button are swallowed */
@@ -7510,7 +7515,7 @@ static int lk_same(uint32_t l)                      /* nothing changed but the l
                 return 0;
         }
     for (j = 0; j < G_COUNT; j++)
-        if (lk_g[j] != song.g[j] && l != LAYER_EDIT)
+        if (lk_g[j] != song.g[j] && l != LAYER_EDIT && !(l == LAYER_FX && j == G_DJF))   /* (codex/djfx: FX's KNOB 1) */
             return 0;
     return 1;
 }
@@ -7762,8 +7767,9 @@ static int test_layer_knob_race(void)
                     ok = !memcmp(&a0, &a1, sizeof a0) && !memcmp(&b0, &b1, sizeof b0) &&
                          lk_same(LL[l]) && song.sel == 0u &&
                          !macro_v[0] && !macro_v[1] && !macro_v[2] && !macro_v[3];
-                    if (LL[l] == LAYER_FX)                  /* the layer's own control moved */
-                        ok &= a1.k[k] == 3;
+                    if (LL[l] == LAYER_FX)                  /* the layer's own control moved (codex/djfx: KNOB 1 the
+                                                             * DJ FILTER, kept when FX is let go) */
+                        ok &= k ? a1.k[k] == 3 : a1.g[G_DJF] == 3 && b1.g[G_DJF] == 3;
                     else if (LL[l] == LAYER_GLO)
                         ok &= a1.p[k][P_LEVEL] == lk_p[k][P_LEVEL] - 3;
                     else if (LL[l] == LAYER_SCL)
@@ -7796,11 +7802,12 @@ static int test_layer_knob_race(void)
             for (i = 0; i < 4u; i++) { rc_enc(EN_K1 + k, l ? -1 : 1, 1); frame(); }
             frame();
             btn_up(LB[l]); frames(400);
-            ok &= !motion_count(TSEL) && *vp == c;
+            ok &= (l == 0u && k == 0u ? motion_count(TSEL) && song.g[G_DJF] > 0 : !motion_count(TSEL)) && *vp == c;
             stop_transport();
             song.rec = 0;
         }
-    bad += check("  HOME with REC: FX's KNOB 1..4, GLO's KNOB 2..4 record no automation, HOME's sound stays", ok);
+    bad += check("  HOME with REC: FX's KNOB 2..4 (1: the DJ FILTER's rows), GLO's KNOB 2..4 record no automation, HOME's "
+                 "sound stays", ok);
     /* FX LATCH: the macro stays when FX is let go, HOME's KNOB 1 never moved; FX + OCT- turns it off */
     ui_power_on();
     fx_latch = PREF_LATCH | PREF_ACCEL_OFF;
@@ -7811,15 +7818,16 @@ static int test_layer_knob_race(void)
         home_param(0, &vp);
         c = *vp;
         btn_down(B_FX); frames(560);
-        for (i = 0; i < 5u; i++) { rc_enc(EN_K1, 1, 1); frame(); }
+        for (i = 0; i < 5u; i++) { rc_enc(EN_K2, 1, 1); rc_enc(EN_K1, 1, 1); frame(); }
         frame();
         btn_up(B_FX); frames(400);
-        ok = macro_v[0] == 5 && *vp == c;
+        ok = macro_v[1] == 5 && song.g[G_DJF] == 5 && *vp == c;
         btn_down(B_FX); frames(560); press(B_OCTDN); btn_up(B_FX); frames(400);
-        ok &= !macro_v[0] && *vp == c;
+        ok &= !macro_v[1] && song.g[G_DJF] == 5 && *vp == c;
     }
     fx_latch = PREF_ACCEL_OFF;
-    bad += check("  FX LATCH: M1 stays after FX is let go, HOME's KNOB 1 never moves; FX + OCT- puts it back (V10.7.59)", ok);
+    bad += check("  FX LATCH: M2 and KNOB 1's DJ FILTER stay after FX is let go, HOME's KNOB 1 never moves; FX + OCT- puts "
+                 "M2 back, not the DJ FILTER (codex/djfx)", ok);
     /* no layer: a late detent is HOME's KNOB 1's, once (the next pass) */
     ui_power_on();
     go_home(); frames(64);
@@ -9643,12 +9651,13 @@ static int test_fx_latch(void)
     ok &= perf_latched == PF_BIT(PF_M1);
     btn_up(B_FX); frame();
     bad += check("  the FX LED lit while something is on; a mute key latches; B3 again: LPF off", ok);
-    btn_down(B_FX); frame(); turn(EN_K1, -40);
-    ok = song.octave == 0 && oct_leds() == 1u;
+    btn_down(B_FX); frame(); turn(EN_K1, -10); turn(EN_K2, 20);
+    ok = song.octave == 0 && oct_leds() == 1u && macro_v[1] && song.g[G_DJF] < 0;
     btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();
-    ok &= !perf_latched && !macro_v[0] && !macro_v[1] && song.octave == 0 && msg_is("FX ALL OFF");
+    ok &= !perf_latched && !macro_v[0] && !macro_v[1] && song.octave == 0 && msg_is("FX ALL OFF") && song.g[G_DJF] < 0;
     btn_up(B_FX); frame();
-    bad += check("  FX + OCT-: every latched effect and macro off (no octave)", ok);
+    bad += check("  FX + OCT-: every latched effect and macro off (no octave); KNOB 1's DJ FILTER stays (codex/djfx)", ok);
+    song.g[G_DJF] = 0;
     /* the quick combo: FX down and OCT- before HOLD, nothing else touched (it was nobody's: no ALL OFF, no octave) */
     btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); turn(EN_K2, 20); btn_up(B_FX); frame();
     frames(400);
@@ -9923,7 +9932,7 @@ static int test_knob_accel(void)
         ok &= TSEL->p[P_LEVEL] == 48;
         bad += check("#52 KNOB ACCEL on MIXER LEVEL: a fast turn of 8 detents moves 32 (OFF: 8)", ok);
     }
-    {   /* #126 the FX layer's KNOB 1 (FILTER -100..100): a flick of 12 detents 10 ms apart; OFF: 12; slow (70 ms): 12;
+    {   /* #126 the FX layer's KNOB 2 (M2; codex/djfx: KNOB 1 is the DJ FILTER): a flick of 12 detents 10 ms apart; OFF: 12; slow (70 ms): 12;
          * 6 right then 6 left fast: back to 0; GLO's LEVEL too */
         static const uint32_t GAP[4] = {10u, 10u, 70u, 10u};
         static const uint32_t ON[4] = {1u, 0u, 1u, 1u};
@@ -9935,14 +9944,14 @@ static int test_knob_accel(void)
             go_home(); frames(64);
             btn_down(B_FX); frames(560);
             for (k = 0; k < 12u; k++) {
-                host_enc[panel.enc[EN_K1]] += (c == 3u && k >= 6u ? -1 : 1) * panel.dir[EN_K1];
+                host_enc[panel.enc[EN_K2]] += (c == 3u && k >= 6u ? -1 : 1) * panel.dir[EN_K2];
                 fm1_ms += GAP[c] - 16u;                         /* (frame() adds 16) */
                 frame();
             }
-            got[c] = macro_v[0];                            /* (V10.7.59: KNOB 1 is M1) */
+            got[c] = macro_v[1];                            /* (V10.7.59: KNOB 2 is M2) */
             btn_up(B_FX); frames(400);
         }
-        printf("  #126 FX M1, 12 detents: ON 10 ms %d, OFF %d, ON 70 ms %d, ON 6 right 6 left %d\n", (int)got[0],
+        printf("  #126 FX M2, 12 detents: ON 10 ms %d, OFF %d, ON 70 ms %d, ON 6 right 6 left %d\n", (int)got[0],
                (int)got[1], (int)got[2], (int)got[3]);
         ok = got[0] >= 50 && got[1] == 12 && got[2] == 12 && got[3] == 0;
         ui_power_on(); ui_prefs = 0;
@@ -9957,7 +9966,7 @@ static int test_knob_accel(void)
         g = trk[1].p[P_LEVEL];
         btn_up(B_GLO); frames(400);
         ok &= g > 12 + 12;
-        bad += check("#126 KNOB ACCEL on the FX layer (FILTER: a 12-detent flick >= 50, OFF 12, slow 12) and GLO LEVEL", ok);
+        bad += check("#126 KNOB ACCEL on the FX layer (M2: a 12-detent flick >= 50, OFF 12, slow 12) and GLO LEVEL", ok);
     }
     {   /* saved with the settings; settings from before it: ON (the bit means OFF) */
         persist_t p;
@@ -12804,6 +12813,32 @@ static int test_lz_glo(void)
         press(B_OCTDN); frame();
         ok &= song.octave == o - 1;
         bad += check("V10.8.38 MIXER: OCT+ turns KNOB 4 BPM <-> DJ FILTER (the card's label), -64..63 stopping at 0; OCT- the octave", ok);
+    }
+    {   /* (codex/djfx, the owner) FX + KNOB 1 is the DJ FILTER: the value of MIXER's KNOB 4 (OCT+), both ways; the FX
+         * layer's card "DJ FILT" as MIXER's (the same value, the same words), M2..M4 beside it; FX let go: it stays */
+        ui_power_on(); ui_prefs = PREF_ACCEL_OFF; frame();
+        press(B_GLO); frame(); press(B_OCTUP); frame();
+        turn(EN_K4, -3); frame();
+        ok = song.g[G_DJF] == -3;
+        btn_down(B_FX); frames(560);
+        ok &= ui.layer == LAYER_FX;
+        turn(EN_K1, -10); frame(); ui.force = 1; ui_draw();
+        ok &= song.g[G_DJF] == -13 && !macro_v[0] && str_eq(ly_card[0].l, "DJ FILT") && str_eq(ly_card[0].v, "-20%") &&
+              !strncmp(ly_card[1].l, "M2", 2) && !strncmp(ly_card[3].l, "M4", 2) && !strncmp(ui.col[0], "DJ FILT|-20|%", 13);
+        btn_up(B_FX); frames(400);
+        ok &= song.g[G_DJF] == -13 && !ui.layer && str_eq(cur_page()->title, "MIXER");
+        ui.force = 1; ui_draw();
+        ok &= !strncmp(ui.col[3], "DJ FILT|-20|%", 13);
+        turn(EN_K4, 13); frame();
+        ok &= song.g[G_DJF] == 0;
+        btn_down(B_FX); frames(560); turn(EN_K1, 6); frame(); ui.force = 1; ui_draw();
+        ok &= song.g[G_DJF] == 6 && str_eq(ly_card[0].v, "+9%");
+        turn(EN_K1, -9); frame();
+        ok &= song.g[G_DJF] == 0;                        /* (across the middle: stops at 0, as MIXER's) */
+        btn_up(B_FX); frames(400);
+        ui_prefs = 0; mix_k4 = 0;                       /* (MIXER's KNOB 4 BPM again, as the tests after expect) */
+        bad += check("codex/djfx FX + KNOB 1: the DJ FILTER, MIXER KNOB 4's value both ways, card DJ FILT -20% as MIXER's, "
+                     "M2..M4 beside it, kept when FX is let go", ok);
     }
     ui_power_on(); frame();
     press(B_GLO); frame();

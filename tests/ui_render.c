@@ -1261,7 +1261,7 @@ static void setup(int s)
     case S_LY_FX_KNOBS: case S_LY_FX_STATE:            /* (0.8.5) a layer's lens: FX's KNOBS, STATE */
         go_home(); ui.layer = LAYER_FX; ui.lylv = s == S_LY_FX_KNOBS ? 1 : 2;
         perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_REV) | PF_BIT(PF_M1 + 1);
-        perf_k[0] = -40; perf_k[1] = 25; perf_k[3] = 30;
+        song.g[G_DJF] = -26; perf_k[1] = 25; perf_k[3] = 30;   /* (codex/djfx: KNOB 1 the DJ FILTER) */
         break;
     case S_LY_GLO_STATE: go_home(); ui.layer = LAYER_GLO; ui.lylv = 2; break;
     case S_MENU_ROW: case S_MENU_ROW_LEDS:             /* (0.8.5) the menu's lens, ROW: COLOR's palettes, LEDS's names */
@@ -1404,7 +1404,7 @@ static void setup(int s)
     case S_FX_HELD:
         go_home(); ui.layer = LAYER_FX;
         perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_REV) | PF_BIT(PF_M1 + 1);
-        perf_k[0] = -40; perf_k[1] = 25; perf_k[3] = 30; ui.hot_col = 0; ui.hot_t = 30;
+        song.g[G_DJF] = -26; perf_k[1] = 25; perf_k[3] = 30; ui.hot_col = 0; ui.hot_t = 30;   /* (codex/djfx) */
         break;
     case S_FX_WAIT:
         song.playing = 1; song.g[G_BPM] = 72; ui.layer = LAYER_FX;

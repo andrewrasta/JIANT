@@ -47,7 +47,6 @@ static void perf_reset(void)
 {
     memset(&pf, 0, sizeof pf);
     pf.src = pf.next = PF_N;
-    pf.lc = PF_TOP;
     for (uint32_t m = 0; m < NTRK; m++) pf.mg[m] = 32768;
     perf_held = perf_act = 0;
     perf_kill = 0;
@@ -477,7 +476,9 @@ static int test_misc(void)
             bad += check(what, peak(out_l, 0, 100000) < 300000 && peak(out_r, 0, 100000) < 300000);
         }
     }
-    {   /* KNOB 1 left: a low-pass at once; KNOB 4: the REPEAT's level */
+    {   /* (codex/djfx) KNOB 1's FILTER gone (FX + KNOB 1 is the master DJ FILTER, fx.c): perf_k[0] alone, the stage idle,
+         * the mix bit for bit */
+        int idle = 1;
         test_signal(5000, 30000, 5000, 30000);
         host_tracks_init();
         perf_reset();
@@ -488,12 +489,14 @@ static int test_misc(void)
         for (t = 0; t < 20000u; t += CTL) {
             memcpy(out_l + t, in_l + t, CTL * 4);
             memcpy(out_r + t, in_r + t, CTL * 4);
-            if (perf_begin(CTL))
+            if (perf_begin(CTL)) {
+                idle = 0;
                 perf_block(out_l + t, out_r + t, CTL);
+            }
         }
         perf_k[0] = 0;
-        snprintf(what, sizeof what, "KNOB 1 FILTER all the way left: a 5 kHz sine down to %d", peak(out_l, 10000, 20000));
-        bad += check(what, peak(out_l, 10000, 20000) < 3000);
+        bad += check("KNOB 1's old FILTER gone: perf_k[0] alone leaves the stage idle, the mix bit for bit",
+                     idle && !memcmp(out_l, in_l, 20000u * 4) && !memcmp(out_r, in_r, 20000u * 4));
     }
     {   /* THROW (KNOB 3): the dry mix into the delay and reverb sends; mutes: a track ramps out */
         static int32_t ml[CTL], mr[CTL], sd[CTL], sr[CTL], z[CTL];

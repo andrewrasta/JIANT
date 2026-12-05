@@ -496,6 +496,15 @@ static void excite_turn(track_t *t, const int16_t *vp, int32_t old)
     }
     had[k] |= (uint8_t)(1u << was);
 }
+/* the master DJ FILTER turned by encoder en: MIXER's KNOB 4 (OCT+), (codex/djfx, the owner) FX + KNOB 1, one value; no
+ * acceleration across the middle; recorded as the knob is (motion_djf_set) */
+static void djf_knob(uint32_t en, int32_t steps)
+{
+    int32_t v = song.g[G_DJF], to = clamp(v + accel(en, steps, 127), -64, 63);
+    if ((v < 0 && to > 0) || (v > 0 && to < 0))
+        to = 0;
+    motion_djf_set(TSEL, (int16_t)to);
+}
 static void tracks_edit(uint32_t slot, int32_t steps)
 {
     track_t *t = TSEL;
@@ -508,14 +517,8 @@ static void tracks_edit(uint32_t slot, int32_t steps)
             ui.bpm_t = 40;
             return;
         }
-        {                                               /* (V10.8.38, the owner) OCT+ on MIXER: KNOB 4 the DJ FILTER again
-                                                         * (V10.45's of LIVE > KEYS); no acceleration across the middle */
-        int32_t v = song.g[G_DJF], to = clamp(v + accel(EN_K4, steps, 127), -64, 63);
-        if ((v < 0 && to > 0) || (v > 0 && to < 0))
-            to = 0;
-        motion_djf_set(t, (int16_t)to);
+        djf_knob(EN_K4, steps);                         /* (V10.8.38, the owner) OCT+ on MIXER: KNOB 4 the DJ FILTER again */
         return;
-    }
     case 0:
         vp = &t->p[P_LEVEL];
         d = &TP[P_LEVEL];

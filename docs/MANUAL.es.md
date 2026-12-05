@@ -2622,8 +2622,12 @@ la sección.
   1/8 / 1/16 (B4 C5), ATK+ (ataques lentos, baterías incluidas) (D5), ARP (E5; en una pista DRUM, un fill nuevo en cada
   pulsación), RANDOM (F5). Entran en la siguiente 1/16. **A#4** elige a qué pistas afectan: ALL, SYN (sintes) o DRM
   (baterías); el encabezado lo muestra.
-- **Perillas** con FX mantenido: **FILTER** (izquierda pasa-bajos, derecha pasa-altos), **CRUSH**, **THROW** (manda la
-  mezcla seca al delay y la reverb), **DEPTH** (el nivel del REPEAT). (0.9.9-snd2) Mientras THROW manda, y 12 s
+- **Perillas** con FX mantenido: **KNOB 1 el DJ FILTER** (al centro apagado, a la izquierda pasa-bajos, a la derecha
+  pasa-altos): el mismo valor que el KNOB 4 de GLO › MIXER (OCT+), así que lo que girás acá se ve allá y al revés; queda
+  donde lo dejás al soltar FX (es un ajuste del mixer, y con REC armado se graba como automatización, igual que en
+  MIXER). **KNOB 2–4 las macros M2–M4**, que vuelven a donde estaban al soltar FX (con FX LATCH quedan). (Hasta la
+  V10.7.59 las perillas eran FILTER, CRUSH, THROW y DEPTH; el FILTER aparte ya no está, el DJ FILTER es el único filtro.)
+  (0.9.9-snd2) Mientras THROW manda, y 12 s
   después (su cola), las repeticiones del delay pasan por una banda, al estilo de un eco de cinta: un corte de graves en
   ~180 Hz y un pasabajos en ~4,8 kHz que se cierra hasta ~3 kHz cuanto más FEEDBK y más todavía (~1,8 kHz) en la cola:
   un loop de batería tirado al delay suena a ecos y no a una nube de ruido de hats y caja (cada pasada pierde el ruido
@@ -2651,7 +2655,7 @@ trabados que dejaste prendidos siguen). Si lo mantenés tocando teclas o perilla
 
 **FX LATCH** (MENU > CONTROL > FX LATCH, **OFF por defecto**; ON por defecto de 0.6.44 a 0.6.63): en ON, una tecla
 apretada con FX activa y desactiva su efecto, las macros de las perillas conservan sus valores, **FX + OCT−** apaga
-todo (FX ALL OFF). Los efectos trabados no se graban en el carril.
+todo (FX ALL OFF; el DJ FILTER no, es un ajuste del mixer). Los efectos trabados no se graban en el carril.
 
 ### Mutes y solos
 

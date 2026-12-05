@@ -55,7 +55,7 @@ typedef struct {
 } layer_t;
 static const layer_t LAYERS[LAYER_N] = {
     {0, 0, 0, "", {{0, 0}, {0, 0}, {0, 0}}},
-    {B_FX, LK_HOLD, FAM_HOME, "[FX] HOLD", {{KC_KEYS, "EFFECTS"}, {KC_K14, "MACROS"}, {0, 0}}},   /* (V10.7.66: the editor is FX > PUNCH IN's OCT+) */   /* (LET GO: the header's HOLD; V10.7.65: OCT+ the editor, was DICE) */
+    {B_FX, LK_HOLD, FAM_HOME, "[FX] HOLD", {{KC_KEYS, "EFFECTS"}, {KC_K14, "DJ FILT, M2-M4"}, {0, 0}}},   /* (V10.7.66: the editor is FX > PUNCH IN's OCT+) */   /* (LET GO: the header's HOLD; V10.7.65: OCT+ the editor, was DICE) */
     {B_GLO, LK_SET, FAM_HOME, "[GLO] SET", {{KC_PLAY, "RESTART"}, {KC_GLO, "DONE"}, {KC_KEYS, "G4 UNDO"}}},   /* (V10.7.66:
                                                                      * UNDO said where it is) */
     {B_SCL, LK_SET, FAM_SCL, "[SCL] SET", {{KC_KEYS, "ROOT"}, {KC_SCL, "DONE"}, {0, 0}}},
@@ -76,7 +76,7 @@ static const page_t *ly_page(uint32_t l) { return l == LAYER_SCL ? &LY_SCL : l =
 #define LY_COMBO 4u                    /* .. by a combo */
 #define LY_DEAD 8u                     /* .. pressed where there is no layer: does nothing */
 enum { LY_INIT, LY_RECALL };          /* EDIT: the white keys F3 G3 */
-static const khint_t FX_LATCH_FOOT[3] = {{KC_KEYS, "ON / OFF"}, {KC_K14, "MACROS"}, {KC_OCTDN, "ALL OFF"}};
+static const khint_t FX_LATCH_FOOT[3] = {{KC_KEYS, "ON / OFF"}, {KC_K14, "DJ FILT, M2-M4"}, {KC_OCTDN, "ALL OFF"}};
 static const khint_t MAC_LATCH_FOOT[3] = {{KC_K14, "M1-M4"}, {KC_SELECT, "DICE"}, {KC_LFO, "DONE"}};   /* (MACRO latched) */
 
 static struct {
@@ -339,8 +339,8 @@ static void mom_poll(void)                              /* every pass */
 static void undo_ui(void);
 /* the armed layer lets go (its button up): FX's macros snap back (FX LATCH: they stay); one that
  * opened, or a combo: KNOB 1..4 quiet for a while (#39: the knob still turning is not the page's) */
-/* (V10.7.59, the owner) the FX layer's KNOB 1..4 are the MACROS (M1..M4, their routes on LFO > MACROS): turned with FX
- * held, from what they were; FX let go, back there (FX LATCH: they stay, OCT- ALL OFF puts them back) */
+/* (V10.7.59, the owner) the FX layer's KNOB 2..4 are the MACROS (M2..M4, their routes on LFO > MACROS; codex/djfx: KNOB 1 the
+ * DJ FILTER, layer_knob): turned with FX held, from what they were; FX let go, back there (FX LATCH: they stay, OCT- ALL OFF puts them back) */
 static uint8_t fx_mb[4], fx_mon;
 static void fx_macro_turn(uint32_t k, int32_t s)
 {
@@ -828,7 +828,10 @@ static void layer_knob(uint32_t k, int32_t s)
     lys.used = 1;
     if (l == LAYER_FX && pk.edit) {                     /* (V10.7.65) the punch-in editor: the held key's */
         if (bt_hw_seg()) pke_knob_bt(k, s);
-    } else if (l == LAYER_FX) {                         /* (V10.7.59) the MACROS (was perform.c's FILTER CRUSH THROW DEPTH) */
+    } else if (l == LAYER_FX && !k) {                   /* (codex/djfx, the owner) KNOB 1 the master DJ FILTER, MIXER's
+                                                         * KNOB 4's value: it stays when FX is let go */
+        djf_knob(EN_K1, s);
+    } else if (l == LAYER_FX) {                         /* (V10.7.59) KNOB 2..4 the MACROS M2..M4 */
         fx_macro_turn(k, s);
     } else if (l == LAYER_GLO) {                        /* T1..T4 LEVEL (T5, T6 selected: T3..T6), recorded as on MIXER */
         track_t *t = &trk[k + trk_base4()];
@@ -1451,8 +1454,9 @@ static __attribute__((noinline)) void layer_cards(uint32_t l)
     uint32_t c;
     if (l == LAYER_FX && pk.edit) {                     /* (V10.7.65) the punch-in editor */
         if (bt_hw_seg()) pke_cards_bt();
-    } else if (l == LAYER_FX) {                         /* (V10.7.59) M1..M4 (V10.7.66: "M1 CUT", ui_draw.c) */
-        macro_cards();
+    } else if (l == LAYER_FX) {                         /* (codex/djfx) the DJ FILTER as on MIXER, M2..M4 ("M2 REV", ui_draw.c) */
+        pf_column(0, "DJ FILT", &GP[G_DJF], song.g[G_DJF], VAL(0u), ICON_AUTO);
+        macro_cards(1u);
     } else if (l == LAYER_GLO) {                        /* T1..T4 LEVEL (T5, T6 selected: T3..T6; the icon; muted: dim) */
         for (c = 0; c < 4u; c++) {
             uint32_t t = c + trk_base4();

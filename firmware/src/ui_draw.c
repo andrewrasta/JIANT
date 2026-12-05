@@ -1261,11 +1261,10 @@ static __attribute__((noinline)) void comp_columns(void)
 }
 /* (V10.30, flash) a parameter's card: its value formatted, its gauge (d's ratio of v) */
 /* (V10.7.66, the owner) M1..M4 as cards: "M1 CUT", by its first route's destination; 0 OFF */
-static __attribute__((noinline)) void macro_cards(void)
+static __attribute__((noinline)) void macro_cards(uint32_t c)   /* (from card c: the FX layer's KNOB 1 the DJ FILTER) */
 {
     char val[12];
-    uint32_t c;
-    for (c = 0; c < 4u; c++) {
+    for (; c < 4u; c++) {
         uint32_t r, d = 0;
         char nm[10] = {'M', (char)('1' + c), 0};
         for (r = 0; r < MX_N && !d; r++)
@@ -1304,7 +1303,7 @@ static void draw_columns(void)
     (void)motion_mask(song.sel, card_mot_mask);       /* (PLAY OFF: no scan) */
     if (home_macros() || (!ui.home && cur_page()->graph == GR_PUNCH && cur_page()->id[0] == 0xFF)) {   /* (0.8.5) HOME's
                                                          * MACROS / ROUTES, (V10.7.66) FX > PUNCH IN: M1..M4, 0..100 % */
-        macro_cards();
+        macro_cards(0);
         return;
     }
     if (ui.home) {

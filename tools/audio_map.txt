@@ -1926,9 +1926,9 @@ vx_west 978 text str_nth vx_age vx_bface vx_col vx_fall vx_level vx_line vx_poly
 vx_wf 62 text og_sin
 vx_wv 180 text og_sin vx_line
 vx_x2 50 text
-wave_block 976 text * wv_bits wv_sig wv_user wv_whole
+wave_block 964 text * wv_bits wv_ready wv_sig wv_user wv_whole
 wave_note_on 18 text *
-wave_render 1684 text * wv_fpos wv_read
+wave_render 1832 text * wv_dread wv_fpos wv_read wv_ready
 west_F 74 text
 west_exp2n 48 text
 west_from_noise 72 text
@@ -1952,9 +1952,13 @@ wt_save 64 text st_current st_save_to wt_take
 wt_take 184 text fm1_mc_park
 wt_used 56 text
 wv_bits 56 text
-wv_draw 426 text
-wv_fpos 92 text mul64
+wv_draw 326 text wv_upos
+wv_dread 528 text
+wv_fpos 112 text mul64
 wv_read 110 text
+wv_ready 36 text
 wv_sig 46 text
-wv_user 548 text wv_draw
+wv_span 374 text
+wv_upos 74 text
+wv_user 282 text wv_draw wv_span
 wv_whole 42 text

@@ -535,6 +535,46 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
     return 1;
 }
 
+/* (WAVE, 1.7) eng_wave.c wv_user: how far POS (P_E1, Q8) can move from base on part t, BYTE's wf_span: the depths to
+ * the shape of the LFO, the envelope, each matrix slot, macro route and punch-in key on SHP and LIFE's TIMBRE, both ways;
+ * all of 0 .. 127 when something moves POS itself (a slot, a macro route or the punch-in key on E2) or CLAY plays the
+ * part. Its parameters only, not what they do now: a steady LFO keeps the range */
+#ifndef FM1_ADDR                                     /* (hosts: hal/fm1_cc.h not included) */
+#define FM1_ADDR(p, g) ((p) = (const void *)&(g))
+#endif
+/* .. a route's: d (MD_*) its destination, a its amount: its depth on SHP (+ *dep), POS itself (*full) */
+static void wv_span_add(uint32_t d, int32_t a, int32_t *dep, uint32_t *full)
+{
+    *full |= a && d == MD_E1 + 1u;
+    *dep += a && d == MD_SHP ? (a < 0 ? -a : a) : 0;
+}
+static __attribute__((noinline)) void wv_span(const track_t *t, int32_t base, int32_t *lo, int32_t *hi)
+{
+    const int16_t *p = t->p;
+    const void *a;
+    const mx_t *r;
+    uint32_t k, full;
+    int32_t d = (p[P_LD_SHP] < 0 ? -p[P_LD_SHP] : p[P_LD_SHP]) + (p[P_ED_SHP] < 0 ? -p[P_ED_SHP] : p[P_ED_SHP]), v;
+    FM1_ADDR(a, clay);
+    full = ((const clay_t (*)[52])a)[(uint32_t)(t - trk) % NTRK][CL_ON] != 0;
+    for (k = 0; k < NMSLOT; k++)
+        if (p[P_M1SRC + 3u * k])
+            wv_span_add((uint32_t)p[P_M1DST + 3u * k], p[P_M1AMT + 3u * k], &d, &full);
+    FM1_ADDR(a, mx_r);                                /* the macros' routes */
+    r = (const mx_t *)a;
+    for (k = 0; k < MX_N; k++)
+        wv_span_add(r[k].d, r[k].a, &d, &full);
+    FM1_ADDR(a, pkr_d);                               /* the punch-in key's */
+    k = *(const uint8_t *)a;
+    FM1_ADDR(a, pkr_a);
+    wv_span_add(k, *(const int8_t *)a, &d, &full);
+    FM1_ADDR(a, life_v);                              /* LIFE's TIMBRE (life_mod: its amount, its curve past 60) */
+    v = ((const int16_t *)a)[1];
+    d += v <= 0 ? 0 : v * 127 / 100 + (v > 60 ? ((v - 60) * (v - 60) * 39) >> 8 : 0);
+    *lo = full ? 0 : clamp(base - (d << 8), 0, 127 << 8);
+    *hi = full ? 127 << 8 : clamp(base + (d << 8), 0, 127 << 8);
+}
+
 /* (V10.7.62) LIFE (params.c life_v: HOME > LIFE): each track moved by the others' sound of the block before, their
  * followers (track_env). Who moves whom: most the track before it in the ring of the tracks (two: each the other's), the
  * rest a quarter. A kit's hits close (negative), a voice's open (positive): life_x, the FILTER, TIMBRE and FX routes'

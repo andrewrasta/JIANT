@@ -10,13 +10,16 @@
  * that formula's frames at POS k x 127 / 7, made by tools/gen_wave_tables.c with BYTE's own machine and kept Rice-coded
  * in wave_tables.h, ~8 KB) or a user table U1..U6 (Studio's wavetable editor, EDITOR_PROTOCOL.md 1.7: editor_wt.c
  * stores them, flash 0xD0000..0xD7FFF; an empty, damaged or 16-bit one, and a stored U7 / U8 of before, play SINE).
- * A user table's frames are BYTE's dynamic grid (wt-core.js userGrid): drawn here, in the audio's block, for the POS
- * the part's voices sweep in it (lo .. hi, the LFO's and the matrix's swing in it): na frames (8, or 6 when B is a
- * user table heard too), frame k at POS g0 + k gs, each as BYTE's wt_user_frame builds it (wv_draw: the codes read
- * from the flash through XIP), then read as BYTE reads them (wv_fpos); drawn again only when the grid's key (the
- * slot, g0, gs, na; the slot's generation: editor_wt.c wt_redo) changes, so a knob or an LFO never silences it (the
- * old grid plays until the new one is whole: in the same block). The factory tables keep their fixed grid (POS
- * k x 127 / 7, eight frames). Not BYTE's: CAOS, the spectral warps (SMEAR SKEW SHEPARD DISPERSE), VOICES WIDTH BLEND
+ * A user table's frames are BYTE's dynamic grid (wt-core.js userGrid): na frames (8, or 6 when B is a user table
+ * heard too: a deviation of FM's; in BYTE only A can be a user table, and nb is 2 when B, a formula, is FM 4 or 14
+ * and heard, 0 with SHEPARD) for the POS the part can reach (wv_span, mod.c: the knob's POS
+ * and the depths of what moves it, the LFO's, the envelope's, the matrix's; all of 0 .. 127 when something can move it
+ * without a depth: CLAY, a route to POS itself), frame k at POS g0 + k gs, each as BYTE's wt_user_frame builds it
+ * (wv_draw: the codes read from the flash through XIP), then read as BYTE reads them (wv_fpos). Drawn again, one frame
+ * a block, only when the grid's key (the slot, g0, gs, na; the slot's generation: editor_wt.c wt_redo) changes; the
+ * table read straight from the flash at POS meanwhile (wv_dread): no silence, nothing half drawn heard. The factory
+ * tables keep their fixed grid (POS k x 127 / 7, eight frames). Not BYTE's: CAOS, the spectral warps (SMEAR SKEW
+ * SHEPARD DISPERSE), VOICES WIDTH BLEND
  * FRAMES; BITS and NOISE are tables here (BYTE runs their formula as written).
  *
  * Memory: none of its own but a few bytes a part. The frames are int8 in the part's COMB line (voice.c comb_buf: 2 KB,
@@ -24,8 +27,7 @@
  * STRING's: string_block), and the line is the tables' again after anything else used it (the COMB, STRING: wave_block
  * finds its marks changed, wv_sig) -- the tables decoded again, four frames a block, the
  * part held silent meanwhile and in again after (voice.c's fade-in, t->xin). Voice state: ph[0..2] the three phases,
- * s[0] POS at the last sample (Q8 + 1), s[1] .. at the block's first, s[2] the knob's POS then (+ 1: the next block's
- * lo .. hi foreseen from them, wv_user), s[3] the sub's phase. Engine 9 (PHYS's, retired in TONIC: its old sounds still
+ * s[0] POS at the last sample (Q8 + 1), s[3] the sub's phase. Engine 9 (PHYS's, retired in TONIC: its old sounds still
  * play as ANALOG, core.h eng_phys_old) */
 #include "wave_tables.h"
 /* A's and B's names (BYTE's waves, then the user tables), WARP's: lists of pointers (params.c desc_nm reads a packed
@@ -48,8 +50,8 @@ typedef struct {
     uint8_t mx0, mx1;                                /* MIX at the block's start and end */
     uint8_t am0, am1;                                /* .. AMT (FM's index, ramped as MIX: a step of it is one of A's phase) */
     uint16_t gk[2][2];                               /* a factory half: [0] the next step of its decoding; a user half:
-                                                      * the grid in it, g0 (Q8, signed) and gs (bit 15: six frames, 0:
-                                                      * one; 0xFFFF none: B unheard, not drawn) */
+                                                      * its grid's key, g0 (Q8, signed) and gs (bit 15: six frames, 0:
+                                                      * one), whole when have = want, else have 0x40 | the frames drawn */
     uint32_t sig;                                    /* the whole halves' marks (wv_sig) at the last block */
 } wv_t;
 static wv_t wv[NTRK] __attribute__((section(".pool")));   /* (zeroed at boot; .pool: .bss as it was, the sound's code where it was) */
@@ -109,7 +111,11 @@ static int wv_step(int8_t *F, uint32_t f, uint32_t s)
                                                               (int32_t)g + 896) * 2 + 7) / 14 - 128);
     return 1;
 }
-static int wv_ready(const wv_t *w) { return w->have[0] == w->want[0] && w->have[1] == w->want[1] && w->want[0]; }
+/* the part plays: each factory half whole (a user half always: read from the flash while its grid is drawn, wv_dread) */
+static int wv_ready(const wv_t *w)
+{
+    return w->want[0] && (w->want[0] > WT_NF || w->have[0] == w->want[0]) && (w->want[1] > WT_NF || w->have[1] == w->want[1]);
+}
 /* the table a value of A or B plays: a user slot empty or damaged, or past U6 (a U7 / U8 stored before), SINE */
 static uint32_t wv_table(int32_t v)
 {
@@ -145,64 +151,71 @@ static const int16_t WT_MU[128] = {
     18091, 18466, 18848, 19236, 19630, 20031, 20438, 20852, 21273, 21701, 22136, 22578, 23027, 23484, 23948, 24421, 24900,
     25388, 25884, 26388, 26900, 27421, 27950, 28488, 29035, 29591, 30156, 30731, 31315, 31909, 32512};
 #define WT_MUL(c) ((c) == -128 ? -32768 : (c) < 0 ? -WT_MU[-(c)] : WT_MU[(c)])   /* (MULAW's; LINEAR's c x 256) */
-/* user slot s's grid into F (a half of the line): frame k (< na) at POS g0 + k gs as BYTE's wt_user_frame builds it
- * (the POS clamped, its two stored frames blended, the LUT, the gains), then rounded to the line's int8. In the audio's
- * block: the codes and the header read from the flash (XIP), nothing kept */
-static __attribute__((noinline)) void wv_draw(int8_t *F, uint32_t s, int32_t g0, uint32_t gs, uint32_t na)
+/* a point of user slot s's table at a stored-frame position: codes ca (frame i, gain ga) and cb (frame j, gb) blended
+ * by fr (Q12), BYTE's wt_pt and wt_user_frame, then rounded to the line's int8 */
+static inline int32_t wv_pt(int32_t ca, int32_t cb, int32_t ga, int32_t gb, int32_t fr, uint32_t enc)
 {
-    const uint8_t *hd = WV_FLASH(WV_UHDR(wvs.cur & 1u, s));
-    const int8_t *cd = (const int8_t *)WV_FLASH(WV_USEC(wvs.sec[s] < WV_NU ? wvs.sec[s] : 0u));
-    uint32_t nf = hd[5] - 1u < WV_FMAX ? hd[5] : 1u, enc = hd[9], k, x;
-    for (k = 0; k < na; k++, F += WV_FN) {
-        int32_t pq = g0 + (int32_t)(k * gs);
-        uint32_t p = (uint32_t)(pq < 0 ? 0 : pq > (127 << 8) ? (127 << 8) : pq), q = p * (nf - 1u) * 16u / 127u;
-        uint32_t i = q >> 12, j = i + 1u < nf ? i + 1u : i;
-        int32_t fr = (int32_t)(q & 4095u), ga = hd[164u + i] + 1, gb = hd[164u + j] + 1;
-        const int8_t *a = cd + i * WV_FN, *b = cd + j * WV_FN;
-        if (!enc)                                    /* (LINEAR: (c x 256 x g) >> 8 is c x g) */
-            for (x = 0; x < WV_FN; x++) {
-                int32_t ya = a[x] * ga, v = (int16_t)(ya + (((b[x] * gb - ya) * fr) >> 12));
-                F[x] = (int8_t)clamp((v + 128) >> 8, -128, 127);
-            }
-        else
-            for (x = 0; x < WV_FN; x++) {
-                int32_t ca = a[x], cb = b[x], ya = (WT_MUL(ca) * ga) >> 8, yb = (WT_MUL(cb) * gb) >> 8;
-                int32_t v = (int16_t)(ya + (((yb - ya) * fr) >> 12));
-                F[x] = (int8_t)clamp((v + 128) >> 8, -128, 127);
-            }
+    int32_t ya = enc ? (WT_MUL(ca) * ga) >> 8 : ca * ga, yb = enc ? (WT_MUL(cb) * gb) >> 8 : cb * gb;
+    int32_t v = (int16_t)(ya + (((yb - ya) * fr) >> 12));
+    return clamp((v + 128) >> 8, -128, 127);
+}
+/* user slot s's header and codes in the flash (XIP), its frames (a header the CRC passed: 1 .. 32) */
+static const uint8_t *wv_uhdr(uint32_t s) { return WV_FLASH(WV_UHDR(wvs.cur & 1u, s)); }
+static const int8_t *wv_ucode(uint32_t s) { return (const int8_t *)WV_FLASH(WV_USEC(wvs.sec[s] < WV_NU ? wvs.sec[s] : 0u)); }
+static uint32_t wv_unf(const uint8_t *hd) { return hd[5] - 1u < WV_FMAX ? hd[5] : 1u; }
+/* POS p (Q8) as user slot s's stored-frame position (Q12): wt_user_frame's (the POS clamped to 0 .. 127) */
+static int32_t wv_upos(uint32_t s, int32_t p)
+{
+    uint32_t q = (uint32_t)(p < 0 ? 0 : p > (127 << 8) ? (127 << 8) : p);
+    return (int32_t)(q * (wv_unf(wv_uhdr(s)) - 1u) * 16u / 127u);
+}
+/* one frame of user slot s into F (128 points): BYTE's wt_user_frame at POS pq, rounded to int8. In the audio's block
+ * (one a block: wv_user), read from the flash, nothing kept */
+static __attribute__((noinline)) void wv_draw(int8_t *F, uint32_t s, int32_t pq)
+{
+    const uint8_t *hd = wv_uhdr(s);
+    const int8_t *cd = wv_ucode(s);
+    uint32_t nf = wv_unf(hd), enc = hd[9], x, q = (uint32_t)wv_upos(s, pq), i = q >> 12, j = i + 1u < nf ? i + 1u : i;
+    int32_t fr = (int32_t)(q & 4095u), ga = hd[164u + i] + 1, gb = hd[164u + j] + 1;
+    const int8_t *a = cd + i * WV_FN, *b = cd + j * WV_FN;
+    if (!enc)                                        /* (LINEAR: (c x 256 x g) >> 8 is c x g) */
+        for (x = 0; x < WV_FN; x++) {
+            int32_t ya = a[x] * ga, v = (int16_t)(ya + (((b[x] * gb - ya) * fr) >> 12));
+            F[x] = (int8_t)clamp((v + 128) >> 8, -128, 127);
+        }
+    else
+        for (x = 0; x < WV_FN; x++)
+            F[x] = (int8_t)wv_pt(a[x], b[x], ga, gb, fr, 1u);
+}
+/* user slot s read straight from the flash at phases W, the stored-frame position q (Q12) dq further a sample, as
+ * wv_read reads a grid (Q16): the table at POS itself, while its grid is drawn (no silence, nothing half drawn read) */
+static __attribute__((noinline)) void wv_dread(uint32_t s, const uint32_t *W, uint32_t n, int32_t q, int32_t dq, int32_t *y)
+{
+    const uint8_t *hd = wv_uhdr(s);
+    const int8_t *cd = wv_ucode(s);
+    uint32_t nf = wv_unf(hd), enc = hd[9], i;
+    for (i = 0; i < n; i++, q += dq) {
+        uint32_t w = W[i] & 0xFFFFu, x0 = w >> 9, x1 = (x0 + 1u) & (WV_FN - 1u), f = (uint32_t)q >> 12, g = f + 1u < nf ? f + 1u : f;
+        int32_t fr = (int32_t)((uint32_t)q & 4095u), ga = hd[164u + f] + 1, gb = hd[164u + g] + 1;
+        const int8_t *a = cd + f * WV_FN, *b = cd + g * WV_FN;
+        int32_t v0 = wv_pt(a[x0], b[x0], ga, gb, fr, enc), v1 = wv_pt(a[x1], b[x1], ga, gb, fr, enc);
+        y[i] = (v0 << 9) + (v1 - v0) * (int32_t)(w & 511u);
     }
 }
-/* the user halves of mask u: BYTE's userGrid for the POS this block's voices sweep, lo .. hi (Q8), drawn when its key
- * changed. lo .. hi foreseen (the block comes before the voices): each voice's last POS, that and its last step again
- * (moving: a quarter of it more and 32 / 256 of a POS step, both ways: a curve's turn), that and the knob's turn since; a voice not yet sounded, the knob and the part's LFO (its envelope and the matrix:
- * from its second block). BYTE's grid: one frame at POS lo when nothing moves (lo = hi), else na frames gs apart
- * from g0, the frame before lo on the knob's POS + k gs (the grid stays put while lo .. hi stays) */
+/* (mod.c) how far POS can move from the knob's base on part t: lo .. hi (Q8, 0 .. 127 << 8), BYTE's wf_span */
+static void wv_span(const track_t *t, int32_t base, int32_t *lo, int32_t *hi);
+/* the user halves of mask u: BYTE's userGrid for the POS the part can reach (wv_span: its parameters, not what it
+ * does now: a steady LFO keeps the key), drawn a frame a block when its key changes (have: 0x40 | the frames drawn;
+ * read from the flash meanwhile, wv_dread). Nothing can move POS: one frame, at the knob's POS; else na frames gs apart
+ * from g0, the frame at or before lo on the knob's POS + k gs. na: 8, or 6 when B is a user table heard too (FM's: BYTE's
+ * B is no user table, its 6 when B is a formula heard) */
 static __attribute__((noinline)) void wv_user(track_t *t, wv_t *w, int8_t *F, uint32_t u, uint32_t needb)
 {
-    int32_t base = clamp(t->p[P_E1], 0, 127) << 8, lo = 127 << 8, hi = 0, g0;
-    int32_t est = clamp(base + ((mulq15(t->lfo_val, t->lfo_fade) * t->p[P_LD_SHP]) >> 7), 0, 127 << 8);
-    uint32_t i, h, gs, na, key;
-    for (i = 0; i < NVOICE; i++) {
-        const voice_t *v = &t->v[i];
-        int32_t a, e, d;
-        if (!v->active)
-            continue;
-        if (!v->s[0])
-            a = e = d = est;
-        else {
-            int32_t st = a = v->s[0] - 1;
-            st -= v->s[1] ? v->s[1] - 1 : a;         /* (its last step, and a margin for its change: a curve's) */
-            e = clamp(a + st + (st > 0 ? st / 4 + 32 : st < 0 ? st / 4 - 32 : 0), 0, 127 << 8);
-            d = clamp(a + base - (v->s[2] ? v->s[2] - 1 : base), 0, 127 << 8);
-            a = clamp(a - (st > 0 ? 32 : st < 0 ? -32 : 0), 0, 127 << 8);
-        }
-        lo = a < lo ? a : lo, lo = e < lo ? e : lo, lo = d < lo ? d : lo;
-        hi = a > hi ? a : hi, hi = e > hi ? e : hi, hi = d > hi ? d : hi;
-    }
-    if (hi < lo)                                     /* (no voice: the knob's, for the next note) */
-        lo = hi = est;
+    int32_t base = clamp(t->p[P_E1], 0, 127) << 8, lo, hi, g0;
+    uint32_t h, gs, na, key, k;
+    wv_span(t, base, &lo, &hi);
     if (hi <= lo)
-        g0 = lo, gs = 0, na = 1;
+        g0 = base, gs = 0, na = 1;
     else {
         na = (u & 2u) && needb ? 6u : 8u;
         gs = (uint32_t)(hi - lo) / (na - 2u) + 1u;
@@ -210,30 +223,31 @@ static __attribute__((noinline)) void wv_user(track_t *t, wv_t *w, int8_t *F, ui
     }
     key = gs | (na == 6u ? 0x8000u : 0u);
     for (h = 0; h < 2u; h++) {
-        if (!((u >> h) & 1u))
+        if (!((u >> h) & 1u) || (h && !needb))      /* (B unheard: not drawn now) */
             continue;
-        if (h && !needb) {                           /* (B unheard: not drawn, whole for the readiness) */
-            if (w->have[1] != w->want[1])
-                w->gk[1][1] = 0xFFFFu;
-            w->have[1] = w->want[1];
-            continue;
+        if (w->gk[h][0] != (uint16_t)g0 || w->gk[h][1] != key || !(w->have[h] == w->want[h] || (w->have[h] & 0x40u))) {
+            w->gk[h][0] = (uint16_t)g0;              /* (a new key: drawn again from its first frame) */
+            w->gk[h][1] = (uint16_t)key;
+            w->have[h] = 0x40u;
         }
-        if (w->have[h] == w->want[h] && w->gk[h][0] == (uint16_t)g0 && w->gk[h][1] == key)
+        if (w->have[h] == w->want[h])
             continue;
-        wv_draw(F + h * WV_HALF, w->want[h] - 1u - WT_NF, g0, gs, na);
-        w->gk[h][0] = (uint16_t)g0;
-        w->gk[h][1] = (uint16_t)key;
-        w->have[h] = w->want[h];
+        k = w->have[h] & 15u;
+        wv_draw(F + h * WV_HALF + k * WV_FN, w->want[h] - 1u - WT_NF, g0 + (int32_t)(k * gs));
+        w->have[h] = (uint8_t)(k + 1u == na ? w->want[h] : 0x40u | (k + 1u));
     }
 }
-/* POS p (Q8) as half h's frame (Q12): a factory table's fixed grid (frame k at POS k x 127 / 7), a user table's
- * grid as BYTE reads it ((p - g0) x rq >> 16, rq = 4096 x 65536 / gs, within its frames) */
+/* POS p (Q8) as half h's frame (Q12): a factory table's fixed grid (frame k at POS k x 127 / 7); a user table's
+ * drawn grid as BYTE reads it ((p - g0) x rq >> 16, rq = 4096 x 65536 / gs, within its frames); a user table whose
+ * grid is being drawn: its stored-frame position (wv_dread) */
 static int32_t wv_fpos(const wv_t *w, uint32_t h, int32_t p)
 {
     uint32_t g = w->gk[h][1], gs = g & 0x7FFFu;
     int32_t f, top = (g >> 15 ? 5 : 7) << 12;
     if (w->want[h] <= WT_NF)
         return p * 112 / 127;
+    if (w->have[h] != w->want[h])
+        return wv_upos(w->want[h] - 1u - WT_NF, p);
     if (!gs)
         return 0;
     f = (int32_t)(mul64(p - (int16_t)w->gk[h][0], (int32_t)((4096u << 16) / gs)) >> 16);   /* (core.h: the CPU's fault) */
@@ -272,7 +286,7 @@ static void wave_block(track_t *t)
             if (wv_step(F + h * WV_HALF, f, w->gk[h][0]++))
                 w->have[h] = w->want[h];
     }
-    if (u)
+    if (u)                                           /* (B heard: MIX, its ramp, or WARP FM) */
         wv_user(t, w, F, u, w->mx0 || w->mx1 || clamp(t->p[P_E2], 0, WW_N - 1) == WW_FM);
     w->sig = wv_sig(comb_buf[ti], wv_whole(w));
     if (!wv_ready(w)) {                              /* held silent, then in (voice.c track_render: t->xin) */
@@ -349,14 +363,13 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     const int8_t *FA = (const int8_t *)comb_buf[ti], *FB = FA + WV_HALF;
     uint32_t warp = (uint32_t)clamp(p[P_E2], 0, WW_N - 1), amt = (uint32_t)clamp(p[P_E3], 0, 127);
     uint32_t det = (uint32_t)clamp(p[P_E6], 0, 127), sub = (uint32_t)clamp(p[P_E7], 0, 127), inc = m->inc;
-    uint32_t nu = det ? 3u : 1u;
+    uint32_t nu = det ? 3u : 1u, dr = (w->want[0] > WT_NF && w->have[0] != w->want[0]) |   /* (bit h: half h read from */
+                  (uint32_t)(w->want[1] > WT_NF && w->have[1] != w->want[1]) << 1;    /* the flash, wv_dread) */
     int32_t p1 = clamp((clamp(p[P_E1], 0, 127) << 8) + m->shape - (64 << 8), 0, 127 << 8), p0 = v->s[0] ? v->s[0] - 1 : p1;
     int32_t fi, dfi, fb, dfb, mx, dmx, am, dam;      /* (POS Q8 -> A's and B's frame, Q12: wv_fpos) */
     wph_t wq;
     if (!n || !wv_ready(w))
         return;
-    v->s[1] = p0 + 1;                                /* (the next block's lo .. hi: wv_user) */
-    v->s[2] = (clamp(p[P_E1], 0, 127) << 8) + 1;
     v->s[0] = p1 + 1;
     fi = wv_fpos(w, 0u, p0);
     dfi = (wv_fpos(w, 0u, p1) - fi) / (int32_t)n;
@@ -377,7 +390,7 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
             acc[i] = 0;
         for (u = 0; u < nu; u++) {
             uint32_t ph = v->ph[u], iu = u == 0u ? inc : u == 1u ? inc + (inc >> 16) * det * 3u : inc - (inc >> 16) * det * 3u;
-            if (warp == WW_OFF && !needb) {          /* (one table, the phase as it runs) */
+            if (warp == WW_OFF && !needb && !(dr & 1u)) {   /* (one table, the phase as it runs) */
                 int32_t q = fi;
                 for (i = 0; i < c; i++, ph += iu, q += dfi) {
                     uint32_t j = ph >> 25, j1 = (j + 1u) & (WV_FN - 1u), b = (uint32_t)q & 4095u;
@@ -393,11 +406,11 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
             } else {
                 ph = wv_phw(&wq, W, c, ph, iu);
                 if (needb)
-                    wv_read(FB, W, c, fb, dfb, yb);
+                    dr & 2u ? wv_dread(w->want[1] - 1u - WT_NF, W, c, fb, dfb, yb) : wv_read(FB, W, c, fb, dfb, yb);
                 if (warp == WW_FM)                   /* FM: B into A's phase, AMT the index (up to a turn) */
                     for (i = 0; i < c; i++)
                         W[i] = (W[i] + (uint32_t)(((yb[i] >> 1) * ((am + dam * (int32_t)i) >> 1)) >> 13)) & 0xFFFFu;
-                wv_read(FA, W, c, fi, dfi, ya);
+                dr & 1u ? wv_dread(w->want[0] - 1u - WT_NF, W, c, fi, dfi, ya) : wv_read(FA, W, c, fi, dfi, ya);
                 if (mx || dmx)                       /* A .. B (Q8 MIX ramped) */
                     for (i = 0; i < c; i++)
                         ya[i] += (((yb[i] - ya[i]) >> 1) * ((mx + dmx * (int32_t)i) >> 1)) >> 13;

@@ -148,7 +148,7 @@ static void ref_frame(const uint8_t *r, int32_t pq, int8_t *F)
 /* BYTE's userGrid (the coordinator's text of wt-core.js): lo .. hi, base, nb -> g0, gs, na */
 static void ref_key(int32_t lo, int32_t hi, int32_t base, int nb, int32_t *g0, int32_t *gs, int32_t *na)
 {
-    if (hi <= lo) { *g0 = lo; *gs = 0; *na = 1; }     /* (BYTE: g0 = base; FM: lo, the POS that plays) */
+    if (hi <= lo) { *g0 = base; *gs = 0; *na = 1; }
     else { *na = nb ? 6 : 8; *gs = (hi - lo) / (*na - 2) + 1; *g0 = base - (base - lo + *gs - 1) / *gs * *gs; }
 }
 /* half h of part ti: its key as the reference's, and its na frames BYTE's at g0 + k gs */
@@ -213,31 +213,47 @@ static int basics(void)
         for (i = 0; i < 128u; i++) ok &= WT_MU[i] == ref_lut((int)i, 1);
         bad += check("WT_MU[128] is round(32512 x (8^(c/127) - 1) / 7)", ok);
     }
-    {   /* played: A U1, B U2 (MIX 64: heard). No voice, nothing moving: BYTE's one frame, at POS 40, in the first block */
-        int32_t g0, gs, na, lo, hi;
-        voice_t *v = &trk[2].v[0];
+    {   /* played: A U1, B U2 (MIX 64: heard). Nothing can move POS: BYTE's one frame, at the knob's POS, in one block */
+        int32_t g0, gs, na, lo, hi, k;
         wave_part(2, 16, 17);
         trk[2].p[P_E5] = 64;
         trk[2].p[P_E1] = 40;
-        trk[2].p[P_LD_SHP] = 0;
+        trk[2].p[P_LD_SHP] = trk[2].p[P_ED_SHP] = 0;
+        trk[2].p[P_M1SRC] = trk[2].p[P_M2SRC] = trk[2].p[P_M3SRC] = trk[2].p[P_M4SRC] = 0;
         blocks(1);
-        bad += check("a part asking for U1 / U2: drawn in its first block (nothing held silent), one frame each at POS 40 "
-                     "(lo = hi: BYTE's one-frame grid)", wv_ready(&wv[2]) && grid_is(2, 0, A0, 40 << 8, 0, 1) &&
+        bad += check("a part asking for U1 / U2, nothing moving POS: one frame each at the knob's POS 40, in its first block "
+                     "(nothing held silent)", wv_ready(&wv[2]) && grid_is(2, 0, A0, 40 << 8, 0, 1) &&
                      grid_is(2, 1, A1, 40 << 8, 0, 1));
-        /* a voice sweeping POS up (its last block 20 .. 30, the knob still at 40): lo .. hi foreseen 30 .. 40, and the
-         * margin (eng_wave.c wv_user: 32 / 256 below, a quarter of the step and 32 above) */
-        v->active = 1; v->s[0] = (30 << 8) + 1; v->s[1] = (20 << 8) + 1; v->s[2] = (40 << 8) + 1;
-        blocks(1);
-        lo = (30 << 8) - 32, hi = (40 << 8) + (10 << 8) / 4 + 32;
+        /* the LFO's depth to the shape 10: POS 30 .. 50 can be reached (wv_span, BYTE's wf_span), B heard: six frames */
+        trk[2].p[P_LD_SHP] = 10;
+        lo = 30 << 8, hi = 50 << 8;
         ref_key(lo, hi, 40 << 8, 1, &g0, &gs, &na);
-        bad += check("a voice sweeping POS (30 .. 40 foreseen), B heard: six frames (BYTE's na with B), gs apart from g0, "
-                     "A and B each BYTE's wt_user_frame there (LINEAR, gains; MULAW mu 7, 5 frames, -128)",
+        blocks(1);
+        bad += check("the LFO's depth 10 given: a new key, drawn a frame a block, the part playing meanwhile (the table read "
+                     "from the flash)", wv_ready(&wv[2]) && wv[2].have[0] == 0x41u && wv[2].have[1] == 0x41u &&
+                     (int16_t)wv[2].gk[0][0] == g0);
+        for (k = 1; k < na - 1; k++) blocks(1);
+        bad += check("not whole until its last frame", wv[2].have[0] != wv[2].want[0]);
+        blocks(1);
+        bad += check("six blocks: six frames (B heard: BYTE's na with B), gs apart from g0, A and B each BYTE's "
+                     "wt_user_frame there (LINEAR, gains; MULAW mu 7, 5 frames, -128)",
                      na == 6 && grid_is(2, 0, A0, g0, gs, na) && grid_is(2, 1, A1, g0, gs, na));
-        printf("wt: (POS 30 .. 40 foreseen, + the margin, knob 40: g0 %d gs %d na %d)\n", g0, gs, na);
+        printf("wt: (POS 30 .. 50 reachable, knob 40: g0 %d gs %d na %d)\n", g0, gs, na);
+        {
+            int32_t l2, h2;
+            trk[2].p[P_ED_SHP] = -5; trk[2].p[P_M2SRC] = 1; trk[2].p[P_M2DST] = 3; trk[2].p[P_M2AMT] = -20;
+            wv_span(&trk[2], 40 << 8, &l2, &h2);
+            bad += check("the span: the LFO's, the envelope's and a matrix slot's depths on SHP add, both ways (10 + 5 + 20)",
+                         l2 == 5 << 8 && h2 == 75 << 8);
+            trk[2].p[P_M3SRC] = 1; trk[2].p[P_M3DST] = 13; trk[2].p[P_M3AMT] = 3;
+            wv_span(&trk[2], 40 << 8, &l2, &h2);
+            bad += check("a slot on POS (E2) itself: the whole 0 .. 127", l2 == 0 && h2 == 127 << 8);
+            trk[2].p[P_ED_SHP] = 0; trk[2].p[P_M2SRC] = trk[2].p[P_M3SRC] = 0;
+        }
         {
             uint16_t bk0 = wv[2].gk[1][0], bk1 = wv[2].gk[1][1];
             trk[2].p[P_E5] = 0;
-            blocks(2);                                     /* (MIX's ramp down in the first) */
+            blocks(1 + 8);                                 /* (MIX's ramp down in the first; eight frames) */
             ref_key(lo, hi, 40 << 8, 0, &g0, &gs, &na);
             bad += check("MIX 0 (B unheard): A's eight frames; B not drawn again (its grid as it was)", na == 8 &&
                          grid_is(2, 0, A0, g0, gs, na) && wv[2].gk[1][0] == bk0 && wv[2].gk[1][1] == bk1 && wv_ready(&wv[2]));
@@ -245,11 +261,11 @@ static int basics(void)
         {
             int8_t k0 = half(2, 0)[5];
             ((int8_t *)comb_buf[2])[5] = (int8_t)(k0 ^ 0x55);   /* (a mark: is it drawn again?) */
-            blocks(3);
-            bad += check("the key kept (the voices' POS as it was): nothing drawn again", half(2, 0)[5] == (int8_t)(k0 ^ 0x55));
+            blocks(20);
+            bad += check("the key kept (the same parameters, the LFO running): nothing drawn again",
+                         half(2, 0)[5] == (int8_t)(k0 ^ 0x55));
             ((int8_t *)comb_buf[2])[5] = k0;
         }
-        v->active = 0;
         list();
         bad += check("WT_LIST: U1 used (1), U2 used (1); U3 not (0)", slot_row(0)[5] == 1u && slot_row(1)[5] == 1u &&
                      slot_row(2)[5] == 0u);
@@ -297,18 +313,19 @@ static play_t play(uint32_t a, int32_t pos, int32_t lfo, const uint8_t *r)
     trk_note_on(&trk[0], 52, 100);
     for (i = 0; i < 4u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
     for (i = 0; i < PLAY_NB; i++) {
-        uint16_t k0 = wv[0].gk[0][0], k1 = wv[0].gk[0][1];
+        int was = wv[0].have[0] != wv[0].want[0];
+        uint16_t k0 = wv[0].gk[0][0];
         if (knob_k >= 0) trk[0].p[P_E1] = (int16_t)(127u * i / (PLAY_NB - 1u));
         engine_block(&trk[0]);
+        q.draws += was || wv[0].have[0] != wv[0].want[0] || wv[0].gk[0][0] != k0;   /* (a frame drawn in this block) */
         track_render(&trk[0], pb, CTL);
         q.xin |= trk[0].xin != 0;
         q.ready &= wv_ready(&wv[0]);
         if (r) {
             uint32_t g = wv[0].gk[0][1], gs = g & 0x7FFFu, na = !gs ? 1u : g >> 15 ? 6u : 8u;
             int32_t g0 = (int16_t)wv[0].gk[0][0], p1 = trk[0].v[0].s[0] - 1;
-            q.draws += wv[0].gk[0][0] != k0 || wv[0].gk[0][1] != k1;
-            q.keyok &= grid_is(0, 0, r, g0, (int32_t)gs, (int32_t)na);
-            {   /* (the POS past the grid: read at its edge; by how much, Q8) */
+            q.keyok &= wv[0].have[0] != wv[0].want[0] || grid_is(0, 0, r, g0, (int32_t)gs, (int32_t)na);
+            if (wv[0].have[0] == wv[0].want[0]) {   /* (the POS past the grid: read at its edge; by how much, Q8) */
                 int32_t top = g0 + (int32_t)((na - 1u) * gs), m = p1 < g0 ? g0 - p1 : p1 > top ? p1 - top : 0;
                 q.out += m > 0;
                 q.miss = m > q.miss ? m : q.miss;
@@ -324,7 +341,7 @@ static play_t play(uint32_t a, int32_t pos, int32_t lfo, const uint8_t *r)
     q.d2 = pd2(py, PLAY_NB * CTL);
     return q;
 }
-static double play_ns(uint32_t a, int32_t lfo, uint32_t nv)
+static double play_ns(uint32_t a, int32_t lfo, uint32_t nv, int turn)
 {
     uint32_t i, k;
     uint64_t t0;
@@ -333,13 +350,16 @@ static double play_ns(uint32_t a, int32_t lfo, uint32_t nv)
     for (k = 0; k < nv; k++) trk_note_on(&trk[0], (uint8_t)(36 + 5 * k), 100);
     for (i = 0; i < 8u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
     t0 = now_ns();
-    for (i = 0; i < PLAY_NB; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    for (i = 0; i < PLAY_NB; i++) {
+        if (turn) trk[0].p[P_E1] = (int16_t)(i & 64u ? 127u - (i & 63u) : i & 63u);   /* (a new key every block) */
+        engine_block(&trk[0]); track_render(&trk[0], pb, CTL);
+    }
     return (double)(now_ns() - t0) / (PLAY_NB * CTL);
 }
 static int playing(void)
 {
     int bad = 0;
-    play_t s, l, f, kn;
+    play_t s, l, kn;
     double still = 0, x;
     uint32_t p;
     for (p = 0; p <= 127u; p += 9u) {                  /* (the clicks' scale: the table held still, POS 0 .. 127) */
@@ -349,40 +369,40 @@ static int playing(void)
     s = play(16, 64, 0, A0);
     bad += check("U1 held still (POS 64): one frame drawn, once; never silent", s.keyok && s.ready && !s.xin && !s.quiet &&
                  s.draws <= 1u);
-    l = play(16, 64, 63, A0);
-    printf("wt: (an LFO on POS, a second: %u of %u blocks drew a grid, %u read past it, by %d / 256 of a POS step at most; the largest 2nd "
-           "difference %.4f, held still %.4f)\n", l.draws, PLAY_NB, l.out, l.miss, l.d2, still);
-    bad += check("an LFO on POS (a second): every block's grid BYTE's for its key, never held silent nor faded in, "
-                 "never quiet, no click; POS past the grid by 1/16 of a step at most", l.keyok && l.ready && !l.xin && !l.quiet && l.draws > PLAY_NB / 2u &&
-                 l.d2 <= still * 1.1 + 1e-4 && l.miss <= 16);
+    l = play(16, 64, 40, A0);
+    printf("wt: (an LFO on POS (depth 40), a second after the note's first blocks: %u of %u blocks drew a frame, %u read past the grid; the largest 2nd "
+           "difference %.4f, held still %.4f)\n", l.draws, PLAY_NB, l.out, l.d2, still);
+    bad += check("an LFO on POS (a second): its range from its depth, the key steady: eight frames drawn once (one a block), "
+                 "never again; every grid BYTE's for its key, never silent nor faded in, no click, never past the grid",
+                 l.keyok && l.ready && !l.xin && !l.quiet && l.draws <= 8u && l.d2 <= still * 1.1 + 1e-4 && !l.out);
     knob_k = 0;
-    kn = play(16, 0, 0, A0);
+    kn = play(16, 0, 20, A0);                          /* (an LFO's depth too: eight frames a key) */
     knob_k = -1;
-    printf("wt: (the knob turned 0 .. 127 in a second: %u grids drawn, %u blocks read past the grid; 2nd difference %.4f)\n",
-           kn.draws, kn.out, kn.d2);
-    bad += check("POS turned 0 .. 127 (a second): every grid BYTE's for its key, never silent nor faded in, no click",
-                 kn.keyok && kn.ready && !kn.xin && !kn.quiet && kn.d2 <= still * 1.1 + 1e-4);
-    f = play(1, 64, 63, 0);                            /* (FM2: a factory table, the same LFO) */
-    (void)f;
-    {   /* the cost on this host: a redraw (eight frames), and a block's samples */
-        static int8_t F[1024];
+    printf("wt: (the knob turned 0 .. 127 in a second: %u blocks drew a frame; 2nd difference %.4f)\n", kn.draws, kn.d2);
+    bad += check("POS turned 0 .. 127 (a second): each new key drawn a frame a block, the table read from the flash "
+                 "meanwhile; never silent nor faded in, no click", kn.keyok && kn.ready && !kn.xin && !kn.quiet &&
+                 kn.d2 <= still * 1.1 + 1e-4);
+    {   /* the cost on this host: a frame drawn, a block's samples */
+        static int8_t F[128];
         uint64_t t0 = now_ns();
-        uint32_t n = 20000u, i;
-        for (i = 0; i < n; i++) wv_draw(F, 0, (int32_t)(i & 1023u) * 8, 641u, 8u);
+        uint32_t n = 100000u, i;
+        for (i = 0; i < n; i++) wv_draw(F, 0, (int32_t)(i & 1023u) * 31);
         x = (double)(now_ns() - t0) / n;
-        printf("wt: cost on this host: a redraw of 8 frames %.0f ns (%.1f ns a block's sample, CTL %u)\n", x, x / CTL, CTL);
+        printf("wt: cost on this host: a frame drawn %.0f ns (%.1f ns a block's sample, CTL %u)\n", x, x / CTL, CTL);
         {
-            double a1 = 1e9, a2 = 1e9, a3 = 1e9, a4 = 1e9, a5 = 1e9, a6 = 1e9, v;
+            double a1 = 1e9, a2 = 1e9, a3 = 1e9, a4 = 1e9, a5 = 1e9, a6 = 1e9, a7 = 1e9, a8 = 1e9, v;
             for (i = 0; i < 5u; i++) {
-                v = play_ns(1, 0, 1); a1 = v < a1 ? v : a1;
-                v = play_ns(16, 0, 1); a2 = v < a2 ? v : a2;
-                v = play_ns(16, 63, 1); a3 = v < a3 ? v : a3;
-                v = play_ns(1, 0, 8); a4 = v < a4 ? v : a4;
-                v = play_ns(16, 0, 8); a5 = v < a5 ? v : a5;
-                v = play_ns(16, 63, 8); a6 = v < a6 ? v : a6;
+                v = play_ns(1, 0, 1, 0); a1 = v < a1 ? v : a1;
+                v = play_ns(16, 0, 1, 0); a2 = v < a2 ? v : a2;
+                v = play_ns(16, 40, 1, 0); a3 = v < a3 ? v : a3;
+                v = play_ns(16, 40, 1, 1); a4 = v < a4 ? v : a4;
+                v = play_ns(1, 0, 8, 0); a5 = v < a5 ? v : a5;
+                v = play_ns(16, 0, 8, 0); a6 = v < a6 ? v : a6;
+                v = play_ns(16, 40, 8, 0); a7 = v < a7 ? v : a7;
+                v = play_ns(16, 40, 8, 1); a8 = v < a8 ? v : a8;
             }
-            printf("wt: cost on this host, ns a sample (the part): 1 voice FM2 %.1f, U1 still %.1f, U1 + LFO on POS %.1f; "
-                   "8 voices FM2 %.1f, U1 still %.1f, U1 + LFO %.1f\n", a1, a2, a3, a4, a5, a6);
+            printf("wt: cost on this host, ns a sample (the part): 1 voice: FM2 %.1f, U1 still %.1f, U1 + LFO on POS %.1f, "
+                   "U1 + LFO, the knob turning (a new key each block: always drawing, read from the flash) %.1f; 8 voices: %.1f, %.1f, %.1f, %.1f\n", a1, a2, a3, a4, a5, a6, a7, a8);
         }
     }
     return bad;

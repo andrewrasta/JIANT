@@ -130,10 +130,10 @@ parameters) and every older format load mapped by count, the new values at their
 From V10.6z3 on (the first firmware after V10.6z2) the editor protocol is a **versioned contract** for the programs
 built on it (the web editor and installer, the JIANT Stems app, anyone's). `INFO` says the version with the tag
 `43 02 major minor` (1.0: `43 02 01 00`), placed right before the last tag (`59`, LYRIC, which the web editor reads
-as the last three bytes); from 1.7 on the wavetables' tag `54 02 06 20` sits between them (JIANT BYTE's order: `43`,
-`54`, `59`): a client finds `43` by walking the tags (each its letter, its length, that many bytes), not seven bytes
-from the end. No tag: firmware before the contract (V10.6z2 and older), which speaks everything below
+as the last three bytes). No tag: firmware before the contract (V10.6z2 and older), which speaks everything below
 except what is marked 1.0.
+
+Note (1.7): 'T' (4 bytes) sits between 'C' and 'Y'; clients walk tags (C, F, T are 4 bytes).
 
 **The rule: only additive changes.** Each addition raises the minor version (1.1, 1.2, ..) and is listed in the
 history below; the major stays 1 (a 2 would be a break, and none is planned). An old client keeps working against a
@@ -346,19 +346,21 @@ loses a table: it lists as damaged). `MOVE` and `RENAME` rewrite only the direct
 of the four adds 1 to the generation of every slot it changes (`MOVE`: both, their tables and generations swapped
 first). Every table is checked again (its CRC) at power-on.
 
-**Played (WAVE)**: an 8-bit table of up to 32 frames, read as JIANT BYTE reads one (`wt-core.js` userGrid): each audio
-block the device draws the frames for the POS the part's voices sweep in it, lo .. hi (Q8, the LFO's and the matrix's
-swing in it): nothing moving (lo = hi), one frame at lo; else na frames (8, 6 when B is a user table heard too),
-`gs = (hi - lo) / (na - 2) + 1`, `g0 = base - (base - lo + gs - 1) / gs x gs` (base: the knob's POS), frame k at POS
-`g0 + k gs` exactly as BYTE's `wt_user_frame` builds it (its LUT, each frame's gain, the two stored frames around the
-position blended; the POS clamped to 0 .. 127), then rounded to 8 bits (WAVE's frames are int8); POS read as
-`(pos - g0) x rq >> 16`, `rq = 4096 x 65536 / gs`, within the frames. Drawn again only when the key (the slot, its
-generation, g0, gs, na) changes, in the same block: no silence, no fade on a knob or an LFO. JIANT FM's differences:
-the block comes before its voices, so lo .. hi is foreseen from the last block (each voice's POS, its step, a margin;
-a voice's first block from the knob and the LFO), POS past it read at the grid's edge (an LFO on POS, tests/wt_store_test.c: 2/256 of a
-POS step at most); one frame at lo (BYTE: at base) when nothing moves. The factory tables keep their fixed grid (eight frames, POS
-k x 127 / 7). Kept and listed but not played (SINE): the 16-bit format, the DRUM-W rows. A table written again (or
-moved, renamed, deleted) while it plays is drawn again.
+**Played (WAVE)**: an 8-bit table of up to 32 frames, read as JIANT BYTE reads one (`wt-core.js` userGrid, `wf_span`):
+lo .. hi is the POS the part **can** reach, not the POS it swept: base (the knob's POS, Q8) minus and plus the LFO's depth
+on POS, the envelope's, and |amount| of each matrix slot routed to POS (the part's slots, the macros', the punch-in key's,
+LIFE's TIMBRE), clamped to 0 .. 127; all of 0 .. 127 when CLAY is on the part or a route reaches POS itself. So a
+steady LFO draws nothing after its first blocks. hi <= lo (nothing can move POS): one frame at base. Else na frames (8;
+6 when B is a user table heard too), `gs = (hi - lo) / (na - 2) + 1`, `g0 = base - (base - lo + gs - 1) / gs x gs`,
+frame k at POS `g0 + k gs` exactly as BYTE's `wt_user_frame` builds it (its LUT, each frame's gain, the two stored
+frames around the position blended; the POS clamped to 0 .. 127), then rounded to 8 bits (WAVE's frames are int8);
+POS read as `(pos - g0) x rq >> 16`, `rq = 4096 x 65536 / gs`, within the frames. The key (the slot, its generation,
+g0, gs, na) changed, the grid is drawn again as BYTE does, **one frame each audio block**; until it is whole the voices
+read the stored frames themselves at their POS (BYTE's `wt_get`): no silence, no old grid's frames. One grid a part,
+its voices all reading it. JIANT FM's difference: na is 6 when **B** is a user table and heard (B mixed in, FM or
+WARP FM); BYTE plays user tables on A only and takes na 6 when B (a formula) is FM 4 or 14 and heard (0 with SHEPARD).
+The factory tables keep their fixed grid (eight frames, POS k x 127 / 7). Kept and listed but not played (SINE): the
+16-bit format, the DRUM-W rows. A table written again (or moved, renamed, deleted) while it plays is drawn again.
 
 ## NRPN (1.0)
 

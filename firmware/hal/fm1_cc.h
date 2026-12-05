@@ -13,3 +13,10 @@
  * register, never as a direct call (JIANT 0.9.9-snd8: RAM code reaching a function in the flash past the tables, out of
  * a direct call's reach) */
 #define FM1_OPAQUE(v) __asm__("" : "+r"(v))
+/* FM1_ADDR(p, g): p = &g, taken by the symbol's name on the device (no new use of g the compiler sees, so its globals
+ * merge as before and the sound's pinned code stays where tools/audio_layout.txt has it: WAVE's span, src/mod.c) */
+#if defined(__clang__) && !defined(__EMSCRIPTEN__) && !defined(__x86_64__) && !defined(__aarch64__) && !defined(__i386__)
+#define FM1_ADDR(p, g) __asm__("%0 = " #g : "=r"(p))
+#else
+#define FM1_ADDR(p, g) ((p) = (const void *)&(g))
+#endif

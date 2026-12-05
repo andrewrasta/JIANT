@@ -48,10 +48,13 @@ dly_lo 2351
 animal_render 731
 string_render 225
 add_render 300
-wave_render 2762
+# wave_render (WAVE 1.7d): 2928 counted as the code runs; the compiler lays the voice loop's row setup before its head
+# (a backward goto), so the static count sees one level more: 6927
+wave_render 6927
 wave_block 1848
-wv_user 112
-wv_draw 288
+wv_user 45
+wv_draw 60
+wv_dread 134
 formant_word_render 384
 formant_block 55
 djf_block 199

@@ -64,8 +64,8 @@ static int fl_write(uint32_t off, const void *p, uint32_t n)
 }
 /* (WAVE, 1.7) 0xD0000..0xD7FFF, the user wavetables (editor_wt.c): a NOR of its own (a program clears bits, an erase
  * sets a sector's to 1); host_wt_cut erases and programs left before the power goes (-1 never; 0: each fails, nothing
- * written, as the device stopped there: tests/wt_store_test.c then boots again) */
-static uint8_t host_wt[0x8000];
+ * written, as the device stopped there: tests/wt_store_test.c then boots again; host_wt: hostsim.c, eng_wave.c reads
+ * it) */
 static int32_t host_wt_cut = -1;
 static uint32_t host_wt_ops;
 static int host_wt_in(uint32_t off, uint32_t n) { return off >= 0xD0000u && off < 0xD8000u && n <= 0xD8000u - off; }

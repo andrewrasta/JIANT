@@ -130,7 +130,9 @@ parameters) and every older format load mapped by count, the new values at their
 From V10.6z3 on (the first firmware after V10.6z2) the editor protocol is a **versioned contract** for the programs
 built on it (the web editor and installer, the JIANT Stems app, anyone's). `INFO` says the version with the tag
 `43 02 major minor` (1.0: `43 02 01 00`), placed right before the last tag (`59`, LYRIC, which the web editor reads
-as the last three bytes). No tag: firmware before the contract (V10.6z2 and older), which speaks everything below
+as the last three bytes); from 1.7 on the wavetables' tag `54 02 06 20` sits between them (JIANT BYTE's order: `43`,
+`54`, `59`): a client finds `43` by walking the tags (each its letter, its length, that many bytes), not seven bytes
+from the end. No tag: firmware before the contract (V10.6z2 and older), which speaks everything below
 except what is marked 1.0.
 
 **The rule: only additive changes.** Each addition raises the minor version (1.1, 1.2, ..) and is listed in the
@@ -309,7 +311,7 @@ before it and loads ALGO −4 as B01); a user preset keeps ALGO USER, not the fo
 
 ## 1.7: the user wavetables (101..106; WAVE)
 
-`INFO` says `43 02 01 07` and, before `43`, the tag `54 02 06 20` ('T'): the user wavetables, **6 slots** (WAVE's U1..U6,
+`INFO` says `43 02 01 07` and, after it (before `59`, the last tag: BYTE's order), the tag `54 02 06 20` ('T'): the user wavetables, **6 slots** (WAVE's U1..U6,
 A and B 16..21) and at most **32 frames** a table (0x20). JIANT BYTE says `54 02 08 20` (8 slots): a client reads the slots
 from this tag or from `WT_LIST`'s `nslot`, never a number of its own. 1.6 is BYTE's number for Studio's project library
 (`PROJ_LIST` 95..97 here, V10.8.54). An older firmware sends no reply to 101..106.
@@ -319,7 +321,7 @@ piece).
 
 | cmd | Request args | Reply args |
 | --- | --- | --- |
-| 101 WT_LIST | (none) | 1, rc, nslot (6), nsec (6), free (table sectors no slot holds), then 25 bytes a slot: state (0 empty, 1 a table, 2 damaged), frames, bits, enc, flags, used (the parts whose WAVE A or B plays it now), gen u14 (+1 each table written into the slot), id u32, name (12 bytes) |
+| 101 WT_LIST | (none) | 1, rc, nslot (6), nsec (6), free (table sectors no slot holds), then 25 bytes a slot: state (0 empty, 1 a table, 2 damaged), frames, bits, enc, flags, used (1: the music loaded names the slot, a part's WAVE A or B; else 0), gen u14 (+1 each change of the slot: written, deleted, renamed, moved; an empty slot's too, 0 never changed), id u32, name (12 bytes). The first byte is the reply's format, 1 |
 | 102 WT_BEGIN | slot, size u32 (256 + the data bytes), crc u32 (CRC-32 of the whole record) | slot, rc: stops the transport (rc 3 if it cannot) and erases a free table sector |
 | 103 WT_DATA | slot, offset u32, pack7 (in order, from 0) | slot, rc, the next offset u32 |
 | 104 WT_END | slot [, 1: abort] | slot, rc, id u32 (the CRC-32 of the record's bytes 32..end, the header's own) |
@@ -340,14 +342,23 @@ at most**. The whole record's CRC is checked end to end at `WT_END`, the codes r
 one) and a directory in two copies (0xD6000 / 0xD7000, its commit record written last: each slot's header, its sector, its
 generation, each sector's erases). A table is its slot's only once the directory commits: a power cut leaves the old table
 or the new one. When all six slots hold a table, the slot written is rewritten in its own sector (the one case a power cut
-loses a table: it lists as damaged). `MOVE` and `RENAME` rewrite only the directory; `DELETE` frees the sector. Every
-table is checked again (its CRC) at power-on.
+loses a table: it lists as damaged). `MOVE` and `RENAME` rewrite only the directory; `DELETE` frees the sector. Each
+of the four adds 1 to the generation of every slot it changes (`MOVE`: both, their tables and generations swapped
+first). Every table is checked again (its CRC) at power-on.
 
-**Played (WAVE)**: an 8-bit table of up to 32 frames. The device builds WAVE's eight frames of a table when a part asks
-for it (in the main loop; the part silent meanwhile, a moment): frame k at POS k x 127 / 7 (Q8, rounded: the factory
-tables' grid) exactly as BYTE's `wt_user_frame` builds a frame (its LUT, each frame's gain, the two stored frames around
-the position blended), then rounded to 8 bits (WAVE's frames are int8). Kept and listed but not played (SINE): the
-16-bit format, the DRUM-W rows. A table written again while it plays is built again.
+**Played (WAVE)**: an 8-bit table of up to 32 frames, read as JIANT BYTE reads one (`wt-core.js` userGrid): each audio
+block the device draws the frames for the POS the part's voices sweep in it, lo .. hi (Q8, the LFO's and the matrix's
+swing in it): nothing moving (lo = hi), one frame at lo; else na frames (8, 6 when B is a user table heard too),
+`gs = (hi - lo) / (na - 2) + 1`, `g0 = base - (base - lo + gs - 1) / gs x gs` (base: the knob's POS), frame k at POS
+`g0 + k gs` exactly as BYTE's `wt_user_frame` builds it (its LUT, each frame's gain, the two stored frames around the
+position blended; the POS clamped to 0 .. 127), then rounded to 8 bits (WAVE's frames are int8); POS read as
+`(pos - g0) x rq >> 16`, `rq = 4096 x 65536 / gs`, within the frames. Drawn again only when the key (the slot, its
+generation, g0, gs, na) changes, in the same block: no silence, no fade on a knob or an LFO. JIANT FM's differences:
+the block comes before its voices, so lo .. hi is foreseen from the last block (each voice's POS, its step, a margin;
+a voice's first block from the knob and the LFO), POS past it read at the grid's edge (an LFO on POS, tests/wt_store_test.c: 2/256 of a
+POS step at most); one frame at lo (BYTE: at base) when nothing moves. The factory tables keep their fixed grid (eight frames, POS
+k x 127 / 7). Kept and listed but not played (SINE): the 16-bit format, the DRUM-W rows. A table written again (or
+moved, renamed, deleted) while it plays is drawn again.
 
 ## NRPN (1.0)
 
@@ -1257,7 +1268,7 @@ flash write, also while playing): the track's lyric starts over at its next note
 
 ## 1.3: INFO 'X', the Bluetooth segment
 
-INFO carries `58 01 s` right before `43 02 major minor` (so the last ten bytes are `58 01 s 43 02 01 03 59 01 63`):
+INFO carries `58 01 s` right before `43 02 major minor` (so in 1.3 the last ten bytes were `58 01 s 43 02 01 03 59 01 63`; 1.5 puts `45` and 1.7 `54` among them):
 whether the firmware's second part, the Bluetooth segment (flash 0xEA000: Bluetooth, GEN, the songs' saving, USB
 HOST, ...), is there. `s` 1: this build's (its header, length and CRC-32 as the image expects, checked once at
 power-on); 2: missing, torn or another build's: those features say FLASH PART MISSING (BLUETOOTH PART MISSING before

@@ -2,14 +2,17 @@
  * Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant) */
 /* (WAVE, editor protocol 1.7) the user wavetables (firmware/src/editor_wt.c) through the real editor path
  * (editor_test.c is the base: hostsim, RAM flash; 0xD0000..0xD7FFF a NOR of its own):
- *   INFO 'T' 54 02 06 20, 'C' 1.7; WT_LIST on a blank flash
+ *   INFO 'C' 43 02 01 07, then 'T' 54 02 06 20, then 'Y'; WT_LIST on a blank flash (format 1)
  *   an upload (BEGIN, DATA in pieces, END) listed and read back (WT_GET) byte for byte
- *   its eight frames built in the main loop as BYTE's wt_user_frame (the spec's code and LUT formula, here again),
- *   LINEAR and MULAW, the gains; played by WAVE's A and B
+ *   played: BYTE's dynamic grid (wt-core.js userGrid) drawn in the audio's block: the key (g0, gs, na) for the POS the
+ *   voices sweep, its frames as BYTE's wt_user_frame (the spec's code and LUT formula, here again), LINEAR and MULAW,
+ *   the gains, A and B; drawn again only when the key changes; an LFO on POS and a knob turned: never silent, no
+ *   click, the grid always the one for its key (and the cost: a redraw, a block, a voice)
  *   a CRC wrong (the record's, the header's own): rc 2, the slot as it was
  *   a power cut at every erase and program of an upload: after the boot the old table or the new one, never another;
  *   all six full (a slot rewritten in place): cut, that slot damaged (SINE), the others whole
- *   RENAME MOVE DELETE; an empty slot (rc 6); stale requests (rc 5); U7 / U8 of before and an empty slot: SINE
+ *   RENAME MOVE DELETE (each slot's gen + 1); used 0 / 1; an empty slot (rc 6); stale requests (rc 5); U7 / U8 of before
+ *   and an empty slot: SINE (and shown SINE)
  * Build: cc -O1 -w -Wno-implicit-function-declaration -Ibuild/gen -Ifirmware/src tests/wt_store_test.c -lm */
 #define EDITOR_TEST_NO_MAIN 1
 #include "editor_test.c"
@@ -88,6 +91,7 @@ static uint32_t op(uint32_t o, uint32_t s, uint32_t t, const char *name)
     if (o == 1u) { memset(a + 2, ' ', 12); memcpy(a + 2, name, strlen(name)); n = 14; }
     return wt_req(ED_WT_OP, a, n) ? R[1] : 99u;
 }
+static uint32_t gen_of(uint32_t s) { return (uint32_t)R[5 + 25u * s + 6] | (uint32_t)R[5 + 25u * s + 7] << 7; }
 static uint32_t list(void) { return wt_req(ED_WT_LIST, 0, 0) ? R[1] : 99u; }
 static const uint8_t *slot_row(uint32_t s) { return R + 5 + 25u * s; }
 /* the whole record of slot s read back with WT_GET (header, then the codes): 0 every piece rc 0 and equal to r */
@@ -108,7 +112,7 @@ static int get_all(uint32_t s, const uint8_t *r, uint32_t size)
 static void reboot(void)                               /* the RAM gone, the flash kept; the power-on check */
 {
     memset(&wt, 0, sizeof wt);
-    wt_play = 0;
+    memset(&wvs, 0, sizeof wvs);
     memset(wv, 0, sizeof wv);
     host_wt_cut = -1;
     wt_boot();
@@ -122,26 +126,43 @@ static int16_t ref_lut(int c, int enc)
     if (c < 0) return (int16_t)-ref_lut(-c, enc);
     return (int16_t)lrint(32512.0 * (pow(8.0, c / 127.0) - 1.0) / 7.0);
 }
-static void ref_grid(const uint8_t *r, int8_t *F)
+/* BYTE's wt_user_frame at pq (Q8), as the spec has it, then the line's int8 */
+static void ref_frame(const uint8_t *r, int32_t pq, int8_t *F)
 {
     const int8_t *codes = (const int8_t *)(r + 256);
     const uint8_t *gain = r + 164;
     int16_t lut[256], out[128];
-    uint32_t nf = r[5], g, k;
+    uint32_t nf = r[5], k;
     for (k = 0; k < 256u; k++) lut[k] = ref_lut((int)k - 128, r[9]);
-    for (g = 0; g < 8u; g++) {
-        int32_t pq = (int32_t)((g * 127u * 256u + 3u) / 7u);
-        uint32_t p = (uint32_t)(pq < 0 ? 0 : pq > (127 << 8) ? (127 << 8) : pq);
-        uint32_t s = p * (nf - 1u) * 16u / 127u, i = s >> 12, j = i + 1u < nf ? i + 1u : i;
-        int32_t fr = (int32_t)(s & 4095u);
-        const int8_t *a = codes + i * 128, *b = codes + j * 128;
-        for (k = 0; k < 128; k++) {
-            int32_t x = ((int32_t)lut[(uint8_t)(a[k] + 128)] * (int32_t)(gain[i] + 1u)) >> 8;
-            int32_t y = ((int32_t)lut[(uint8_t)(b[k] + 128)] * (int32_t)(gain[j] + 1u)) >> 8;
-            out[k] = (int16_t)(x + (((y - x) * fr) >> 12));
-            F[g * 128 + k] = (int8_t)clamp((out[k] + 128) >> 8, -128, 127);
-        }
+    uint32_t p = (uint32_t)(pq < 0 ? 0 : pq > (127 << 8) ? (127 << 8) : pq);
+    uint32_t s = p * (nf - 1u) * 16u / 127u, i = s >> 12, j = i + 1u < nf ? i + 1u : i;
+    int32_t fr = (int32_t)(s & 4095u);
+    const int8_t *a = codes + i * 128, *b = codes + j * 128;
+    for (k = 0; k < 128; k++) {
+        int32_t x = ((int32_t)lut[(uint8_t)(a[k] + 128)] * (int32_t)(gain[i] + 1u)) >> 8;
+        int32_t y = ((int32_t)lut[(uint8_t)(b[k] + 128)] * (int32_t)(gain[j] + 1u)) >> 8;
+        out[k] = (int16_t)(x + (((y - x) * fr) >> 12));
+        F[k] = (int8_t)clamp((out[k] + 128) >> 8, -128, 127);
     }
+}
+/* BYTE's userGrid (the coordinator's text of wt-core.js): lo .. hi, base, nb -> g0, gs, na */
+static void ref_key(int32_t lo, int32_t hi, int32_t base, int nb, int32_t *g0, int32_t *gs, int32_t *na)
+{
+    if (hi <= lo) { *g0 = lo; *gs = 0; *na = 1; }     /* (BYTE: g0 = base; FM: lo, the POS that plays) */
+    else { *na = nb ? 6 : 8; *gs = (hi - lo) / (*na - 2) + 1; *g0 = base - (base - lo + *gs - 1) / *gs * *gs; }
+}
+/* half h of part ti: its key as the reference's, and its na frames BYTE's at g0 + k gs */
+static int grid_is(uint32_t ti, uint32_t h, const uint8_t *r, int32_t g0, int32_t gs, int32_t na)
+{
+    static int8_t F[128];
+    const int8_t *L = (const int8_t *)comb_buf[ti] + h * 1024u;
+    int ok = wv[ti].have[h] == wv[ti].want[h] && (int16_t)wv[ti].gk[h][0] == g0 &&
+             (wv[ti].gk[h][1] & 0x7FFFu) == (uint32_t)gs && (wv[ti].gk[h][1] >> 15) == (uint32_t)(na == 6);
+    for (int32_t k = 0; ok && k < na; k++) {
+        ref_frame(r, g0 + k * gs, F);
+        ok &= !memcmp(L + k * 128, F, 128);
+    }
+    return ok;
 }
 static void wave_part(uint32_t ti, int32_t a, int32_t b)
 {
@@ -153,7 +174,6 @@ static void blocks(uint32_t n)                         /* the audio's blocks and
     for (uint32_t i = 0; i < n; i++) {
         for (uint32_t ti = 0; ti < NTRK; ti++)
             if (trk[ti].engine == ENGI_WAVE) ENG_WAVE.block(&trk[ti]);
-        wt_poll();
     }
 }
 static const int8_t *half(uint32_t ti, uint32_t h) { return (const int8_t *)comb_buf[ti] + h * 1024u; }
@@ -168,10 +188,11 @@ static int basics(void)
     memset(host_wt, 0xFF, sizeof host_wt);
     reboot();
     n = request(ED_INFO, 0, 0);
-    for (i = 0; i + 8u < n && !(host_wire[i] == 0x54 && host_wire[i + 1] == 2 && host_wire[i + 4] == 0x43); i++)
+    for (i = 0; i + 9u < n && !(host_wire[i] == 0x43 && host_wire[i + 1] == 2 && host_wire[i + 4] == 0x54); i++)
         ;
-    bad += check("INFO: 'T' 54 02 06 20 (six slots, 32 frames), then 'C' 1.7", i + 8u < n && host_wire[i + 2] == 6u &&
-                 host_wire[i + 3] == 32u && host_wire[i + 5] == 2u && host_wire[i + 6] == 1u && host_wire[i + 7] == 7u);
+    bad += check("INFO: 'C' 43 02 01 07, then 'T' 54 02 06 20 (six slots, 32 frames), then 'Y'", i + 9u < n &&
+                 host_wire[i + 2] == 1u && host_wire[i + 3] == 7u && host_wire[i + 5] == 2u && host_wire[i + 6] == 6u &&
+                 host_wire[i + 7] == 32u && host_wire[i + 8] == 0x59);
     n = request(ED_WT_LIST, 0, 0);
     bad += check("WT_LIST, a blank flash: 1, rc 0, 6 slots, 6 sectors, 6 free, every slot empty",
                  n == 5u + 5u + 6u * 25u + 1u && R[0] == 1u && !R[1] && R[2] == 6u && R[3] == 6u && R[4] == 6u &&
@@ -192,22 +213,177 @@ static int basics(void)
         for (i = 0; i < 128u; i++) ok &= WT_MU[i] == ref_lut((int)i, 1);
         bad += check("WT_MU[128] is round(32512 x (8^(c/127) - 1) / 7)", ok);
     }
-    {   /* played: A U1, B U2; built in the main loop, bit for bit as the reference */
-        static int8_t F0[1024], F1[1024];
+    {   /* played: A U1, B U2 (MIX 64: heard). No voice, nothing moving: BYTE's one frame, at POS 40, in the first block */
+        int32_t g0, gs, na, lo, hi;
+        voice_t *v = &trk[2].v[0];
         wave_part(2, 16, 17);
         trk[2].p[P_E5] = 64;
+        trk[2].p[P_E1] = 40;
+        trk[2].p[P_LD_SHP] = 0;
         blocks(1);
-        bad += check("a part asking for U1 / U2: held silent until the main loop built them",
-                     !wv_ready(&wv[2]) && wv[2].want[0] == 17u && wv[2].want[1] == 18u);
-        blocks(3);
-        ref_grid(A0, F0); ref_grid(A1, F1);
-        bad += check("U1's eight frames in A's half: BYTE's wt_user_frame at POS k x 127 / 7, rounded to int8 (LINEAR, gains)",
-                     wv_ready(&wv[2]) && !memcmp(half(2, 0), F0, 1024));
-        bad += check("U2's in B's half (MULAW mu 7, 5 frames blended, -128)", !memcmp(half(2, 1), F1, 1024));
-        bad += check("the line's marks kept: the next blocks leave them (no rebuild)", (blocks(4), wv_ready(&wv[2])) &&
-                     !memcmp(half(2, 0), F0, 1024));
+        bad += check("a part asking for U1 / U2: drawn in its first block (nothing held silent), one frame each at POS 40 "
+                     "(lo = hi: BYTE's one-frame grid)", wv_ready(&wv[2]) && grid_is(2, 0, A0, 40 << 8, 0, 1) &&
+                     grid_is(2, 1, A1, 40 << 8, 0, 1));
+        /* a voice sweeping POS up (its last block 20 .. 30, the knob still at 40): lo .. hi foreseen 30 .. 40, and the
+         * margin (eng_wave.c wv_user: 32 / 256 below, a quarter of the step and 32 above) */
+        v->active = 1; v->s[0] = (30 << 8) + 1; v->s[1] = (20 << 8) + 1; v->s[2] = (40 << 8) + 1;
+        blocks(1);
+        lo = (30 << 8) - 32, hi = (40 << 8) + (10 << 8) / 4 + 32;
+        ref_key(lo, hi, 40 << 8, 1, &g0, &gs, &na);
+        bad += check("a voice sweeping POS (30 .. 40 foreseen), B heard: six frames (BYTE's na with B), gs apart from g0, "
+                     "A and B each BYTE's wt_user_frame there (LINEAR, gains; MULAW mu 7, 5 frames, -128)",
+                     na == 6 && grid_is(2, 0, A0, g0, gs, na) && grid_is(2, 1, A1, g0, gs, na));
+        printf("wt: (POS 30 .. 40 foreseen, + the margin, knob 40: g0 %d gs %d na %d)\n", g0, gs, na);
+        {
+            uint16_t bk0 = wv[2].gk[1][0], bk1 = wv[2].gk[1][1];
+            trk[2].p[P_E5] = 0;
+            blocks(2);                                     /* (MIX's ramp down in the first) */
+            ref_key(lo, hi, 40 << 8, 0, &g0, &gs, &na);
+            bad += check("MIX 0 (B unheard): A's eight frames; B not drawn again (its grid as it was)", na == 8 &&
+                         grid_is(2, 0, A0, g0, gs, na) && wv[2].gk[1][0] == bk0 && wv[2].gk[1][1] == bk1 && wv_ready(&wv[2]));
+        }
+        {
+            int8_t k0 = half(2, 0)[5];
+            ((int8_t *)comb_buf[2])[5] = (int8_t)(k0 ^ 0x55);   /* (a mark: is it drawn again?) */
+            blocks(3);
+            bad += check("the key kept (the voices' POS as it was): nothing drawn again", half(2, 0)[5] == (int8_t)(k0 ^ 0x55));
+            ((int8_t *)comb_buf[2])[5] = k0;
+        }
+        v->active = 0;
         list();
-        bad += check("WT_LIST: U1 used by one part, U2 too", slot_row(0)[5] == 1u && slot_row(1)[5] == 1u);
+        bad += check("WT_LIST: U1 used (1), U2 used (1); U3 not (0)", slot_row(0)[5] == 1u && slot_row(1)[5] == 1u &&
+                     slot_row(2)[5] == 0u);
+        wave_part(3, 16, 16);
+        list();
+        bad += check("U1 named by two parts, A and B: used still 1 (0 / 1)", slot_row(0)[5] == 1u);
+        wave_part(3, 0, 0);
+    }
+    return bad;
+}
+
+/* the tables played: a note on U1 (A), POS swung by the LFO, or the knob turned, a second: every block its grid the
+ * one of its key (BYTE's frames there), the part never held silent nor faded in again, no click; and the cost */
+#define PLAY_NB (FS / CTL)
+static double py[PLAY_NB * CTL];
+static int32_t pb[CTL];
+static int16_t knob_k = -1;                            /* >= 0: the knob swept over the second */
+typedef struct { uint32_t draws, keyok, ready, xin, out, quiet; double d2; int32_t miss; } play_t;
+static double pd2(const double *y, uint32_t n)
+{
+    double m = 0;
+    for (uint32_t i = 2; i < n; i++) { double d = fabs(y[i] - 2 * y[i - 1] + y[i - 2]); m = d > m ? d : m; }
+    return m;
+}
+static void play_setup(uint32_t a, int32_t pos, int32_t lfo)
+{
+    memset(wv, 0, sizeof wv);
+    host_tracks_init();
+    host_preset(&trk[0], ENGI_WAVE, 0);
+    trk[0].p[P_E0] = (int16_t)a; trk[0].p[P_E1] = (int16_t)pos; trk[0].p[P_E4] = 0; trk[0].p[P_E5] = 0;
+    trk[0].p[P_ATK] = 0; trk[0].p[P_SUS] = 127; trk[0].p[P_REL] = 10; trk[0].p[P_FCUT] = 127; trk[0].p[P_ED_FLT] = 0;
+    trk[0].p[P_LD_FLT] = trk[0].p[P_LD_PIT] = trk[0].p[P_LD_AMP] = 0;
+    trk[0].p[P_LD_SHP] = (int16_t)lfo; trk[0].p[P_LWAVE] = LW_SIN; trk[0].p[P_LRATE] = 60; trk[0].p[P_LFADE] = 0;
+    trk[0].p[P_M1SRC] = trk[0].p[P_M2SRC] = trk[0].p[P_M3SRC] = trk[0].p[P_M4SRC] = 0;
+    trk[0].p[P_VOICE] = V_POLY;
+    trk[0].p[P_CHOR] = trk[0].p[P_DLY] = trk[0].p[P_REV] = trk[0].p[P_DIST] = 0;
+    for (uint32_t i = 0; i < 8u; i++) trk[0].pe_old[i] = trk[0].p[P_E0 + i];
+}
+static play_t play(uint32_t a, int32_t pos, int32_t lfo, const uint8_t *r)
+{
+    play_t q = {0, 1, 1, 0, 0, 0, 0, 0};
+    uint32_t i, k;
+    play_setup(a, pos, lfo);
+    for (i = 0; i < 8u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    trk_note_on(&trk[0], 52, 100);
+    for (i = 0; i < 4u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    for (i = 0; i < PLAY_NB; i++) {
+        uint16_t k0 = wv[0].gk[0][0], k1 = wv[0].gk[0][1];
+        if (knob_k >= 0) trk[0].p[P_E1] = (int16_t)(127u * i / (PLAY_NB - 1u));
+        engine_block(&trk[0]);
+        track_render(&trk[0], pb, CTL);
+        q.xin |= trk[0].xin != 0;
+        q.ready &= wv_ready(&wv[0]);
+        if (r) {
+            uint32_t g = wv[0].gk[0][1], gs = g & 0x7FFFu, na = !gs ? 1u : g >> 15 ? 6u : 8u;
+            int32_t g0 = (int16_t)wv[0].gk[0][0], p1 = trk[0].v[0].s[0] - 1;
+            q.draws += wv[0].gk[0][0] != k0 || wv[0].gk[0][1] != k1;
+            q.keyok &= grid_is(0, 0, r, g0, (int32_t)gs, (int32_t)na);
+            {   /* (the POS past the grid: read at its edge; by how much, Q8) */
+                int32_t top = g0 + (int32_t)((na - 1u) * gs), m = p1 < g0 ? g0 - p1 : p1 > top ? p1 - top : 0;
+                q.out += m > 0;
+                q.miss = m > q.miss ? m : q.miss;
+            }
+        }
+        for (k = 0; k < CTL; k++) py[i * CTL + k] = pb[k] / 32768.0;
+    }
+    for (i = 0; i < 8u; i++) {
+        double e = 0;
+        for (k = 0; k < PLAY_NB * CTL / 8u; k++) e += py[i * (PLAY_NB * CTL / 8u) + k] * py[i * (PLAY_NB * CTL / 8u) + k];
+        q.quiet += sqrt(e / (PLAY_NB * CTL / 8u)) < 0.01;
+    }
+    q.d2 = pd2(py, PLAY_NB * CTL);
+    return q;
+}
+static double play_ns(uint32_t a, int32_t lfo, uint32_t nv)
+{
+    uint32_t i, k;
+    uint64_t t0;
+    play_setup(a, 64, lfo);
+    for (i = 0; i < 8u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    for (k = 0; k < nv; k++) trk_note_on(&trk[0], (uint8_t)(36 + 5 * k), 100);
+    for (i = 0; i < 8u; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    t0 = now_ns();
+    for (i = 0; i < PLAY_NB; i++) { engine_block(&trk[0]); track_render(&trk[0], pb, CTL); }
+    return (double)(now_ns() - t0) / (PLAY_NB * CTL);
+}
+static int playing(void)
+{
+    int bad = 0;
+    play_t s, l, f, kn;
+    double still = 0, x;
+    uint32_t p;
+    for (p = 0; p <= 127u; p += 9u) {                  /* (the clicks' scale: the table held still, POS 0 .. 127) */
+        s = play(16, (int32_t)p, 0, A0);
+        still = s.d2 > still ? s.d2 : still;
+    }
+    s = play(16, 64, 0, A0);
+    bad += check("U1 held still (POS 64): one frame drawn, once; never silent", s.keyok && s.ready && !s.xin && !s.quiet &&
+                 s.draws <= 1u);
+    l = play(16, 64, 63, A0);
+    printf("wt: (an LFO on POS, a second: %u of %u blocks drew a grid, %u read past it, by %d / 256 of a POS step at most; the largest 2nd "
+           "difference %.4f, held still %.4f)\n", l.draws, PLAY_NB, l.out, l.miss, l.d2, still);
+    bad += check("an LFO on POS (a second): every block's grid BYTE's for its key, never held silent nor faded in, "
+                 "never quiet, no click; POS past the grid by 1/16 of a step at most", l.keyok && l.ready && !l.xin && !l.quiet && l.draws > PLAY_NB / 2u &&
+                 l.d2 <= still * 1.1 + 1e-4 && l.miss <= 16);
+    knob_k = 0;
+    kn = play(16, 0, 0, A0);
+    knob_k = -1;
+    printf("wt: (the knob turned 0 .. 127 in a second: %u grids drawn, %u blocks read past the grid; 2nd difference %.4f)\n",
+           kn.draws, kn.out, kn.d2);
+    bad += check("POS turned 0 .. 127 (a second): every grid BYTE's for its key, never silent nor faded in, no click",
+                 kn.keyok && kn.ready && !kn.xin && !kn.quiet && kn.d2 <= still * 1.1 + 1e-4);
+    f = play(1, 64, 63, 0);                            /* (FM2: a factory table, the same LFO) */
+    (void)f;
+    {   /* the cost on this host: a redraw (eight frames), and a block's samples */
+        static int8_t F[1024];
+        uint64_t t0 = now_ns();
+        uint32_t n = 20000u, i;
+        for (i = 0; i < n; i++) wv_draw(F, 0, (int32_t)(i & 1023u) * 8, 641u, 8u);
+        x = (double)(now_ns() - t0) / n;
+        printf("wt: cost on this host: a redraw of 8 frames %.0f ns (%.1f ns a block's sample, CTL %u)\n", x, x / CTL, CTL);
+        {
+            double a1 = 1e9, a2 = 1e9, a3 = 1e9, a4 = 1e9, a5 = 1e9, a6 = 1e9, v;
+            for (i = 0; i < 5u; i++) {
+                v = play_ns(1, 0, 1); a1 = v < a1 ? v : a1;
+                v = play_ns(16, 0, 1); a2 = v < a2 ? v : a2;
+                v = play_ns(16, 63, 1); a3 = v < a3 ? v : a3;
+                v = play_ns(1, 0, 8); a4 = v < a4 ? v : a4;
+                v = play_ns(16, 0, 8); a5 = v < a5 ? v : a5;
+                v = play_ns(16, 63, 8); a6 = v < a6 ? v : a6;
+            }
+            printf("wt: cost on this host, ns a sample (the part): 1 voice FM2 %.1f, U1 still %.1f, U1 + LFO on POS %.1f; "
+                   "8 voices FM2 %.1f, U1 still %.1f, U1 + LFO %.1f\n", a1, a2, a3, a4, a5, a6);
+        }
     }
     return bad;
 }
@@ -284,20 +460,18 @@ static int power_cuts(void)
         printf("wt: (%u flash operations an upload of 20 frames; the cut after each)\n", ops);
     }
     reboot();
-    {   /* a part playing U1 when it is replaced: built again from the new one */
-        static int8_t F[1024];
+    {   /* a part playing U1 when it is replaced: drawn again from the new one (POS 50, still: one frame) */
         wave_part(2, 16, 0);
         trk[2].p[P_E5] = 0;
-        blocks(4);
-        ref_grid(A2, F);
-        bad += check("a part playing U1 after a reboot: the table on flash (the new one), built again", wv_ready(&wv[2]) &&
-                     !memcmp(half(2, 0), F, 1024));
+        trk[2].p[P_E1] = 50;
+        blocks(1);
+        bad += check("a part playing U1 after a reboot: the table on flash (the new one), drawn", wv_ready(&wv[2]) &&
+                     grid_is(2, 0, A2, 50 << 8, 0, 1));
         sz = mk_jwt(A0, 32, 8, 0, 0, "LIN SWEEP");
         upload(0, A0, sz, crc(A0, sz), &id);
-        blocks(4);
-        ref_grid(A0, F);
-        bad += check("U1 written again while it plays: its part rebuilt from the new table", wv_ready(&wv[2]) &&
-                     !memcmp(half(2, 0), F, 1024));
+        blocks(1);
+        bad += check("U1 written again while it plays: drawn again from the new table (its key the same: the generation's)",
+                     wv_ready(&wv[2]) && grid_is(2, 0, A0, 50 << 8, 0, 1));
     }
     return bad;
 }
@@ -337,19 +511,24 @@ static int in_place(void)
 static int ops_and_fallback(void)
 {
     int bad = 0;
-    uint32_t id0, id1, gen1;
-    list(); id0 = get32(slot_row(0) + 8); id1 = get32(slot_row(1) + 8); gen1 = slot_row(1)[6];
-    bad += check("RENAME U1: its name, the id kept", op(1, 0, 0, "RENAMED") == 0u &&
-                 (list(), !memcmp(slot_row(0) + 13, "RENAMED     ", 12) && get32(slot_row(0) + 8) == id0));
+    uint32_t id0, id1, gen0, gen1;
+    list(); id0 = get32(slot_row(0) + 8); id1 = get32(slot_row(1) + 8); gen0 = gen_of(0); gen1 = gen_of(1);
+    bad += check("RENAME U1: its name, the id kept, its gen + 1", op(1, 0, 0, "RENAMED") == 0u &&
+                 (list(), !memcmp(slot_row(0) + 13, "RENAMED     ", 12) && get32(slot_row(0) + 8) == id0 &&
+                  gen_of(0) == gen0 + 1u));
+    gen0++;
     bad += check("RENAME with a byte past 0x7E: rc 1", (memset(A2, 0x7F, 14), A2[0] = 1, A2[1] = 0,
                  wt_req(ED_WT_OP, A2, 14) && R[1] == 1u));
-    bad += check("MOVE U1, U2: swapped (ids, generations)", op(2, 0, 1, 0) == 0u &&
-                 (list(), get32(slot_row(0) + 8) == id1 && get32(slot_row(1) + 8) == id0 && slot_row(0)[6] == gen1));
+    bad += check("MOVE U1, U2: swapped (ids, generations), each gen + 1", op(2, 0, 1, 0) == 0u &&
+                 (list(), get32(slot_row(0) + 8) == id1 && get32(slot_row(1) + 8) == id0 && gen_of(0) == gen1 + 1u &&
+                  gen_of(1) == gen0 + 1u));
     reboot();
     list();
     bad += check("after a reboot the same", get32(slot_row(0) + 8) == id1 && get32(slot_row(1) + 8) == id0 &&
                  !memcmp(slot_row(1) + 13, "RENAMED     ", 12));
-    bad += check("DELETE U4: empty, a sector free", op(0, 3, 0, 0) == 0u && (list(), !slot_row(3)[0] && R[4] == 1u));
+    list(); gen0 = gen_of(3);
+    bad += check("DELETE U4: empty, a sector free, its gen + 1 (listed, empty)", op(0, 3, 0, 0) == 0u &&
+                 (list(), !slot_row(3)[0] && R[4] == 1u && gen_of(3) == gen0 + 1u));
     bad += check("DELETE an empty slot: rc 6", op(0, 3, 0, 0) == 6u);
     wave_part(4, 19, 0);
     blocks(2);
@@ -358,6 +537,15 @@ static int ops_and_fallback(void)
     blocks(2);
     bad += check("A 22, B 23 (U7 / U8 stored before: gone) play SINE", wv[4].want[0] == 1u && wv[4].want[1] == 1u &&
                  ENG_WAVE.edit[0].max == 21 && !strcmp(N_WAVEF[21], "U6"));
+    {
+        char val[16]; const char *unit = 0;
+        int ok;
+        param_format(&ENG_WAVE.edit[0], 22, val, &unit); ok = !strcmp(val, "SINE");
+        param_format(&ENG_WAVE.edit[4], 23, val, &unit); ok &= !strcmp(val, "SINE");
+        param_format(&ENG_WAVE.edit[0], 21, val, &unit); ok &= !strcmp(val, "U6");
+        param_format(&ENG_WAVE.edit[2], 9, val, &unit); ok &= !strcmp(val, "FM");   /* (another list: its last, as before) */
+        bad += check("a stored 22 / 23 shown as what it plays (SINE), not U6; U6 itself U6", ok);
+    }
     {
         uint32_t sz = mk_jwt(A2, 8, 16, 0, 3, "SIXTEEN"), id;
         bad += check("a 16-bit table: stored, listed (16 bits), WAVE plays SINE", upload(3, A2, sz, crc(A2, sz), &id) == 0u &&
@@ -371,6 +559,7 @@ int main(void)
 {
     int bad = 0;
     bad += basics();
+    bad += playing();
     bad += failures();
     bad += power_cuts();
     bad += in_place();

@@ -524,10 +524,11 @@ static void ed_info(void)
                                                      * after an update) */
     ed_b(0x45); ed_b(2); ed_b(MU_MAX); ed_b(MU_DEPTH);   /* (V10.8.75, 1.5) 'E': FORMULA (100), MATH USER's formulas: its
                                                      * bytes and its stack at most */
-    ed_b(0x54); ed_b(2); ed_b(WT_NSLOT); ed_b(WT_FMAX);   /* (WAVE, 1.7) 'T': WT_LIST .. WT_GET, the user wavetables:
-                                                     * its slots (6) and the frames a table holds at most (32) */
     ed_b(0x43); ed_b(2); ed_b(ED_PROTO_MAJOR); ed_b(ED_PROTO_MINOR);   /* (V10.6z3) 'C': the protocol's version (the
                                                      * stability contract); before 'Y', which the web editor reads last */
+    ed_b(0x54); ed_b(2); ed_b(WT_NSLOT); ed_b(WT_FMAX);   /* (WAVE, 1.7) 'T': WT_LIST .. WT_GET, the user wavetables:
+                                                     * its slots (6) and the frames a table holds at most (32); after
+                                                     * 'C', before 'Y' (BYTE's order) */
     ed_b(0x59); ed_b(1); ed_b(LYR_LEN - 1u);   /* (JIANT 0.8.5) 'Y': LYRIC (cmd 39), a track's lyric, at most 63 bytes */
 }
 

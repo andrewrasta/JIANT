@@ -7,7 +7,7 @@ act_do 1334 text act_col chain_busy confirm_open cur_page ev_busy ev_fix ev_foll
 act_ready 542 text act_col chain_busy cur_page ev_id_ok ev_row ev_rows jam_len motion_count project_used save_level track_clearable trackgen_ok transport_busy tsel_p up_used
 add_note_on 88 text * trk_slot
 add_render 1180 text * str_exp2n trk_slot
-ag 74 text *
+ag 74 text
 ain_block 44 text *
 ain_fill 780 text
 ain_follow 202 text
@@ -395,7 +395,7 @@ ed_ui_state 92 c2 ed_b ed_u28
 ed_unpack7 138 text
 ed_v 32 c2 clamp ed_b
 ed_val 30 c2 tsel_p
-ed_wt_handle 952 text ed_bk_pack ed_bk_r32 ed_bk_u32 wt_begin wt_data wt_end wt_get wt_list_dir wt_op wt_used
+ed_wt_handle 914 text ed_bk_pack ed_bk_r32 ed_bk_u32 wt_begin wt_data wt_end wt_get wt_list_dir wt_op wt_used
 edit_param 4694 text accel act_cols bt_hw_seg chain_busy comp_knob confirm_open cur_page cursor_set dx_knob eng_rank eng_vis eu_anchor eu_every eu_gen eu_kit eu_of ev_knob excite_turn favorite_set fit_span fit_ui_edit fm6_max fm6_set_patch focus_knob fop_byte fop_field fop_ok jam_end jam_len jam_sort knob_cap lfo_fade_restart list_turn load_put memcpy memset mo_knob mod_dst_offer motion_djf_set motion_set_enabled page_desc param_turn preset_step rp_apply save_level save_on sc_put select_engine settings_save song_end_row song_idx_touch split_field split_value step_edit sw_ui_knob_bt take_busy take_pick track_select trackgen_knob_bt trk_slot tsel_p ui_message undo_mark user_of
 edit_recallable 12 text project_recall_slot
 empty_column 22 text
@@ -505,7 +505,7 @@ fm1_irq_off 4 text
 fm1_irq_on 6 text
 fm1_lcd_wait 48 text
 fm1_led_dim_level 40 text
-fm1_main 9548 text ! autosave_poll autosave_sig bg_energy boot_splash bt_get bt_hw_seg bt_prox_tick bt_set bt_start chain_defaults chain_valid cpu_clock cpu_lost cv_begin cv_blit cv_text dbg_boot dlg_on draw_confirm draw_text_box ed_service fav_rows_new favorite_set fl_far fm1__sr_bits fm1_adc_read fm1_audio_stop fm1_delay_ms fm1_enter_uboot fm1_guard_enable fm1_guard_lock_top fm1_led_dim_level fm1_mc_hold fm1_wdt_feed fm6_init fvb_boot fxg_chorus fxg_delay fxg_dist fxg_master fxg_reverb graph_adsr graph_eco graph_lfo home_param home_vis irq_save jam_load lcd_init lcd_panel_apply lcd_panel_is_b lcd_power lcd_sync ly_word macro_dice master_lvl master_poll memcpy memset mx_defaults name_on og_cos og_sin ota_crc16 ota_erase ota_fread ota_jl_enc ota_memeq ota_prog ota_rd16 ota_rd32 ota_read ota_reply_identity ota_show ota_take ota_unstage ota_wr16 ota_wr32 ott_defaults palette_to_stored panel_init panel_setup param_format power_sound_of proj_bound proj_fetch proj_import project_restore_runtime scr_fill scr_get scr_holes scr_wake scr_wake_now seg_missing seq_counting settings_import settings_init settings_poll settings_save song_index_load song_mode_restore song_poll splash_at split_cut split_track st_load steps_sig str_cpy str_len str_nth sy_entry track_defaults track_defaults_steps uh_task ui_draw_body ui_input ui_leds ui_message up_bank_check up_used upf_empty upf_valid usb_detach usb_serial_apply usb_start vc_io vis_new vis_pick vr vx_animal vx_draw wt_boot wt_poll
+fm1_main 9544 text ! autosave_poll autosave_sig bg_energy boot_splash bt_get bt_hw_seg bt_prox_tick bt_set bt_start chain_defaults chain_valid cpu_clock cpu_lost cv_begin cv_blit cv_text dbg_boot dlg_on draw_confirm draw_text_box ed_service fav_rows_new favorite_set fl_far fm1__sr_bits fm1_adc_read fm1_audio_stop fm1_delay_ms fm1_enter_uboot fm1_guard_enable fm1_guard_lock_top fm1_led_dim_level fm1_mc_hold fm1_wdt_feed fm6_init fvb_boot fxg_chorus fxg_delay fxg_dist fxg_master fxg_reverb graph_adsr graph_eco graph_lfo home_param home_vis irq_save jam_load lcd_init lcd_panel_apply lcd_panel_is_b lcd_power lcd_sync ly_word macro_dice master_lvl master_poll memcpy memset mx_defaults name_on og_cos og_sin ota_crc16 ota_erase ota_fread ota_jl_enc ota_memeq ota_prog ota_rd16 ota_rd32 ota_read ota_reply_identity ota_show ota_take ota_unstage ota_wr16 ota_wr32 ott_defaults palette_to_stored panel_init panel_setup param_format power_sound_of proj_bound proj_fetch proj_import project_restore_runtime scr_fill scr_get scr_holes scr_wake scr_wake_now seg_missing seq_counting settings_import settings_init settings_poll settings_save song_index_load song_mode_restore song_poll splash_at split_cut split_track st_load steps_sig str_cpy str_len str_nth sy_entry track_defaults track_defaults_steps uh_task ui_draw_body ui_input ui_leds ui_message up_bank_check up_used upf_empty upf_valid usb_detach usb_serial_apply usb_start vc_io vis_new vis_pick vr vx_animal vx_draw wt_boot
 fm1_mc_hold 120 text
 fm1_mc_park 96 text fm1_mc_hold
 fm1_p33_read 68 text fm1__p33_xfer
@@ -1263,7 +1263,7 @@ panel_setup 550 text cv_begin cv_blit cv_text draw_text_box fm1_delay_ms fm1_enc
 panic_block 294 text memset midi_out_event_at midi_silence_track mo_flush_of mo_koff pfx_hush
 param_desc_of 36 text
 param_fit 58 text
-param_format 834 text desc_nm desc_unit fmt_fix fmt_int name_of str_cpy str_nth vcons_q6
+param_format 852 text desc_nm desc_unit fmt_fix fmt_int name_of str_cpy str_nth vcons_q6
 param_kept 52 text
 param_store_def 18 text param_desc_of
 param_turn 372 text enum_order enum_rank enum_skip name_of
@@ -1926,9 +1926,9 @@ vx_west 978 text str_nth vx_age vx_bface vx_col vx_fall vx_level vx_line vx_poly
 vx_wf 62 text og_sin
 vx_wv 180 text og_sin vx_line
 vx_x2 50 text
-wave_block 932 text * wv_bits wv_sig wv_whole
+wave_block 976 text * wv_bits wv_sig wv_user wv_whole
 wave_note_on 18 text *
-wave_render 1594 text * wv_read
+wave_render 1684 text * wv_fpos wv_read
 west_F 74 text
 west_exp2n 48 text
 west_from_noise 72 text
@@ -1938,23 +1938,23 @@ wheel_block 590 text * drw_dust_pick drw_level trk_slot
 wheel_note_on 190 text * trk_slot
 wheel_render 954 text * drw_dust trk_slot
 wt_begin 340 text ed_bk_r32 ed_flash_stop fm1_mc_park st_erase wt_dir
-wt_boot 132 text st_current wt_mark
+wt_boot 254 text st_crc32_add st_current wt_codes_crc wt_hdr_len wt_take
 wt_codes_crc 74 text st_crc32_add st_read
-wt_data 250 text ed_bk_r32 ed_flash_stop ed_unpack7 st_prog wt_live
+wt_data 248 text ed_bk_r32 ed_flash_stop ed_unpack7 st_prog wt_live
 wt_dir 118 text st_load
-wt_end 418 text ed_flash_stop st_crc32_add wt_codes_crc wt_dir wt_hdr_len wt_live wt_mark wt_redo wt_save
+wt_end 440 text ed_flash_stop st_crc32_add wt_codes_crc wt_dir wt_hdr_len wt_live wt_save
 wt_get 244 text ed_bk_r32 st_read
 wt_hdr_len 120 text
 wt_list_dir 22 text wt_dir
-wt_live 80 text
-wt_lut 46 text
-wt_mark 228 text fm1_mc_park st_crc32_add wt_codes_crc wt_hdr_len
-wt_op 410 text ed_flash_stop wt_dir wt_mark wt_redo wt_save
-wt_poll 632 text fm1_mc_park st_read wt_lut wv_sig wv_whole
-wt_redo 60 text fm1_mc_park
-wt_save 52 text st_current st_save_to
-wt_used 60 text
+wt_live 84 text
+wt_op 554 text ed_flash_stop wt_dir wt_save
+wt_save 64 text st_current st_save_to wt_take
+wt_take 184 text fm1_mc_park
+wt_used 56 text
 wv_bits 56 text
+wv_draw 426 text
+wv_fpos 92 text mul64
 wv_read 110 text
 wv_sig 46 text
+wv_user 548 text wv_draw
 wv_whole 42 text

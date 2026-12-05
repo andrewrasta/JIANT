@@ -711,7 +711,8 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         *unit = "st";
         break;
     case F_ENUM:
-        str_cpy(val, desc_nm(d, v < d->min ? d->min : v > d->max ? d->max : v), 6);
+        str_cpy(val, desc_nm(d, v < d->min ? d->min : v <= d->max ? v : d->names == N_WAVEF ? 0 : d->max), 6);   /* (WAVE:
+                                                         * a U7 / U8 stored before plays SINE, shown so) */
         break;
     case F_BPM:
         fmt_int(val, v);

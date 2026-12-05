@@ -9,12 +9,14 @@
  *                     as it came, its sector, a generation, each sector's erase count
  * A table is its slot's only once the directory commits (WT_END), so a power cut leaves the old table or the new one;
  * every table is checked again (its CRC) at power-on (wt_boot). MOVE and RENAME rewrite only the directory.
- * RAM: none of its own but a few bytes (wt, .pool): an upload's header and each request's directory are staged in
- * the main loop's staging RAM (project.c proj_wire_u, as the backup's: proj_wire_gen marks it rewritten).
- * Playing (eng_wave.c): the main loop (wt_poll) builds a table's eight frames into the part's line (comb_buf), the
- * frame k at POS k x 127 / 7 as BYTE's wt_user_frame builds a frame (its LUT, the gains, two stored frames blended),
- * then rounded to the line's int8; the audio waits for it (wv_t busy, the part held silent meanwhile). Not played (kept
- * and listed): the 16-bit format and the DRUM-W rows (an 8-bit table only plays). */
+ * RAM: none of its own but a few bytes (wt, eng_wave.c wvs; .pool): an upload's header and each request's directory
+ * are staged in the main loop's staging RAM (project.c proj_wire_u, as the backup's: proj_wire_gen marks it
+ * rewritten). Playing (eng_wave.c): the audio draws a table's frames itself (BYTE's dynamic grid, wv_user / wv_draw),
+ * reading its codes and header from the flash through XIP: what it reads (wvs: each slot's sector, the directory's
+ * current copy, the played slots) changes here only all at once, the interrupts off (the second core parked), and
+ * never to a sector or copy being written (an upload writes a free sector, or a slot's own one only once the slot is
+ * out of play; the directory the copy not current). Not played (kept and listed): the 16-bit format and the DRUM-W
+ * rows (an 8-bit table only plays). */
 #define WT_NSLOT WV_NU                               /* six slots (eng_wave.c U1..U6) */
 #define WT_NSEC 6u                                   /* table sectors */
 #define WT_SEC(k) (0xD0000u + (k) * ST_SECTOR)
@@ -24,18 +26,19 @@ enum { ED_WT_LIST = 101, ED_WT_BEGIN, ED_WT_DATA, ED_WT_END, ED_WT_OP, ED_WT_GET
 typedef struct {
     uint8_t hdr[WT_NSLOT][WT_HDR];                   /* each slot's .jwt header (as it came; RENAME its name) */
     uint8_t sec[WT_NSLOT], rsv[2];                   /* its sector (0xFF: empty) */
-    uint16_t gen[WT_NSLOT];                          /* +1 each table written into it (WT_LIST) */
+    uint16_t gen[WT_NSLOT];                          /* u14, +1 each change of the slot: written, deleted, renamed, moved */
     uint32_t ers[WT_NSEC];                           /* each sector's erases (the least erased free one taken) */
 } wt_dir_t;
 #define WT_PIECE (proj_wire_u.raw + sizeof proj_wire_u.raw - 2u * WT_HDR)   /* a request's 256 bytes */
 #define WT_PEND (proj_wire_u.raw + sizeof proj_wire_u.raw - WT_HDR)         /* an upload's header, until WT_END */
 _Static_assert(WT_SEC(WT_NSEC) == 0xD6000u && sizeof(wt_dir_t) <= ST_PAYLOAD_MAX &&
                sizeof(wt_dir_t) + 2u * WT_HDR <= sizeof proj_wire_u.raw, "the wavetables' flash and staging");
+_Static_assert(WV_USEC(1) == WT_SEC(1) && WV_UHDR(1, 2) == 0xD6000u + ST_SECTOR + ST_PAYLOAD_OFF + 2u * WT_HDR && WV_FMAX == WT_FMAX, "eng_wave.c reads the slots where they are");
 static struct {
-    uint8_t val, dmg, cur, put;                      /* bit s: slot s whole / damaged; the directory's copy; uploading */
-    uint8_t sec[WT_NSLOT];                           /* slot s's sector (0xFF none) */
-    uint8_t pslot, psec;                             /* the upload's slot and sector */
-    uint32_t psize, pcrc, ppos, pusb, pms;           /* .. its size, CRC, next offset, USB session, last request */
+    uint8_t val, dmg, put;                           /* bit s: slot s whole / damaged; uploading */
+    uint8_t pslot, psec, pusb;                       /* the upload's slot and sector, its USB session (its low byte) */
+    uint16_t psize, ppos;                            /* .. its size, next offset */
+    uint32_t pcrc, pms;                              /* .. its CRC, last request */
 } wt __attribute__((section(".pool")));
 
 static uint32_t wt_rd32(const uint8_t *p)
@@ -65,34 +68,50 @@ static int wt_codes_crc(uint32_t *c, uint32_t k, uint32_t n)
     }
     return 0;
 }
-/* slot s's state from its header h and sector k: whole (the header right, the CRC of bytes 32..end its own), played
- * (8 bits), damaged (a sector, not whole) */
-static void wt_mark(uint32_t s, const uint8_t *h, uint32_t k)
+/* the parts' halves playing a slot of mask m: drawn again (eng_wave.c wv_user; the interrupts off) */
+static void wt_redo(uint32_t m)
 {
-    uint32_t m = 1u << s, n = k < WT_NSEC ? wt_hdr_len(h) : 0u, c = st_crc32_add(0xFFFFFFFFu, h + 32, WT_HDR - 32u);
-    int ok = n && !wt_codes_crc(&c, k, n) && ~c == wt_rd32(h + 24);
-    uint32_t f = irq_save();
-    wt.sec[s] = (uint8_t)(k < WT_NSEC ? k : 0xFFu);
-    wt.val = (uint8_t)(ok ? wt.val | m : wt.val & ~m);
-    wt.dmg = (uint8_t)(k < WT_NSEC && !ok ? wt.dmg | m : wt.dmg & ~m);
-    wt_play = (uint8_t)(ok && h[7] == 8u && h[5] <= WT_FMAX ? wt_play | m : wt_play & ~m);
+    uint32_t ti, h;
+    for (ti = 0; ti < NTRK; ti++)
+        for (h = 0; h < 2u; h++)
+            if (wv[ti].want[h] > WT_NF && ((m >> (wv[ti].want[h] - 1u - WT_NF)) & 1u))
+                wv[ti].have[h] = 0;
+}
+/* the slots of mask m as the audio reads them, all at once (the interrupts off, the second core parked): the
+ * directory's copy c, each slot's sector in d, bit s of val / dmg / play its state, its halves drawn again */
+static void wt_take(int c, const wt_dir_t *d, uint32_t m, uint32_t val, uint32_t dmg, uint32_t play)
+{
+    uint32_t s, f = irq_save();
+    wvs.cur = (uint8_t)(c < 0 ? 0 : c);
+    for (s = 0; s < WT_NSLOT; s++)
+        if ((m >> s) & 1u)
+            wvs.sec[s] = (uint8_t)(d && d->sec[s] < WT_NSEC ? d->sec[s] : 0xFFu);
+    wt.val = (uint8_t)((wt.val & ~m) | (val & m));
+    wt.dmg = (uint8_t)((wt.dmg & ~m) | (dmg & m));
+    wvs.play = (uint8_t)((wvs.play & ~m) | (play & m));
+    wt_redo(m);
     irq_restore(f);
 }
-/* power-on: the directory's current copy, every table checked */
+/* a header's table playable (8 bits, a sector of codes at most) */
+static uint32_t wt_playable(const uint8_t *h) { return h[7] == 8u && h[5] <= WT_FMAX; }
+/* power-on: the directory's current copy, every table checked (its header right, the CRC of bytes 32..end its own:
+ * whole, played when 8-bit; a sector but not whole: damaged) */
 static __attribute__((noinline)) void wt_boot(void)
 {
     st_hdr_t h;
     int c = st_current(OBJ_WTDIR, &h);
-    const wt_dir_t *d = (const wt_dir_t *)st_buf;
-    uint32_t s;
-    wt.val = wt.dmg = wt.put = 0;
-    wt_play = 0;
-    wt.cur = (uint8_t)(c < 0 ? 0 : c);
-    for (s = 0; s < WT_NSLOT; s++)
-        if (c < 0 || h.len != sizeof(wt_dir_t))
-            wt.sec[s] = 0xFFu;
-        else
-            wt_mark(s, d->hdr[s], d->sec[s]);
+    const wt_dir_t *d = c < 0 || h.len != sizeof(wt_dir_t) ? 0 : (const wt_dir_t *)st_buf;
+    uint32_t s, val = 0, dmg = 0, play = 0;
+    wt.put = 0;
+    for (s = 0; d && s < WT_NSLOT; s++) {
+        const uint8_t *hd = d->hdr[s];
+        uint32_t k = d->sec[s], n = k < WT_NSEC ? wt_hdr_len(hd) : 0u, cc = st_crc32_add(0xFFFFFFFFu, hd + 32, WT_HDR - 32u);
+        int ok = n && !wt_codes_crc(&cc, k, n) && ~cc == wt_rd32(hd + 24);
+        val |= (uint32_t)ok << s;
+        dmg |= (uint32_t)(k < WT_NSEC && !ok) << s;
+        play |= (uint32_t)(ok && wt_playable(hd)) << s;
+    }
+    wt_take(c, d, (1u << WT_NSLOT) - 1u, val, dmg, play);
 }
 /* the directory into the staging RAM (none in flash: a blank one); 0 when it cannot be read but a slot is stored */
 static __attribute__((noinline)) wt_dir_t *wt_dir(void)
@@ -103,108 +122,27 @@ static __attribute__((noinline)) wt_dir_t *wt_dir(void)
     if (st_load(OBJ_WTDIR, d, sizeof *d) == (int)sizeof *d)
         return d;
     for (s = 0; s < WT_NSLOT; s++)
-        any |= wt.sec[s] < WT_NSEC;
+        any |= wvs.sec[s] < WT_NSEC;
     memset(d, 0, sizeof *d);
     memset(d->sec, 0xFF, sizeof d->sec);
     return any ? 0 : d;
 }
-static uint32_t wt_save(const wt_dir_t *d)       /* rc 0, 4 the flash failed (the old directory stays) */
+/* d committed (rc 0; 4 the flash failed: the old directory stays), then the slots of mask m taken as given */
+static uint32_t wt_save(const wt_dir_t *d, uint32_t m, uint32_t val, uint32_t dmg, uint32_t play)
 {
     st_hdr_t h;
-    int c;
     if (st_save(OBJ_WTDIR, d, sizeof *d))
         return 4u;
-    c = st_current(OBJ_WTDIR, &h);
-    wt.cur = (uint8_t)(c < 0 ? 0 : c);
+    wt_take(st_current(OBJ_WTDIR, &h), d, m, val, dmg, play);
     return 0;
 }
-/* the parts' halves playing a slot of mask m: built again (wt_poll) */
-static void wt_redo(uint32_t m)
+static __attribute__((noinline)) uint32_t wt_used(uint32_t s)              /* 1: a part's A or B is slot s */
 {
-    uint32_t ti, h, f = irq_save();
+    uint32_t ti;
     for (ti = 0; ti < NTRK; ti++)
-        for (h = 0; h < 2u; h++)
-            if (wv[ti].want[h] > WT_NF && ((m >> (wv[ti].want[h] - 1u - WT_NF)) & 1u))
-                wv[ti].have[h] = 0;
-    irq_restore(f);
-}
-static __attribute__((noinline)) uint32_t wt_used(uint32_t s)              /* the parts whose A or B is slot s */
-{
-    uint32_t ti, n = 0;
-    for (ti = 0; ti < NTRK; ti++)
-        n += trk[ti].engine == ENGI_WAVE && (trk[ti].p[P_E0] == (int16_t)(WT_NF + s) || trk[ti].p[P_E4] == (int16_t)(WT_NF + s));
-    return n;
-}
-
-/* BYTE's LUT (wt-device.h): code c as int16, LINEAR c x 256, MULAW (mu 7) WT_MU (-128: -32768) */
-static const int16_t WT_MU[128] = {
-    0, 77, 155, 234, 314, 396, 479, 564, 650, 737, 826, 917, 1008, 1102, 1197, 1293, 1391, 1491, 1592, 1695, 1800, 1906,
-    2014, 2124, 2236, 2349, 2465, 2582, 2701, 2823, 2946, 3071, 3199, 3328, 3460, 3594, 3730, 3868, 4008, 4151, 4296, 4444,
-    4594, 4747, 4902, 5059, 5219, 5382, 5548, 5716, 5887, 6061, 6238, 6417, 6600, 6785, 6974, 7166, 7361, 7559, 7761, 7965,
-    8174, 8385, 8600, 8819, 9041, 9267, 9497, 9730, 9967, 10209, 10454, 10703, 10957, 11214, 11476, 11742, 12013, 12288,
-    12567, 12851, 13140, 13434, 13732, 14035, 14344, 14657, 14976, 15300, 15629, 15964, 16304, 16650, 17001, 17359, 17722,
-    18091, 18466, 18848, 19236, 19630, 20031, 20438, 20852, 21273, 21701, 22136, 22578, 23027, 23484, 23948, 24421, 24900,
-    25388, 25884, 26388, 26900, 27421, 27950, 28488, 29035, 29591, 30156, 30731, 31315, 31909, 32512};
-static int32_t wt_lut(int32_t c, uint32_t enc)
-{
-    return !enc ? c * 256 : c == -128 ? -32768 : c < 0 ? -WT_MU[-c] : WT_MU[c];
-}
-/* slot s's eight frames into F (the line's half): frame g as BYTE's wt_user_frame builds it at POS g x 127 / 7 (Q8,
- * rounded: the factory tables' grid), then rounded to int8 (the line's); 0, or the flash failed */
-static int wt_grid(int8_t *F, uint32_t s)
-{
-    uint8_t hd[12], gn[WT_FMAX];
-    int8_t a[WV_FN], b[WV_FN];
-    uint32_t base = st_sector(OBJ_WTDIR, wt.cur) + ST_PAYLOAD_OFF + s * WT_HDR, nf, g, k;
-    if (wt.sec[s] >= WT_NSEC || st_read(base, hd, sizeof hd) || st_read(base + 164u, gn, sizeof gn))
-        return -1;
-    nf = hd[5];
-    if (!nf || nf > WT_FMAX)
-        return -1;
-    for (g = 0; g < 8u; g++) {
-        uint32_t p = (g * 127u * 256u + 3u) / 7u, q = p * (nf - 1u) * 16u / 127u, i = q >> 12, j = i + 1u < nf ? i + 1u : i;
-        int32_t fr = (int32_t)(q & 4095u);
-        if (st_read(WT_SEC(wt.sec[s]) + i * WV_FN, a, WV_FN) || st_read(WT_SEC(wt.sec[s]) + j * WV_FN, b, WV_FN))
-            return -1;
-        for (k = 0; k < WV_FN; k++) {
-            int32_t x = (wt_lut(a[k], hd[9]) * (int32_t)(gn[i] + 1u)) >> 8, y = (wt_lut(b[k], hd[9]) * (int32_t)(gn[j] + 1u)) >> 8;
-            int32_t v = (int16_t)(x + (((y - x) * fr) >> 12));
-            F[g * WV_FN + k] = (int8_t)clamp((v + 128) >> 8, -128, 127);
-        }
-    }
+        if (trk[ti].engine == ENGI_WAVE && (trk[ti].p[P_E0] == (int16_t)(WT_NF + s) || trk[ti].p[P_E4] == (int16_t)(WT_NF + s)))
+            return 1;
     return 0;
-}
-/* main loop: a part's half that asks for a user table it does not have, built (one a pass); the audio meanwhile
- * leaves the half alone (busy) and holds the part silent */
-static __attribute__((noinline)) void wt_poll(void)
-{
-    uint32_t ti, h;
-    for (ti = 0; ti < NTRK; ti++)
-        for (h = 0; h < 2u; h++) {
-            wv_t *w = &wv[ti];
-            uint32_t want = w->want[h], s = want - 1u - WT_NF, f;
-            int bad;
-            if (want <= WT_NF || w->have[h] == want || ((w->busy >> h) & 1u) || trk[ti].engine != ENGI_WAVE ||
-                !wv_user_ok(s))
-                continue;
-            f = irq_save();
-            w->busy |= (uint8_t)(1u << h);
-            irq_restore(f);
-            bad = wt_grid((int8_t *)comb_buf[ti] + h * WV_HALF, s);
-            f = irq_save();
-            if (bad) {                               /* (unreadable: SINE, listed damaged) */
-                wt_play &= (uint8_t)~(1u << s);
-                wt.dmg |= (uint8_t)(1u << s);
-            }
-            if (!bad && w->want[h] == want) {
-                w->have[h] = (uint8_t)want;
-                w->sig = wv_sig(comb_buf[ti], wv_whole(w));
-            } else
-                w->have[h] = w->nf[h] = 0;
-            w->busy &= (uint8_t)~(1u << h);
-            irq_restore(f);
-            return;
-        }
 }
 
 /* 102 WT_BEGIN: slot, size u32, crc u32 */
@@ -235,21 +173,21 @@ static __attribute__((noinline)) uint32_t wt_begin(const uint8_t *a, uint32_t n)
         if (d->sec[s] >= WT_NSEC)
             return 4;
         best = d->sec[s];
-        k = irq_save();
+        k = irq_save();                              /* (out of play first: the audio reads no sector being written) */
         wt.val &= (uint8_t)~(1u << s);
         wt.dmg |= (uint8_t)(1u << s);
-        wt_play &= (uint8_t)~(1u << s);
+        wvs.play &= (uint8_t)~(1u << s);
         irq_restore(k);
     }
     if (st_erase(WT_SEC(best)))
         return 4;
-    wt.put = 1; wt.pslot = (uint8_t)s; wt.psec = (uint8_t)best; wt.psize = size; wt.pcrc = ed_bk_r32(a + 6);
-    wt.ppos = 0; wt.pusb = usb.resets; wt.pms = fm1_ms;
+    wt.put = 1; wt.pslot = (uint8_t)s; wt.psec = (uint8_t)best; wt.psize = (uint16_t)size; wt.pcrc = ed_bk_r32(a + 6);
+    wt.ppos = 0; wt.pusb = (uint8_t)usb.resets; wt.pms = fm1_ms;
     return 0;
 }
 static int wt_live(uint32_t s)                   /* the upload into slot s still open */
 {
-    if (wt.put && wt.pslot == s && wt.pusb == usb.resets && fm1_ms - wt.pms <= 15000u)
+    if (wt.put && wt.pslot == s && wt.pusb == (uint8_t)usb.resets && fm1_ms - wt.pms <= 15000u)
         return 1;
     wt.put = 0;
     return 0;
@@ -278,7 +216,7 @@ static __attribute__((noinline)) uint32_t wt_data(const uint8_t *a, uint32_t n)
         wt.put = 0;
         return 4;
     }
-    wt.ppos += cnt;
+    wt.ppos = (uint16_t)(wt.ppos + cnt);
     wt.pms = fm1_ms;
     return 0;
 }
@@ -314,19 +252,21 @@ static __attribute__((noinline)) uint32_t wt_end(const uint8_t *a, uint32_t n, u
     s = wt.pslot;
     memcpy(d->hdr[s], hd, WT_HDR);
     d->sec[s] = wt.psec;
-    d->gen[s]++;
+    d->gen[s] = (uint16_t)((d->gen[s] + 1u) & 0x3FFFu);
     d->ers[wt.psec]++;
-    if (wt_save(d))
+    if (wt_save(d, 1u << s, 1u << s, 0, wt_playable(hd) << s))   /* (its CRC checked above: whole) */
         return 4;
-    wt_mark(s, d->hdr[s], d->sec[s]);
-    wt_redo(1u << s);
     *id = wt_rd32(hd + 24);
     return 0;
+}
+static uint32_t wt_swap(uint32_t b, uint32_t s, uint32_t t)   /* bits s and t of b swapped */
+{
+    return (b & ~(1u << s | 1u << t)) | ((b >> s) & 1u) << t | ((b >> t) & 1u) << s;
 }
 /* 105 WT_OP: 0 DELETE slot, 1 RENAME slot + 12 B, 2 MOVE slot, to (the two swapped): the directory only */
 static __attribute__((noinline)) uint32_t wt_op(const uint8_t *a, uint32_t n)
 {
-    uint32_t s, t, i;
+    uint32_t s, t, i, m, val, dmg, play;
     wt_dir_t *d;
     if (n < 2u || a[0] > 2u || a[1] >= WT_NSLOT || (a[0] == 0u && n != 2u) || (a[0] == 1u && n != 14u) ||
         (a[0] == 2u && (n != 3u || a[2] >= WT_NSLOT)))
@@ -346,12 +286,15 @@ static __attribute__((noinline)) uint32_t wt_op(const uint8_t *a, uint32_t n)
         return 6;
     if (wt.put && (wt.pslot == s || wt.pslot == t))
         wt.put = 0;                                  /* (an upload into either: dropped) */
+    m = 1u << s | 1u << t;
+    val = wt.val, dmg = wt.dmg, play = wvs.play;     /* (RENAME: the slot's state as it is) */
     if (a[0] == 0u) {
         d->sec[s] = 0xFFu;
         memset(d->hdr[s], 0, WT_HDR);
+        val = dmg = play = 0;
     } else if (a[0] == 1u)
         memcpy(d->hdr[s] + 12, a + 2, 12);
-    else if (s != t) {
+    else if (s != t) {                               /* (MOVE: the two slots' everything swapped, their states too) */
         uint16_t g = d->gen[s];
         uint8_t k = d->sec[s];
         for (i = 0; i < WT_HDR; i++) {
@@ -361,14 +304,12 @@ static __attribute__((noinline)) uint32_t wt_op(const uint8_t *a, uint32_t n)
         }
         d->sec[s] = d->sec[t]; d->sec[t] = k;
         d->gen[s] = d->gen[t]; d->gen[t] = g;
+        val = wt_swap(val, s, t), dmg = wt_swap(dmg, s, t), play = wt_swap(play, s, t);
     }
-    if (wt_save(d))
-        return 4;
-    wt_mark(s, d->hdr[s], d->sec[s]);
-    if (t != s)
-        wt_mark(t, d->hdr[t], d->sec[t]);
-    wt_redo(1u << s | 1u << t);
-    return 0;
+    for (i = 0; i < WT_NSLOT; i++)                   /* (each slot changed: its generation + 1) */
+        if ((m >> i) & 1u)
+            d->gen[i] = (uint16_t)((d->gen[i] + 1u) & 0x3FFFu);
+    return wt_save(d, m, val, dmg, play);
 }
 /* 106 WT_GET's piece into WT_PIECE: slot, offset u32, count u14 (1..256), within the header or within the codes */
 static __attribute__((noinline)) uint32_t wt_get(const uint8_t *a, uint32_t n)
@@ -379,14 +320,14 @@ static __attribute__((noinline)) uint32_t wt_get(const uint8_t *a, uint32_t n)
         return 1;
     if (!flash_ok)
         return 4;
-    if (wt.sec[s] >= WT_NSEC)
+    if (wvs.sec[s] >= WT_NSEC)
         return 6;
     proj_wire_gen++;
-    base = st_sector(OBJ_WTDIR, wt.cur) + ST_PAYLOAD_OFF + s * WT_HDR;
+    base = st_sector(OBJ_WTDIR, wvs.cur) + ST_PAYLOAD_OFF + s * WT_HDR;
     if (off < WT_HDR)
         return off + cnt > WT_HDR ? 1u : st_read(base + off, c, cnt) ? 4u : 0u;
     return st_read(base + 28u, h, 4) ? 4u : off - WT_HDR + cnt > wt_rd32(h) || off - WT_HDR + cnt > ST_SECTOR ? 1u :
-           st_read(WT_SEC(wt.sec[s]) + off - WT_HDR, c, cnt) ? 4u : 0u;
+           st_read(WT_SEC(wvs.sec[s]) + off - WT_HDR, c, cnt) ? 4u : 0u;
 }
 static __attribute__((noinline)) const wt_dir_t *wt_list_dir(void)   /* WT_LIST's directory (0: unreadable) */
 {
@@ -401,7 +342,8 @@ static __attribute__((noinline)) int ed_wt_handle(uint32_t cmd, const uint8_t *a
         return 0;
     s = n ? a[0] : 127u;
     switch (cmd) {
-    case ED_WT_LIST: {                               /* 1, rc, nslot, nsec, free, 25 B a slot */
+    case ED_WT_LIST: {                               /* 1 (the format), rc, nslot, nsec, free, 25 B a slot (its gen and
+                                                      * used: an empty one's too) */
         const wt_dir_t *d = n ? 0 : wt_list_dir();
         uint32_t fr = WT_NSEC;
         rc = n ? 1u : d ? 0u : 4u;
@@ -410,9 +352,9 @@ static __attribute__((noinline)) int ed_wt_handle(uint32_t cmd, const uint8_t *a
         ed_b(1); ed_b(rc); ed_b(WT_NSLOT); ed_b(WT_NSEC); ed_b(d ? fr : 0u);
         for (s = 0; s < WT_NSLOT; s++) {
             const uint8_t *h = d ? d->hdr[s] : 0;
-            uint32_t st = !d || d->sec[s] >= WT_NSEC ? 0u : ((wt.val >> s) & 1u) ? 1u : 2u, g = st ? d->gen[s] : 0u;
+            uint32_t st = !d || d->sec[s] >= WT_NSEC ? 0u : ((wt.val >> s) & 1u) ? 1u : 2u, g = d ? d->gen[s] : 0u;
             ed_b(st); ed_b(st ? h[5] : 0u); ed_b(st ? h[7] : 0u); ed_b(st ? h[9] : 0u); ed_b(st ? h[8] : 0u);
-            ed_b(st ? wt_used(s) : 0u); ed_b(g & 127u); ed_b((g >> 7) & 127u); ed_bk_u32(st ? wt_rd32(h + 24) : 0u);
+            ed_b(d ? wt_used(s) : 0u); ed_b(g & 127u); ed_b((g >> 7) & 127u); ed_bk_u32(st ? wt_rd32(h + 24) : 0u);
             for (i = 0; i < 12u; i++)
                 ed_b(st ? h[12 + i] : 0u);
         }

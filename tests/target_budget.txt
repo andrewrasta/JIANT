@@ -50,6 +50,8 @@ string_render 225
 add_render 300
 wave_render 2762
 wave_block 1848
+wv_user 112
+wv_draw 288
 formant_word_render 384
 formant_block 55
 djf_block 199

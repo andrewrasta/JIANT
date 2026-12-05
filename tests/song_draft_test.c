@@ -55,10 +55,16 @@ int main(void)
  assert(!undo_do());song_poll();assert(saved_note(1,1)==80);
  puts("draft: saving a full song elsewhere preserves the original project and opens the saved one; SAVE + C4 there, its UNDO");
  assert(!song_draft_begin());draft_music(72);
- song_save_loop=1;assert(!section_load(2));assert(!song_save_as(2,"JUST LOOP"));
- assert(saved_note(2,0)==74);for(unsigned n=1;n<4;n++)assert(saved_note(2,n)==-1);
- assert(song_idx.rows[2].count==0&&!song_draft&&song_cur==2&&!chain_config.count);
- puts("draft: LOOP writes current music to A, empties B-D and saves no arrangement");
+ {/* (loop save) LOOP writes the music now into ONE part (here A) and nothing else; the draft stays a draft */
+  int was[4];unsigned cur=song_cur;chain_config_t rows=song_idx.rows[2];
+  for(unsigned n=0;n<4;n++)was[n]=saved_note(2,n);
+  song_save_loop=1;assert(!section_load(2));memcpy(draft_before,proj_slot,sizeof draft_before);
+  assert(!song_save_as(2,"JUST LOOP"));
+  assert(saved_note(2,0)==74);for(unsigned n=1;n<4;n++)assert(saved_note(2,n)==was[n]);
+  assert(!memcmp(&rows,&song_idx.rows[2],sizeof rows)&&song_draft&&song_cur==cur&&chain_config.count==4);
+  assert(!memcmp(draft_before,proj_slot,sizeof draft_before));
+  puts("draft: LOOP writes current music to one part only; the destination's other parts, its rows and the draft stay");
+ }
  assert(!song_draft_begin());draft_music(72);section_load(2);
  song_save_loop=0;assert(!song_save_as(0,"OVERWRITE"));
  for(unsigned n=0;n<4;n++)assert(saved_note(0,n)==(n==2?74:72+(int)n));
@@ -67,14 +73,15 @@ int main(void)
  memcpy(draft_before,proj_slot,sizeof draft_before);
  erase_error=1;assert(song_save_as(3,"FAIL")&&song_draft&&!memcmp(draft_before,proj_slot,sizeof draft_before));erase_error=0;
  assert(!song_save_as(3,"RETRY"));
- {/* (V10.7.20, the owner's use) a LOOP saved over a whole song elsewhere: its A the music now, its B-D and its rows gone */
+ {/* (V10.7.20, the owner's use) a LOOP saved over a whole song elsewhere; (loop save) over one part, the rest kept */
   for(unsigned n=0;n<4;n++)assert(saved_note(3,n)>=0);assert(song_idx.rows[3].count==4);
-  song_save_loop=1;assert(!song_save_as(3,"LOOP OVER"));
-  assert(saved_note(3,0)==trk[0].step[0].note[0]);for(unsigned n=1;n<4;n++)assert(saved_note(3,n)==-1);
-  assert(song_idx.rows[3].count==0&&!song_draft&&!chain_config.count);
+  int was[4];for(unsigned n=0;n<4;n++)was[n]=saved_note(3,n);
+  song_save_loop=1;assert(!song_save_as(3,"LOOP OVER"));   /* (over A: NAME asked OVERWRITE PROJECT 4 A? first) */
+  assert(saved_note(3,0)==trk[0].step[0].note[0]);for(unsigned n=1;n<4;n++)assert(saved_note(3,n)==was[n]);
+  assert(song_idx.rows[3].count==4&&!song_draft&&song_cur==3&&chain_config.count==4&&live.cur==0);   /* (the open one now) */
   assert(!song_draft_begin());draft_music(72);
   song_save_loop=0;assert(!song_save_as(3,"RETRY"));assert(song_idx.rows[3].count==4);
-  puts("draft: a LOOP saved over a whole song clears its B-D and its arrangement; the draft ends there");
+  puts("a LOOP saved over part A of a whole song keeps its B-D and its arrangement (was: cleared)");
  }
  puts("draft: same-project overwrite is explicit; failed saves retain the draft for retry");
  assert(!song_select(0)&&song_cur==0);assert(!song_draft_begin());draft_music(72);memcpy(draft_before,proj_slot,sizeof draft_before);
@@ -95,12 +102,13 @@ int main(void)
  song_idx.rows[0].count=4; song_index_load(); song_index_boot();assert(!chain_config.count);
  puts("erase: deleting the open project survives reload and clears its live sequence and arrangement");
  song_fixture();song_save_loop=1;assert(!song_save_as(0,"LOOP IN PLACE"));
- assert(saved_note(0,0)==90&&!chain_config.count&&live.cur==0);
- for(unsigned k=1;k<4;k++)assert(!project_used(k)&&saved_note(0,k)==-1);
+ assert(saved_note(0,0)==90&&chain_config.count==4&&live.cur==0);
+ for(unsigned k=1;k<4;k++)assert(project_used(k)&&saved_note(0,k)==48+(int)k);
  trk[0].step[0].note[0]=12;ui_prefs|=PREF_RESTORE_ON;
  song_index_load();song_index_boot();
- assert(autosave_boot(1)&&trk[0].step[0].note[0]==90&&!live.mode&&!chain_config.count);
- puts("save: in-place LOOP also updates RESTORE LAST; reboot cannot restore stale music");
+ assert(autosave_boot(1)&&trk[0].step[0].note[0]==90&&chain_config.count==4);
+ song_save_loop=0;
+ puts("save: in-place LOOP (over A) also updates RESTORE LAST; B-D and the arrangement kept; reboot cannot restore stale music");
  song_fixture();assert(!song_draft_begin());draft_music(65);
  assert(!song_save_as(song_cur,"DRAFT BOOT"));
  song_draft=0;trk[0].step[0].note[0]=12;ui_prefs|=PREF_RESTORE_ON;

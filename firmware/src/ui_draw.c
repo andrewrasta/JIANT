@@ -1998,9 +1998,14 @@ static void confirm_text(char *a, char *b)
         str_cpy(a, "CLEAR TRACK 1?", 24);
         a[12] = (char)('1' + k % NTRK);
         break;
-    case CF_OVR_SONG:
+    case CF_OVR_SONG:                                /* (loop save) | 0x80: a LOOP over part B of 3: "..3 B?" */
         str_cpy(a, "OVERWRITE PROJECT ", 24);
-        fmt_cat(a, (int32_t)k + 1);
+        fmt_cat(a, (int32_t)(k & 0x7Fu) + 1);
+        if (k & 0x80u) {
+            char p[3] = {' ', (char)('A' + (song_save_loop - 1u) % 4u), 0};
+            str_cat(a, p, 3);
+            str_cpy(b, "ITS OTHER PARTS STAY", 24);
+        }
         str_cat(a, "?", 2);
         break;
     case CF_OVR_PROJ:

@@ -2809,8 +2809,9 @@ static void ui_input_frame(void)
                 undo_mark();                            /* (0.6.21) the music before a clear, INIT, RECALL, pattern */
             if (kind == CF_OVR_PROJ) {                  /* overwrite: the NAME screen writes it */
                 name_open(NK_PROJ_SAVE, ui.confirm_trk & 3u);
-            } else if (kind == CF_OVR_SONG) {
-                name_open(NK_SONG_SAVE, ui.confirm_trk);
+            } else if (kind == CF_OVR_SONG) {           /* (loop save) | 0x80: NAME's LOOP over a part with music */
+                if (ui.confirm_trk & 0x80u) name_ok(1);
+                else name_open(NK_SONG_SAVE, ui.confirm_trk);
             } else if (kind == CF_OVR_USER) {
                 name_open(NK_USER_SAVE, ui.confirm_trk);
             } else if (kind == CF_ERASE_USER) {

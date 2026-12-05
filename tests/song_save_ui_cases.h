@@ -35,19 +35,24 @@ static int test_song_save_ui(void)
     press(B_OCTDN); frame();
     ok &= !name_on() && !ui.confirm && song_cur == 0;
     bad += check("empty destination opens naming; cancel keeps the source", ok);
-    turn(EN_K4, 1); press(B_OCTUP); frame();         /* NAME: KNOB 3 right LOOP, left SONG; nothing else moves */
+    turn(EN_K4, 1); press(B_OCTUP); frame();         /* NAME: KNOB 3 right LOOP into a part, left back to SONG */
     ok = name_on() && !song_save_loop;
     turn(EN_K3, 1); frame();
     nm_title(a);
-    ok &= song_save_loop && strstr(a, "SAVE LOOP TO PROJECT") != 0 && name_on() && song_cur == 0 && live.cur == -1;
-    turn(EN_K3, 1); frame();
-    ok &= song_save_loop == 1;
+    ok &= song_save_loop == 1u && strstr(a, "SAVE LOOP TO PROJECT 2A") != 0 && name_on() && song_cur == 0 && live.cur == -1;
+    turn(EN_K3, 1); frame();                         /* (loop save) the next part */
+    nm_title(a);
+    ok &= song_save_loop == 2u && strstr(a, "SAVE LOOP TO PROJECT 2B") != 0;
+    turn(EN_K3, 1); frame(); turn(EN_K3, 1); frame(); turn(EN_K3, 1); frame();
+    ok &= song_save_loop == 4u;                      /* (D the last) */
+    turn(EN_K3, -1); frame(); turn(EN_K3, -1); frame(); turn(EN_K3, -1); frame();
+    ok &= song_save_loop == 1u;
     turn(EN_K3, -1); frame();
     nm_title(a);
     ok &= !song_save_loop && strstr(a, "SAVE SONG TO PROJECT") != 0;
     press(B_OCTDN); frame();
     ok &= !name_on();
-    bad += check("NAME for a song save: KNOB 3 switches SONG / LOOP (its title follows), cancel writes nothing", ok);
+    bad += check("NAME for a song save: KNOB 3 switches SONG / LOOP A..D (its title follows), cancel writes nothing", ok);
     song_idx.rows[song_save_target].count = 1;
     turn(EN_K4, 1); press(B_OCTUP); frame();
     ok = ui.confirm == CF_OVR_SONG && !name_on();
@@ -66,6 +71,53 @@ static int test_song_save_ui(void)
     ok &= name_on() && strstr(ui.msg, "NO FLASH") != 0;  /* ui_test has no flash: never a false SAVED */
     press(B_OCTDN); frame();
     bad += check("overwrite confirmation leads to naming; failed save keeps the name open", ok);
+    {   /* (loop save) the open project, A and B with music: LOOP starts at C (the next free part); over B it asks */
+        project_store_t keep[4];
+        if (name_on()) { press(B_OCTDN); frame(); }
+        turn(EN_K1, -40); frame();
+        section_store(0); section_store(1);
+        memset(&proj_slot[2], 0, sizeof proj_slot[2]); memset(&proj_slot[3], 0, sizeof proj_slot[3]);
+        memcpy(keep, proj_slot, sizeof keep);
+        ok = song_save_target == song_cur && project_used(0) && project_used(1) && !project_used(2);
+        turn(EN_K4, 1); press(B_OCTUP); frame();
+        ok &= ui.confirm == CF_OVR_SONG && !(ui.confirm_trk & 0x80u);   /* (the project has music: asked as before) */
+        press(B_OCTUP); frame();
+        ok &= name_on() && !song_save_loop;
+        turn(EN_K3, 1); frame();
+        nm_title(a);
+        ok &= song_save_loop == 3u && strstr(a, "SAVE LOOP TO PROJECT 1C") != 0;
+        turn(EN_K3, -1); frame();                    /* B: music there */
+        ok &= song_save_loop == 2u;
+        press(B_OCTUP); frame();
+        confirm_text(a, b);
+        ok &= ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u) && name_on() &&
+              !strcmp(a, "OVERWRITE PROJECT 1 B?") && !strcmp(b, "ITS OTHER PARTS STAY");
+        press(B_OCTDN); frame();                     /* NO: back to NAME, nothing written */
+        ok &= !ui.confirm && name_on() && nm.kind == NK_SONG_SAVE && song_save_loop == 2u && !memcmp(keep, proj_slot, sizeof keep);
+        press(B_OCTUP); frame();
+        ok &= ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u);
+        press(B_OCTUP); frame();                     /* YES: written (here: no flash, so refused, NAME kept) */
+        ok &= !ui.confirm && name_on() && strstr(ui.msg, "NO FLASH") != 0 && !memcmp(keep, proj_slot, sizeof keep);
+        turn(EN_K3, 1); frame();                     /* C: free, no question */
+        press(B_OCTUP); frame();
+        ok &= song_save_loop == 3u && !ui.confirm && name_on() && strstr(ui.msg, "NO FLASH") != 0;
+        press(B_OCTDN); frame();
+        bad += check("SAVE LOOP: KNOB 3 starts at the next free part; over a part with music OVERWRITE PROJECT n B?, NO back to NAME", ok);
+        section_store(2); section_store(3);          /* full: the part picked (SAVE > PART SLOTS' KNOB), asked */
+        song.g[G_SLOT] = 4;
+        turn(EN_K4, 1); press(B_OCTUP); frame();
+        press(B_OCTUP); frame();
+        turn(EN_K3, 1); frame();
+        ok = name_on() && song_save_loop == 4u;
+        press(B_OCTUP); frame();
+        confirm_text(a, b);
+        ok &= ui.confirm == CF_OVR_SONG && !strcmp(a, "OVERWRITE PROJECT 1 D?");
+        press(B_OCTDN); frame(); press(B_OCTDN); frame();
+        ok &= !ui.confirm && !name_on();
+        bad += check("SAVE LOOP to a full project: the picked part, never written without OVERWRITE PROJECT n D?", ok);
+        song.g[G_SLOT] = 1;
+        for (uint32_t k = 0; k < 4u; k++) memset(&proj_slot[k], 0, sizeof proj_slot[k]);
+    }
     song_idx.rows[song_save_target].count = 0;
     turn(EN_K1, -40); frame();
     ok = song_save_target == song_cur;

@@ -1903,13 +1903,16 @@ abierto (V10.7.22: también si la música es un borrador de GEN) se va también 
 no quedan pasos, filas ni secciones. Para borrar la música y conservar la copia guardada: SAVE > TOOLS > CLEAR PROJECT.
 
 **SAVE** pregunta **OVERWRITE PROJECT n?** si el destino ya tiene algo (OCT+ sigue, OCT− cancela) y después abre la
-pantalla **NAME**. Ahí **KNOB 3** elige qué se escribe (lo dice el título, **SAVE SONG TO PROJECT n** o **SAVE LOOP TO
-PROJECT n**; arranca siempre en SONG):
+pantalla **NAME**. Ahí **KNOB 3** elige qué se escribe (lo dicen el título y la tarjeta SCOPE, **SAVE SONG TO PROJECT
+n** o **SAVE LOOP TO PROJECT nB**; arranca siempre en SONG):
 
 - **SONG** (izquierda): el **tema entero**: las partes A–D (con los cambios sin guardar de la que suena), el tempo
   y los globales, las filas, compases, END, escenas, FROM y VAR, y LOOP / SONG.
-- **LOOP** (derecha): solo la música de ahora, en la **A** del destino; se **borran sus B–D y su arreglo**. Así
-  ponés un loop encima de un proyecto que tenía un tema entero.
+- **LOOP A**, **LOOP B**, **LOOP C**, **LOOP D** (derecha): solo la música de ahora, en **una parte** del destino. El
+  primer giro cae en su **próxima parte libre**; seguí girando para elegir otra. Se escribe solo esa parte: las otras
+  partes del destino y su arreglo quedan como estaban. Si esa parte ya tiene música, **OCT+** pregunta **OVERWRITE
+  PROJECT n B?** (OCT+ la escribe, OCT− vuelve a NAME). Un proyecto lleno arranca en la parte elegida en PART SLOTS
+  (el proyecto abierto) o en A, y pregunta siempre. Para reemplazar un tema entero por un loop, borralo antes con ERASE.
 
 Escribí un nombre, **OCT+** guarda, OCT− cancela y no escribe nada. Pará antes. Si guardás en otro proyecto, el de
 origen queda abierto y sin cambios; la copia se abre con LOAD en PROJECTS.

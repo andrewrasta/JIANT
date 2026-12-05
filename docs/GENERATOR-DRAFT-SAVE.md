@@ -13,8 +13,9 @@ SAVE > PROJECT > PROJECTS picks a destination (KNOB 1) and saves (KNOB 4, OCT+);
 (V10.7.20; the SAVE SONG AS page until V10.7.19):
 
 - SONG saves A–D and the complete arrangement, scenes, track sources and variations.
-- LOOP saves the currently loaded music in A and clears B–D and the arrangement
-  at that destination.
+- LOOP saves the currently loaded music into one part (A–D, by default the next free one) and
+  nothing else: the destination's other parts and its arrangement stay. A part with music asks first.
+  A LOOP save keeps a draft open as a draft.
 
 The current project is a valid destination. Occupied destinations require an
 overwrite confirmation, then naming. Saving requires stopped transport. Saving

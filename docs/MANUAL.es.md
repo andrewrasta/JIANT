@@ -456,9 +456,23 @@ nivel PROJECT) y **PROJECTS** (el nivel LIBRARY); EDIT 1 / EDIT 2 del kit DRUM s
   **0** es apagado (el sonido exactamente como sin LIFE, nada calculado). Hasta **60**, más o menos, es como antes: una
   respiración suave. En **50** los filtros y el timbre se mueven un poco, las pistas se mecen alrededor del centro y los
   envíos respiran. Pasado **80** la perilla lleva el destino por **todo su rango**: en **100** FILTER cierra y abre el
-  filtro de una pista de punta a punta, TIMBRE lleva el timbre del motor (profundidad de FM, forma) al máximo, STEREO
-  tira las pistas a fondo a izquierda y derecha y FX abre del todo los envíos de reverb y delay, todo con slew (sin
-  clicks). Pasado **90** TIMBRE además **desafina**, hasta casi un semitono en 100.
+  filtro de una pista de punta a punta, TIMBRE lleva el timbre del motor (profundidad de FM, forma) al máximo y STEREO
+  tira las pistas a fondo a izquierda y derecha, todo con slew (sin clicks). Pasado **90** TIMBRE además **desafina**,
+  hasta casi un semitono en 100.
+  **FX** (V10.8.91) es un **motor de envíos** rítmico que toca la música, sobre las semicorcheas del transporte (parado,
+  sobre el tempo). Cada pista tiene una **secuencia de envíos**: 16 casillas (REV, DLY, DRY o como está) sacadas de la
+  canción, así que la misma canción hace siempre los mismos movimientos, con una secuencia nueva cada 8 compases. Su
+  velocidad **se estira**: cada pista va en casillas de 1/16, 1/8 o 1/4, cambiando cada 4 compases, y el ritmo de los
+  envíos respira. Un **golpe** en una casilla REV o DLY **tira** ese envío al máximo (estilo dub) hasta que termina la
+  casilla y después vuelve; una casilla DRY cierra los envíos. Al final de un compás a veces **corta** el espacio: todos
+  los envíos cerrados, los retornos de reverb y delay bajados en ~6 ms, el FEEDBK del delay y el SIZE de la reverb a 0,
+  así las colas se cortan en seco, y los golpes del tiempo fuerte siguiente se tiran todos. Pasado **40** los tiros
+  también abren el **espacio**: reverb más larga (SIZE hacia 118) y más ecos (FEEDBK hacia 90, nunca se dispara), que
+  se relaja en ~2 s. **25**: un tiro de vez en cuando en un golpe fuerte, sin cortes. **50**: un par de tiros por
+  compás, algún corte, un poco más de espacio. **100**: tiros en la mayoría de los golpes (pasado 80 duran una casilla
+  más, a veces a los dos envíos), cortes en casi todos los finales de compás (también a mitad), el espacio bien abierto
+  y las secuencias estirándose. Debajo queda la respiración de los envíos con las vecinas, a un cuarto de lo que era.
+  FX en **0**: no corre nada de esto (el sonido exactamente como sin él).
 - **BEING**: el ser de la pista grande, sus cuatro perillas de HOME como órganos en las esquinas (un medidor cada una,
   su valor, una vena hasta el cuerpo), el nombre del sonido debajo. (0.9.4) Una pista VOICE muestra ahí su **cabeza**, una ANIMAL su
   **criatura**, una DRUM-X su **batería de bichitos** (ver [sus dibujos](#tres-motores-dibujan-su-propia-criatura-094)); (0.9.6) los otros

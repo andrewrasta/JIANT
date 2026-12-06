@@ -99,12 +99,18 @@ static uint8_t life_fol __attribute__((section(".bss.tape")));
  * Q23: its neighbours' sound gathered and let go over ~3 bars), its FILTER / TIMBRE / FX sources past 80 as
  * they act (s: life_ext; STEREO's in life_p, life_mod's), the ring (who moves whom: pv now, po the one it fades from over
  * fd), the order its 4 bars play it in (ord) and their count (ep; stopped: fq, on the tempo: fr) */
+/* (V10.8.91, the owner: "fx ... mas dinamico, cortar colas, activar reverb en un golpe, tener mas espacio, estirar
+ * secuencias de sends") FX's send engine (life_fx): the song's seed (sd: the 4 bars' line), the last 1/16 (ls); a track's
+ * throw (tg its ramp, 0..255), its send closed (dg), tk its throw's kind (bits 0-1: REV DLY), its slot's class (2-3:
+ * PASS REV DLY DRY) and the slots its throw holds (4-5); the cut (cg its ramp, cq what the return had, cn its 1/16s
+ * left, big: its end's 1/16, every hit thrown), the space (sp, Q16). (s[][2], FX's source before: a track's follower
+ * of the block before, its hits) */
 static struct {
     int32_t m[NTRK];
-    uint32_t ep, fq, fr;
+    uint32_t ep, fq, fr, sd, ls;
     int16_t s[NTRK][3];
-    uint16_t fd;
-    uint8_t pv[NTRK], po[NTRK], ord[NTRK];
+    uint16_t fd, sp;
+    uint8_t pv[NTRK], po[NTRK], ord[NTRK], tg[NTRK], dg[NTRK], tk[NTRK], cg, cq, cn, big;
 } lf __attribute__((section(".bss.tape")));
 static int16_t macro_e[4];       /* (V10.8.7) M1..M4 as they act this block: the knob's value plus what the tracks' slots
                                   * added the block before (macro_master, once a block, first) */
@@ -420,18 +426,19 @@ static void clay_off(const track_t *t, mod_t *mp, int32_t *off, uint32_t id, int
     }
     off[j] += (x * (id == P_LRATE ? 127 : pd->max - pd->min)) >> 15;
 }
-/* (V10.8.90) LIFE's FILTER TIMBRE and FX past 80 on track t (genv_mod, after life_mod: every knob's from life_x there),
+/* (V10.8.90) LIFE's FILTER and TIMBRE past 80 on track t (genv_mod, after life_mod: every knob's from life_x there),
  * what each knob's own source (life_evo: lf.s) adds to it, by life_mod's amounts; TIMBRE past 90 also the pitch, up to
- * a semitone at 100 */
+ * a semitone at 100. (V10.8.91) FX: below */
 static __attribute__((noinline)) void life_ext(track_t *t, int32_t *off)
 {
-    static const uint8_t LD[4] = {MD_CUT, MD_SHP, MD_REV, MD_DLY};
     mod_t *const mp = &MOD;
     uint32_t q, ti = trk_slot(t), e = t->engine;
-    for (q = 0; q < 4u; q++) {
-        uint32_t d = LD[q], k = q < 2u ? q : 2u;
-        int32_t v = life_v[q < 2u ? q : 3u], a = v * 127 / 100 + (v > 60 ? ((v - 60) * (v - 60) * 39) >> 8 : 0),
-                x = lf.s[ti][k] - life_x[ti];
+    int32_t v;
+    for (q = 0; q < 2u; q++) {
+        uint32_t d = q ? MD_SHP : MD_CUT;
+        int32_t a, x = lf.s[ti][q] - life_x[ti];
+        v = life_v[q];
+        a = v * 127 / 100 + (v > 60 ? ((v - 60) * (v - 60) * 39) >> 8 : 0);
         if (v <= 80 || !x)
             continue;
         if (d == MD_CUT && (e == ENGI_WHEEL || e == ENGI_DRUM || e == ENGI_STRING || e == ENGI_INPUT || e == ENGI_ANALOG))
@@ -447,6 +454,32 @@ static __attribute__((noinline)) void life_ext(track_t *t, int32_t *off)
     }
     if (life_v[1] > 90)                                 /* (up to 15/16 of a semitone, as a slot's PITCH: x * a * 3 >> 15) */
         mp->pit += (lf.s[ti][1] * ((life_v[1] - 90) >> 1) * 3) >> 15;
+    if ((v = life_v[3]) > 0) {                          /* (V10.8.91) FX on the REV and DLY sends (life_fx's): the
+                                                         * neighbours' swell (life_mod's, taken back) a quarter of what
+                                                         * it was (at 100 ~1/5 of the range: a breath, the throws above
+                                                         * it), a throw towards the whole send (1/4 of the way at FX 0,
+                                                         * all at 100), a DRY slot or the cut closing them */
+        int32_t a = v * 127 / 100 + (v > 60 ? ((v - 60) * (v - 60) * 39) >> 8 : 0), x = life_x[ti], c,
+                f = ((((x * v) >> 8) * 127) >> 15) - ((((x * a) >> 6) * 127) >> 15), g = lf.tg[ti] * (64 + v * 192 / 100),
+                dg = lf.dg[ti] > lf.cg ? lf.dg[ti] : lf.cg;
+        for (q = 0; q < 2u; q++) {
+            uint32_t j, id = q ? P_DLY : P_REV;
+            for (j = 0; j < mp->nk && mp->kid[j] != id; j++)
+                ;
+            if (j == mp->nk) {                          /* (life_mod's not there: x 0, f 0) */
+                if (j >= sizeof mp->kid)
+                    continue;
+                mp->kid[j] = (uint8_t)id;
+                mp->keep[j] = t->p[id];
+                off[j] = 0;
+                mp->nk++;
+            }
+            c = clamp(mp->keep[j] + off[j] + f, 0, 127);
+            if ((lf.tk[ti] >> q) & 1u)
+                c += ((127 - c) * g + 65535) >> 16;
+            off[j] = c - ((c * dg) >> 8) - mp->keep[j];
+        }
+    }
 }
 /* (V10.8.89) GLO > GLOBAL ENVELOPE (params.c genv_v) on track t, once a part's block while a knob is off its middle: ATK
  * DEC REL each moved by its knob's steps (their times x 10000^(k/127)), SUS times that factor (GENV_F), and a kit's DECAY
@@ -645,14 +678,16 @@ static __attribute__((noinline)) void wv_span(const track_t *t, int32_t base, in
  * rest a quarter. A kit's hits close (negative), a voice's open (positive). (V10.8.90) The work: life_evo, past the
  * sound's recorded code (this one pinned, its size no larger). Per block only: no voice or sample work of its own; every
  * value is a matrix offset, restored after the part */
-static void life_evo(uint32_t n, uint32_t was);
-static __attribute__((noinline)) void life_block(void)
+static void life_evo(uint32_t n, uint32_t was, int32_t *off);
+static __attribute__((noinline)) void life_block(int32_t *off)   /* (V10.8.91: off, macro_master's: FX's buses) */
 {
     uint32_t n = trk_live < NTRK ? trk_live : NTRK, was = life_on;
     life_on = (uint8_t)((life_v[0] | life_v[1] | life_v[2] | life_v[3]) != 0 && n > 1u);
     life_fol = 0;
     if (life_on)
-        life_evo(n, was);
+        life_evo(n, was, off);
+    else
+        lf.cg = 0;                                      /* (FX's cut let go: the return back over a block, life_ret) */
 }
 /* (V10.8.90) LIFE's block, once an audio block while it runs (life_block): the ring (each 4 bars of the transport, free
  * on the tempo stopped, a new order: the first 4 bars after PLAY the tracks' own, then a shuffle of the bar count, the
@@ -660,7 +695,8 @@ static __attribute__((noinline)) void life_block(void)
  * each track's memory of them), and each knob's source (lf.s, life_p): to 80 the followers and twice the memory; past
  * 80 centred on the memory (at 100 the followers against what it gathered: below it closes, above it opens), up to x8,
  * slewed */
-static __attribute__((noinline)) void life_evo(uint32_t n, uint32_t was)
+static void life_fx(uint32_t n, uint32_t on, int32_t *off);
+static __attribute__((noinline)) void life_evo(uint32_t n, uint32_t was, int32_t *off)
 {
     uint32_t i, j, kit = 0, on = 0, rk = 0, ep, last = NTRK, f, bpm = (uint32_t)song.g[G_BPM];
     for (i = 0; i < n; i++) {
@@ -682,6 +718,10 @@ static __attribute__((noinline)) void life_evo(uint32_t n, uint32_t was)
         uint32_t h = ep * 2654435761u, k;
         lf.ep = ep;
         lf.fd = 0;
+        lf.sd = ep * 0x9E3779B1u ^ bpm;                 /* (V10.8.91) FX's seed: the tempo, the tracks' engines and the
+                                                         * memory's signs, the 4 bars' count */
+        for (i = 0; i < n; i++)
+            lf.sd = lf.sd * 33u + trk[i].engine + ((uint32_t)lf.m[i] >> 31 << 8);
         for (i = 0; i < NTRK; i++) lf.ord[i] = (uint8_t)i, lf.po[i] = lf.pv[i];
         for (i = NTRK - 1u; ep != 1u && i > 0u; i--) {  /* (Fisher-Yates on the count's hash; the first 4 bars: none) */
             h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
@@ -732,9 +772,9 @@ static __attribute__((noinline)) void life_evo(uint32_t n, uint32_t was)
             q = (((rk++ & 1u) ? -16384 : 16384) + (tri >> 1)) * pu >> 15;
             life_p[i] = (int16_t)clamp((q * (256 + (t > 0 ? t * 90 : 0))) >> 8, -32767, 32767);
         }
-        for (j = 0; j < 3u; j++) {                      /* FILTER TIMBRE FX past 80 (life_ext): centred on the memory, at
+        for (j = 0; j < 2u; j++) {                      /* FILTER TIMBRE past 80 (life_ext): centred on the memory, at
                                                          * 100 on -1/2 of it (its own), up to x8, slewed (no clicks) */
-            int32_t t = life_v[j + (j >> 1)] - 80, c = x + mh - ((mh * t * 154) >> 11);
+            int32_t t = life_v[j] - 80, c = x + mh - ((mh * t * 154) >> 11);
             if (t > 0) {
                 c = clamp((c * (256 + t * 90)) >> 8, -32767, 32767);
                 lf.s[i][j] = (int16_t)(lf.s[i][j] + ((c - lf.s[i][j]) >> 3));
@@ -743,6 +783,81 @@ static __attribute__((noinline)) void life_evo(uint32_t n, uint32_t was)
     }
     life_fol = (uint8_t)(on & ~track_follow_mask);      /* (the followers LIFE alone asks for: every 4th sample, fx.c) */
     track_follow_mask |= (uint8_t)on;                   /* (every track's follower: the next block's) */
+    if (life_v[3] || lf.cg)
+        life_fx(n, on, off);                            /* (V10.8.91) FX's send engine */
+}
+static uint32_t life_h(uint32_t h)                      /* (a 32-bit mix: the same in, the same out) */
+{
+    h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu;
+    return h ^ (h >> 16);
+}
+/* (V10.8.91, the owner: "fx ... mas dinamico, cortar colas, activar reverb en un golpe, tener mas espacio, estirar
+ * secuencias de sends") LIFE's FX, once a block (life_evo, after the followers), on the transport's 1/16s (stopped: on
+ * the tempo, life_evo's clock). A send sequence a track: 16 slots PASS REV DLY DRY drawn from the seed (the song, the
+ * memory; a new one every other 4 bars; the bar's first slot more often a throw), at 1/16, 1/8 or 1/4: the rate
+ * stretching over the 4 bars' lines, a track its own (past 80 the last 2 bars of 4 one step slower; under 40 1/8). A hit
+ * (the follower's rise, louder the lower FX is) in a REV or DLY slot throws that send whole until the slot's end (past
+ * 80 one more, both sends 1 in 4); a DRY slot closes the sends. The cut, by chance on the bar's last 1/16 (from 20: 12 %
+ * at 25, 23 % at 50, 62 % at 100; past 80 its 8th too, half as often): every send closed, the return ducked (fx.c
+ * life_ret, ~6 ms), the delay's FEEDBK and the reverb's SIZE to 0, the tails stop dead; the next 1/16's hits all thrown
+ * (past 80 both sends). Past 40 a throw opens the space: SIZE towards 118 (CLOUD's FREEZE at 127 left alone), FEEDBK
+ * towards 90 (x0.78 a pass, never a runaway), back over ~2 s. FX 0: no throw, no cut (the cut let go, then not called) */
+static __attribute__((noinline)) void life_fx(uint32_t n, uint32_t on, int32_t *off)
+{
+    int32_t v = life_v[3], w, b;
+    uint32_t i, k, S, ns, h, any = 0;
+    S = song.playing ? (clk_pos == CLK_START ? 0u : clk_n) : lf.fq * 64u + lf.fr / ((uint32_t)FS * 15u);
+    ns = S != lf.ls;
+    lf.ls = S;
+    if (!v)
+        n = 0, lf.cn = 0;
+    else if (ns) {                                      /* a new 1/16: the cut (its end: the big throw) */
+        h = life_h(lf.sd ^ S);
+        lf.big = 0;
+        if (lf.cn)
+            lf.big = !--lf.cn;
+        else if (v > 20 && ((S & 15u) == 15u || ((S & 15u) == 7u && v >= 80)) && (h & 255u) < (uint32_t)(v - 20) << ((S >> 3) & 1u))
+            lf.cn = 1;
+    }
+    for (i = 0; i < n; i++) {
+        int32_t e = track_env[i], r = e - lf.s[i][2], tg = lf.tg[i], dg = lf.dg[i];
+        uint32_t hold, rs = v < 40 ? 1u : ((0x1210u >> (((lf.ep + i) & 3u) << 2)) & 3u) + (v >= 80 && (S & 32u));   /* (1/16 1/8 1/4 1/8) */
+        k = lf.tk[i];
+        hold = k >> 4;
+        lf.s[i][2] = (int16_t)e;                        /* (the follower's rise: a hit) */
+        if (rs > 2u)
+            rs = 2u;
+        if (ns && !(S & ((1u << rs) - 1u))) {           /* its slot: drawn, a throw's hold counted */
+            uint32_t tp = (uint32_t)(v * v * 9 / 500 + 8) + ((S & 15u) ? 0u : 32u), u;
+            h = life_h(lf.sd ^ i << 24 ^ (lf.ep >> 1) << 8 ^ ((S >> rs) & 15u));
+            u = h & 255u;
+            k = (k & 3u) | (u < tp ? 1u + ((h >> 8) & 1u) : u < tp + (uint32_t)(v > 30 ? v - 30 : 0) ? 3u : 0u) << 2;
+            hold -= hold != 0u;
+        }
+        if (((on >> i) & 1u) && !lf.cn && r > 4096 - v * 32 && r * 5 > e && ((k >> 2) - 1u < 2u || lf.big)) {
+            k = (k & 12u) | (v >= 80 && (lf.big || !(r & 3)) ? 3u : lf.big ? 1u : k >> 2);
+            hold = 1u + (v >= 80);
+        }
+        if (lf.cn || !((on >> i) & 1u))
+            hold = 0;
+        any |= hold;
+        lf.tg[i] = (uint8_t)(hold ? (tg > 159 ? 255 : tg + 96) : (tg > 12 ? tg - 12 : 0));   /* (in ~4 ms, out ~30) */
+        lf.dg[i] = (uint8_t)(k >> 2 == 3u && !hold ? (dg > 191 ? 255 : dg + 64) : (dg > 64 ? dg - 64 : 0));
+        lf.tk[i] = (uint8_t)((k & 15u) | hold << 4);
+    }
+    k = lf.cg;
+    lf.cg = (uint8_t)(lf.cn ? (k > 191u ? 255u : k + 64u) : (k > 32u ? k - 32u : 0u));
+    w = any && v > 40 ? (v - 40) * 1092 : 0;            /* the space: up in ~23 ms, back in ~2 s (the cut: shut) */
+    k = lf.sp;
+    lf.sp = (uint16_t)(lf.cn ? 0 : (int32_t)k < w ? (k + 4096 < (uint32_t)w ? k + 4096 : (uint32_t)w) : k > 48u ? k - 48u : 0u);
+    for (i = 0; i < 2u; i++) {                          /* SIZE, FEEDBK */
+        int32_t *o = off + (i ? MD_DFDBK - MD_CLIP : MD_RSIZE - MD_CLIP), g = song.g[i ? G_DFDBK : G_RSIZE], top = i ? 90 : 118;
+        b = clamp(g + *o, 0, 127);
+        if (b < 127) {
+            w = b < top ? b + (((top - b) * lf.sp) >> 16) : b;
+            *o = w - ((w * lf.cg) >> 8) - g;
+        }
+    }
 }
 
 /* (JIANT) once an audio block, before the parts (fx.c): CLIP and PUNCH as the master plays them, the stored
@@ -818,7 +933,7 @@ static __attribute__((noinline)) void macro_master(void)
         mx_hi = (uint8_t)hi;
         mx_trk = (uint8_t)tr;
     }
-    life_block();                                       /* (V10.7.62) LIFE */
+    life_block(off);                                    /* (V10.7.62) LIFE; (V10.8.91) its FX on the buses */
     ain_any = (uint8_t)any;
     ain_sw = (uint8_t)sw1;
     clip_eff = (int16_t)clamp(song.g[G_CLIP] + off[0], 0, 100);

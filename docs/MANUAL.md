@@ -436,9 +436,20 @@ the bars with KNOB 1 the bar and KNOB 2 LEN.
   exactly as without LIFE, nothing computed). Up to about **60** it is as before: a gentle breathing. **50**: the
   filters and the timbre move a little, the tracks sway around the centre, the sends breathe. Past **80** the knob takes
   the destination over its **whole range**: at **100** FILTER closes and opens a track's filter from end to end,
-  TIMBRE drives the engine's timbre (FM depth, shape) to the top, STEREO throws the tracks hard left and right, FX
-  opens the reverb and delay sends fully, every move slewed (no clicks). Past **90** TIMBRE also **detunes** the
-  pitch, up to about a semitone at 100.
+  TIMBRE drives the engine's timbre (FM depth, shape) to the top, STEREO throws the tracks hard left and right, every
+  move slewed (no clicks). Past **90** TIMBRE also **detunes** the pitch, up to about a semitone at 100.
+  **FX** (V10.8.91) is a rhythmic **send engine** played by the music, on the transport's 1/16s (stopped, on the
+  tempo). Each track has a **send sequence**: 16 slots (REV, DLY, DRY or as set) drawn from the song, so the same song
+  always plays the same moves, a new sequence every 8 bars. Its rate **stretches**: each track takes 1/16, 1/8 or 1/4
+  slots, changing every 4 bars, so the send rhythm breathes. A **hit** in a REV or DLY slot **throws** that send up to
+  full (dub style) until the slot ends, then it falls back; a DRY slot closes the sends. At the end of a bar the
+  space is sometimes **cut**: every send closed, the reverb and delay returns ducked in ~6 ms, the delay's FEEDBK and
+  the reverb's SIZE to 0, so the tails stop dead, and the next downbeat's hits are all thrown. Past **40** throws also
+  open the **space**: longer reverb (SIZE towards 118) and more echoes (FEEDBK towards 90, never runaway), relaxing
+  over ~2 s. **25**: an occasional throw on a strong hit, no cuts. **50**: a couple of throws a bar, an occasional cut,
+  a little more space. **100**: throws on most hits (past 80 held one slot longer, sometimes to both sends), cuts on
+  most bar ends (also mid-bar), the space wide open, the sequences stretching. The sends' old swell with the
+  neighbours stays underneath, a quarter as deep. FX **0**: nothing of this runs (the sound exactly as without it).
 - **BEING**: the track's being large, its four HOME knobs as organs at the corners (a gauge each, its value, a vein to
   the body), the sound's name under it. (0.9.4) A VOICE track shows its **head**, an ANIMAL track its **creature**, a DRUM-X track
   its **kit of little beings** there (see [their pictures](#three-engines-draw-their-own-creature-094)); (0.9.6) the other six

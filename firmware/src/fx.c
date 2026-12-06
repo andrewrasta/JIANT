@@ -3294,6 +3294,19 @@ static const char *mc_status(void)                      /* MENU > ABOUT's line *
 #endif
 }
 
+/* (V10.8.91) LIFE FX's cut (mod.c life_fx: lf.cg, 255 shut): the buses' return and their side from what it was
+ * (lf.cq) to it across the block, a ramp a sample (from the flash, a block at a time while it moves or is shut) */
+static __attribute__((noinline)) void life_ret(uint32_t n)
+{
+    int32_t g = 65536 - lf.cq * 257, d = (lf.cq - lf.cg) * 257 / (int32_t)n;
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        g += d;
+        fx_wet[i] = mulq16(fx_wet[i], (uint32_t)g);
+        fx_sl[i] = mulq16(fx_sl[i], (uint32_t)g);
+    }
+    lf.cq = lf.cg;
+}
 static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (0.6.71: kept out of the ISR's
                                                                                * body, as before: target_budget.py) */
 {
@@ -3347,6 +3360,11 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     }
     if (fx_bad)
         fx_trip(c1j, n);
+    if (lf.cg | lf.cq) {                                /* (V10.8.91) LIFE FX's cut: the buses' return ducked */
+        void (*f)(uint32_t) = life_ret;
+        FM1_OPAQUE(f);                                  /* (as tape_block: out of the RAM code's direct reach) */
+        f(n);
+    }
     mc_mask_last = (uint8_t)c1m;
     if (pfx_any)
         pfx_end();                                      /* (DEC- / DEC+ back) */

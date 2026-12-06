@@ -226,7 +226,10 @@ def main(src, dst):
                   "life_evo", "life_ext", "genv_mod",
                   # .. and, past the sound's recorded code as these, WAVE's note and the POS its part can reach (its
                   # parameters scanned once a block), a punch-in's 1/16 start and REPEAT's switch (once a press)
-                  "wave_note_on", "wv_span", "perf_q", "perf_grid"}
+                  "wave_note_on", "wv_span", "perf_q", "perf_grid",
+                  # (V10.8.91) LIFE's FX: its send engine and its hash (a block's control), the cut's ramp on the
+                  # buses' return (a block's, while it moves or is shut; its loop 64 samples), LIFE's block
+                  "life_fx", "life_h", "life_ret", "life_block"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

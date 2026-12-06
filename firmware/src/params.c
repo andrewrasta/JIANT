@@ -854,7 +854,8 @@ static int16_t mx_ui[4] = {0, 2, 0, 0};                 /* (the macro, the desti
 /* (V10.7.62, the owner: "the tracks interacting, completely audible, as light as it can be") LIFE: HOME > LIFE, ECO's
  * second page: each track moved by the others' sound, a block late (mod.c life_block): KNOB 1 FILTER (a kit's hits close
  * the others' filter, a voice's open it), 2 TIMBRE (the same on the shape), 3 PUMP (a kit's hits duck the others' level),
- * 4 FX (the reverb and delay sends breathe). All 0: nothing runs, the sound bit for bit as before. Kept with the project
+ * 4 FX (the reverb and delay sends breathe; V10.8.91: mod.c life_fx, throws, cuts, space, stretching send sequences). All
+ * 0: nothing runs, the sound bit for bit as before. Kept with the project
  * ('L' 'F', project.c) */
 static const param_desc_t LIFE_DESC[4] = {PD("FILTER", F_PCT, 0, 100, 0), PD("TIMBRE", F_PCT, 0, 100, 0),
                                           PD("STEREO", F_PCT, 0, 100, 0), PD("FX", F_PCT, 0, 100, 0)};   /* (V10.8.64: STEREO, was PUMP) */

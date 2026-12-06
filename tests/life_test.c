@@ -77,6 +77,7 @@ static double kit_energy(int g)                  /* (V10.7.63) a kick on a kit a
     set_engine_of(&trk[0], ENGI_DRUM); trk[0].engine = trk[0].eng_req;
     for (b = 1; b < NTRK; b++) trk[b].p[P_MUTE] = 1;
     dx_gain = (int16_t)g; frames(64); song.master_q12 = 2048;
+    for (b = 0; b < 3000u; b++) mix_block(o, CTL);     /* (V10.8.91: the buses' tails out, FX 100's long space before) */
     trk_note_on(&trk[0], 36, 100);
     for (b = 0; b < 600u; b++) {
         mix_block(o, CTL);
@@ -86,6 +87,7 @@ static double kit_energy(int g)                  /* (V10.7.63) a kick on a kit a
 }
 /* (V10.8.90) LIFE 2: GEN's groove (TECHNO, seed 37), four tracks (5 and 6 muted), LIFE's knobs f t s x; its render's FNV
  * hash over n blocks from PLAY; each block cb (if any) after it */
+static int32_t l2_off[MD_MASTER_END - MD_CLIP];         /* (life_block's: macro_master's offsets) */
 static void l2_groove(int f, int t, int s, int x)
 {
     uint32_t k;
@@ -97,7 +99,7 @@ static void l2_groove(int f, int t, int s, int x)
     gp.complex = 50; gp.swing = GA_AUTO; gp.human = 30;
     gen_go();
     for (k = 4; k < NTRK; k++) trk[k].p[P_MUTE] = 1;
-    life_block();                                       /* (off first: the next block on again, no memory of before) */
+    life_block(l2_off);                                 /* (off first: the next block on again, no memory of before) */
     life_v[0] = (int16_t)f; life_v[1] = (int16_t)t; life_v[2] = (int16_t)s; life_v[3] = (int16_t)x;
     rng_state = 0x1234567u; mod_seed = 0x2545F491u;
 }
@@ -158,7 +160,7 @@ static int life2(void)
         if (pid) { int st = 0; waitpid(pid, &st, 0); continue; }
         l2_groove(k ? 100 : 0, k ? 100 : 0, k ? 100 : 0, k ? 100 : 0);
         if (k) {
-            life_block();
+            life_block(l2_off);
             life_v[0] = life_v[1] = life_v[2] = life_v[3] = 0;
         }
         l2_h[k] = l2_play(4u * L2_BAR, 0);
@@ -215,6 +217,110 @@ static int life2(void)
     }
     return bad;
 }
+/* (V10.8.91, the owner: "fx ... mas dinamico, cortar colas, activar reverb en un golpe, tener mas espacio, estirar
+ * secuencias de sends") LIFE's FX: the same groove, FX alone (or with FILTER 50: FX 0 as V10.8.90's) */
+static uint32_t l3_up, l3_full, l3_back, l3_pcg, l3_shut, l3_open, l3_odd[64], l3_four[64], l3_chg[64];
+static int32_t l3_rev[NTRK], l3_wmax, l3_wshut, l3_jcut, l3_jall, l3_last, l3_spmax, l3_szmax, l3_fbmax;
+static uint8_t l3_cls[NTRK];
+static void l3_watch(uint32_t b)                       /* each block: the sends, the throws, the cut, the slots */
+{
+    uint32_t i, k, e = clk_n >> 6;
+    int32_t d;
+    (void)b;
+    for (k = 0; k < 4u; k++) {
+        track_t *t = &trk[k];
+        uint32_t c = (lf.tk[k] >> 2) & 3u;
+        if (mod_begin(t)) {
+            int32_t r = t->p[P_REV];
+            l3_rev[k] = r > l3_rev[k] ? r : l3_rev[k];   /* (its top) */
+            mod_end(t);
+        }
+        if (c != l3_cls[k] && e < 64u) {               /* (a slot's class changed: on a 1/16 off the beat, or on beats) */
+            l3_chg[e]++;
+            l3_odd[e] += (clk_n & 3u) != 0u && k == 0u;
+            l3_four[e] += (clk_n & 3u) == 0u && k == 0u;
+        }
+        l3_cls[k] = (uint8_t)c;
+        l3_full += lf.tg[k] == 255u && !((l3_up >> k) & 1u);   /* (a throw at its top, and back down) */
+        l3_back += lf.tg[k] == 0u && ((l3_up >> k) & 1u);
+        l3_up = lf.tg[k] == 255u ? l3_up | 1u << k : lf.tg[k] ? l3_up : l3_up & ~(1u << k);
+    }
+    for (i = 0; i < CTL; i++) {                        /* the return: its peak, shut; its steps (ramping or not) */
+        int32_t w = fx_wet[i] < 0 ? -fx_wet[i] : fx_wet[i];
+        d = fx_wet[i] - l3_last;
+        d = d < 0 ? -d : d;
+        l3_last = fx_wet[i];
+        if (lf.cg == 255u && l3_pcg == 255u)
+            l3_wshut = w > l3_wshut ? w : l3_wshut;
+        else
+            l3_wmax = w > l3_wmax ? w : l3_wmax;
+        if (lf.cg != 0u && lf.cg != 255u)
+            l3_jcut = d > l3_jcut ? d : l3_jcut;
+        else
+            l3_jall = d > l3_jall ? d : l3_jall;
+    }
+    l3_pcg = lf.cg;
+    l3_shut += lf.cg == 255u;
+    l3_open += lf.cg == 0u;
+    l3_spmax = lf.sp > l3_spmax ? lf.sp : l3_spmax;
+    l3_szmax = GFX(GF_RSIZE) > l3_szmax ? GFX(GF_RSIZE) : l3_szmax;
+    l3_fbmax = GFX(GF_DFDBK) > l3_fbmax ? GFX(GF_DFDBK) : l3_fbmax;
+}
+static void l3_zero(void)
+{
+    l3_up = l3_full = l3_back = l3_pcg = l3_shut = l3_open = 0;
+    l3_wmax = l3_wshut = l3_jcut = l3_jall = l3_last = l3_spmax = l3_szmax = l3_fbmax = 0;
+    memset(l3_odd, 0, sizeof l3_odd); memset(l3_four, 0, sizeof l3_four); memset(l3_chg, 0, sizeof l3_chg);
+    memset(l3_rev, 0, sizeof l3_rev); memset(l3_cls, 0, sizeof l3_cls);
+}
+static int life3(void)
+{
+    int bad = 0, ok;
+    static const uint64_t F50 = 0xd602510491f624efull;  /* (V10.8.90's render of this groove, FILTER 50 FX 0, cc -O1) */
+    uint32_t th[3], k, e, st = 0, fo = 0;
+    uint64_t h[2];
+    l2_groove(50, 0, 0, 0);
+    h[0] = l2_play(4u * L2_BAR, 0);
+    printf("  FILTER 50 FX 0 groove hash %016llx\n", (unsigned long long)h[0]);
+    bad += check("LIFE FX: 0 the groove bit for bit as V10.8.90's (LIFE on, FILTER 50)", h[0] == F50);
+    for (k = 0; k < 3u; k++) {                          /* FX 25 50 100: the throws grow */
+        static const int X[3] = {25, 50, 100};
+        l2_groove(0, 0, 0, X[k]);
+        l3_zero();
+        l2_play(16u * L2_BAR, l3_watch);
+        th[k] = l3_full;
+        printf("  FX %3d: %3u throws (%u back down), T1..T4's REV send up to %d %d %d %d; cut %u blocks of %u; space %d, "
+               "SIZE <= %d, FEEDBK <= %d\n", X[k], l3_full, l3_back, l3_rev[0], l3_rev[1], l3_rev[2], l3_rev[3], l3_shut,
+               l3_shut + l3_open, l3_spmax, l3_szmax, l3_fbmax);
+        if (k == 2u) {
+            printf("  FX 100: the return's peak %d open, %d shut; its biggest step %d cutting, %d else\n", l3_wmax, l3_wshut,
+                   l3_jcut, l3_jall);
+            bad += check("LIFE FX 100: the cut shuts the return (under 1/200 of its peak) and it opens again",
+                         l3_shut > 0u && l3_wshut * 200 < l3_wmax && l3_open > l3_shut);
+            bad += check("LIFE FX 100: no click: the return's steps while the cut ramps no bigger than the music's",
+                         l3_jcut <= l3_jall);
+            bad += check("LIFE FX 100: the space opens (SIZE up to 118, FEEDBK up to 90, never a runaway)",
+                         l3_spmax > 60000 && l3_szmax <= 118 && l3_fbmax <= 90 && l3_fbmax > 80);
+            for (e = 0; e < 4u; e++) {                  /* (T1's slots: some 4 bars on 1/16s, some on 1/4s only) */
+                printf("  4 bars %u: T1's slot changes off the beat %u, on it %u\n", e, l3_odd[e], l3_four[e]);
+                st += l3_odd[e] > 0u;
+                fo += !l3_odd[e] && l3_four[e] > 2u;
+            }
+            bad += check("LIFE FX 100: the send sequence stretches (1/16 slots in some 4 bars, 1/4 in others)", st && fo);
+        }
+    }
+    ok = th[0] > 0u && th[0] < th[1] && th[1] < th[2] && l3_back + 2u >= l3_full;
+    bad += check("LIFE FX: throws at 25, more at 50, many at 100, each back down", ok);
+    for (k = 0; k < 2u; k++) {                          /* (each a child of this state: the buses' tails the same) */
+        pid_t pid = (fflush(stdout), fork());
+        if (pid) { int w = 0; waitpid(pid, &w, 0); h[k] = l2_h[0]; continue; }
+        l2_groove(0, 0, 0, 100);
+        l2_h[0] = l2_play(8u * L2_BAR, 0);
+        _exit(0);
+    }
+    bad += check("LIFE FX 100: the same song plays the same (its throws, cuts and sequences from the song)", h[0] == h[1]);
+    return bad;
+}
 int main(void)
 {
     int bad = 0, ok, q;
@@ -228,6 +334,14 @@ int main(void)
         l2_h = mmap(0, 4u * sizeof *l2_h, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
         pid = (fflush(stdout), fork());
         if (!pid) { int r = life2(); fflush(stdout); _exit(r); }
+        waitpid(pid, &st, 0);
+        bad += WIFEXITED(st) ? WEXITSTATUS(st) : 1;
+    }
+    {   /* (V10.8.91) LIFE's FX, in a child of its own */
+        pid_t pid;
+        int st = 0;
+        pid = (fflush(stdout), fork());
+        if (!pid) { int r = life3(); fflush(stdout); _exit(r); }
         waitpid(pid, &st, 0);
         bad += WIFEXITED(st) ? WEXITSTATUS(st) : 1;
     }

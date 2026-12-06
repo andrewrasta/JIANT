@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant)
-"""V10.6l: the power-on logo, "jiant fm" (assets/ui-art/signature/jiant-fm-logo.jpg), as the owner writes it: his pen's
+"""V10.6l: the power-on logo, "jiant bio" ((V10.8.92: was "jiant fm") assets/ui-art/signature/jiant-fm-logo.jpg), as the owner writes it: his pen's
 path read off his screen recording (below), smoothed (Catmull-Rom) and resampled every ~STEP px at
 the splash's scale. Out: firmware/src/ui_signature.h, SIG_PTS x y bytes a point, a stroke starting where y has bit 7 set.
 
@@ -23,12 +23,13 @@ STROKES = [   # the owner's own pen path, from his screen recording of writing i
      (778, 200), (780, 290), (787, 365), (795, 370), (840, 340), (897, 296)],
     [(686, 200), (780, 188), (877, 179)],                                                     # the t's bar
     [(429, 133), (448, 153)],                                                                 # the i's dot
-    [(267, 652), (290, 595), (315, 540), (350, 475), (380, 455), (425, 445), (486, 437)],     # the F, up
-    [(320, 539), (370, 522), (417, 506)],                                                     # its bar
-    [(415, 649), (475, 570), (530, 515), (575, 477), (600, 465), (614, 470), (615, 490), (605, 535), (580, 595),
-     (550, 640), (530, 655), (570, 585), (600, 552), (630, 520), (660, 490), (680, 485), (686, 495), (683, 540),
-     (670, 595), (642, 632), (680, 580), (720, 540), (760, 510), (800, 487), (814, 495), (814, 530), (805, 590),
-     (790, 640), (772, 672)],                                                                 # the m in one line
+    # (V10.8.92, the owner: "que la animacion diga bio donde dice fm") "bio" where "fm" was, in the same pen and size:
+    [(345, 437), (330, 485), (315, 535), (300, 585), (285, 630), (272, 660), (290, 622), (318, 588), (352, 568),
+     (385, 572), (400, 600), (388, 636), (355, 660), (312, 668), (280, 656)],                # the b in one line
+    [(500, 562), (490, 600), (480, 635), (476, 660), (492, 656), (515, 640)],                 # the i
+    [(512, 510), (522, 524)],                                                                 # its dot
+    [(640, 558), (600, 566), (572, 594), (563, 630), (578, 660), (618, 672), (660, 660), (684, 625), (680, 585),
+     (655, 561), (633, 557), (616, 564)],                                                     # the o
 ]
 
 

@@ -1,10 +1,10 @@
-# JIANT FM — User Manual
+# JIANT BIO — User Manual
 
-**JIANT FM V10.7.23 for the M-VAVE FM-1**
+**JIANT BIO V10.7.23 for the M-VAVE FM-1**
 
 > *Versión en español: [MANUAL.es.md](MANUAL.es.md).*
 
-This manual is for musicians who have just installed JIANT FM and want to know how to play it, build songs with it
+This manual is for musicians who have just installed JIANT BIO and want to know how to play it, build songs with it
 and, above all, **save their work without losing anything**. It follows the firmware as it is in that version: every
 button, knob and message is named exactly as the device shows it.
 
@@ -2937,7 +2937,7 @@ you play reaches all the tracks with a role at once, each in its own way, all fr
 
 - **Connect**: MENU › SYSTEM › **BLUETOOTH** ON (with the music stopped the first time). The row shows **ADV** (waiting) and
   **CONN** once an app is connected. Connect from a Bluetooth MIDI app on the phone or computer (it appears as
-  **JIANT FM-1**); keep the app in the foreground, phones cut Bluetooth for apps in the background.
+  **JIANT BIO**); keep the app in the foreground, phones cut Bluetooth for apps in the background.
 - **MIDI in**: what the app sends plays the FM-1 exactly as USB-MIDI does (notes, CC, program change, bend, clock with
   CLOCK USB +BT, MIDI LEARN and MAP). **MIDI out**: what MENU › CONTROL › MIDI OUT lets out (KEYS / CLOCK / ALL) goes to the app too.
   No SysEx (the editor and updates stay on USB).

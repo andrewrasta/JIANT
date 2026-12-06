@@ -409,7 +409,7 @@ enum { CS_HOLD, CS_SWELL, CS_STAB, CS_PULSE, CS_DUB, CS_SKANK, CS_COMP, CS_POWER
 static const uint16_t CHUG_FIG[4] = {0x5555u, 0x6DB7u, 0x5749u, 0xDB5Bu};
 /* the arp: an order over the chord's notes (indices, +4 an octave up, -1 the end), its rate in steps, its gate */
 enum { AP_UP, AP_UPDOWN, AP_CHOP, AP_ALBERTI, AP_GLASS, AP_PULSE, AP_SEQ, AP_WALK, AP_CYCLE3, AP_CYCLE5,
-       AP_BROKEN, AP_OCTAVES, AP_N };
+       AP_BROKEN, AP_OCTAVES, AP_PEDAL, AP_N };
 typedef struct { int8_t ord[8]; uint8_t rate, gate; uint16_t mask; } garp_t;
 static const garp_t ARP[AP_N] = {
     [AP_UP]      = {{0, 1, 2, 3, 4, 5, 6, 7}, 1, 50, 0xFFFF},
@@ -426,6 +426,8 @@ static const garp_t ARP[AP_N] = {
     [AP_CYCLE5]  = {{0, 1, 2, 3, 6, -1}, 1, 55, 0xFFFF},
     [AP_BROKEN]  = {{0, 2, 1, 3, -1}, 2, 60, 0xB6DB},
     [AP_OCTAVES] = {{0, 4, 0, 4, 1, 5, 0, 4}, 1, 45, 0xFFFF},
+    [AP_PEDAL]   = {{0, 8, 1, 8, 2, 8, 1, 8}, 2, 50, 0xFFFF},   /* (GEN2) Yazoo's counter-sequence: the chord's notes in
+                                                         * eighths, each answered by the tonic above (an upper pedal) */
 };
 /* (gen5) the club's chord stabs, off the records (gen.c gen_pads): bit p the step p of the bar. The organ / M1 offbeats,
  * the piano's 3 + 3 + 2, deep house's syncopations, techno's stab a bar or its answer; the figures a genre draws from
@@ -1113,9 +1115,10 @@ static const uint8_t GSUB_TR[] = {
     0,
     8, GSO(drum, DM_ROCK), GSO(bpm_lo, 112), GSO(bass[0], BA_ROCK8), GSO(bass[1], BA_MOTORIK), GSO(snd[GP_BASS], SR_ROCKBASS),
     GSO(kick_mode, KM_DOUBLE), GSO(human, 55), GSO(prog[0], PR_CYCLE),
-    18, GSO(drum, DM_SYN80), GSO(bpm_lo, 100), GSO(bpm_hi, 122), GSO(kit, KIT_909), GSO(bass[0], BA_OCTBNC),
+    20, GSO(drum, DM_SYN80), GSO(bpm_lo, 100), GSO(bpm_hi, 122), GSO(kit, KIT_909), GSO(bass[0], BA_OCTBNC),
     GSO(bass[1], BA_SYNTHW), GSO(snd[GP_BASS], SR_HOOK), GSO(snd[GP_CHORDS], SR_PAD), GSO(pads, CS_HOLD),
-    GSO(voicing, VM_PLAIN), GSO(snd[GP_LEAD], SR_LEAD), GSO(hx, HF_POP | HX_RAISE), GSO(prog[0], PR_AEOL),
+    GSO(voicing, VM_PAD), GSO(lead, LD_HOOK), GSO(arp[0], AP_PEDAL),   /* (GEN2: synth pop's hook over Yazoo's
+                                                         * counter-sequence, the chords as written: add9, maj7) */ GSO(snd[GP_LEAD], SR_LEAD), GSO(hx, HF_POP | HX_RAISE), GSO(prog[0], PR_AEOL),
     GSO(prog[1], PR_EPIC), GSO(prog[2], PR_ANDAL), GSO(human, 0), GSO(kick_mode, KM_DOUBLE), GSO(wet, 50),
 };
 

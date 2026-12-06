@@ -636,7 +636,7 @@ fxg_slpitch 350 text cv_rect cv_rrect fxg_label heat_col
 galt 58 text
 gauge_col 42 text card_heat heat_on
 gauge_column 26 text draw_column
-gba_vary 280 text gch gr grr
+gba_vary 284 text gch gr grr
 gbass_root 50 text gtone
 gbass_tone 80 text giv
 gc_descs 64 bt
@@ -650,6 +650,7 @@ gchord_page 154 text
 gchord_pcs 12 text gchord
 gchord_root_pc 28 text gchord gtone
 gchord_starts 36 text gchord
+gchorus 268 text glatin gminor gprog_ok gr memcpy
 gchr 318 text dlen gch gchr_s glane_rat glm gr grr gseed
 gchr_s 348 bt clamp comp_legacy gch gr grr motion_set_lock
 gci 66 text
@@ -664,8 +665,8 @@ gdrum_clear_region 54 text gclear
 gdrum_hit 118 text gclear
 gen_acid 562 text dstep_tie gbass_root gch gchord gchord_starts giv gnote gpickw
 gen_amt_turn 44 text
-gen_arp 706 c2 clamp gch gchord_at gchord_starts gci gnote gr grr gseed gvo_mode step_set_ratchet
-gen_bass 1484 bt dsounding dstep_tie gba_vary gbass_root gbass_tone gch gchord gchord_next gchord_starts gclear gen_acid gin_mode giv gkick glatin gnd gnote gpcm gr grr gseed gz_get memcpy
+gen_arp 748 c2 clamp gch gchord_at gchord_starts gci gld gnd gnote gr grr gseed gvo_mode step_set_ratchet
+gen_bass 1590 bt dsounding dstep_tie gba_vary gbass_root gbass_tone gch gchord gchord_next gchord_starts gclear gen_acid gin_mode giv gkick glatin gnd gnote gpcm gr grr gseed gz_get memcpy
 gen_cards_bt 308 bt draw_column gen_value val_col
 gen_clean 108 text memcpy memset system_init
 gen_draw_sig 222 text gen_sig str_hash
@@ -677,19 +678,19 @@ gen_genre_next 44 text
 gen_go 452 text bt_hw_seg chain_busy chain_play_ui gcpu_fit gen_make gls_begin seg_missing seq_counting seq_stop song_draft_begin song_poll str_cpy str_len ui_say
 gen_kit 1554 c2 clamp gch gclub gkit_math glatin grr memcpy memset
 gen_knob_bt 344 bt accel clamp gen_amt_turn gen_genre_next
-gen_lead 4422 bt euclid gch gchord gen_riff gl_add gl_cad gl_ct gl_near gl_pal gl_write gnd gpickw gr grr gseed
-gen_make 7920 c2 chain_defaults clamp dhold dlen dlevel drum_track gch gclear_all gclub gdna gdrum_clear_region gdrum_hit gen_clean gen_drums_m gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_post gen_role gen_scale_page gen_sound gform gkick_of glane_rat glatin gls_hash gls_prep gls_snare gmood_pick gmot gmut_take gmute gnd gnote gplan gr grich grow grr gsec_rot gseed gsong gtile gwobble gx_engine gx_genre gx_heads gx_prog gx_sound load_begin load_end macro_dice memcmp memcpy memset motion_clear motion_set_event pfx_lane_put rng section_load section_store set_engine_of steps_sig
+gen_lead 2390 bt euclid gch gchord gen_riff gl_add gl_cad gl_ct gl_near gl_pal gl_write gnd gpickw gr grr gseed
+gen_make 8050 c2 chain_defaults clamp dhold dlen dlevel drum_track gch gchorus gclear_all gclub gdna gdrum_clear_region gdrum_hit gen_clean gen_drums_m gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_post gen_role gen_scale_page gen_sound gform gkick_of glane_rat glatin gls_hash gls_prep gls_snare gmood_pick gmot gmut_take gmute gnd gnote gplan gr grich grow grr gsec_rot gseed gsong gtile gwobble gx_engine gx_genre gx_heads gx_prog gx_sound load_begin load_end macro_dice memcmp memcpy memset motion_clear motion_set_event pfx_lane_put rng section_load section_store set_engine_of steps_sig
 gen_mix 1220 c2 clamp gclub gmix_more grr
 gen_new_seed 246 text rng
 gen_on 20 text
 gen_ott 340 text memcpy ott_put
-gen_pads 1710 bt clamp dhold gch gchord gchord_at gchord_root_pc gci gclub gnote gr grr gseed gvo_mode
+gen_pads 1718 bt clamp dhold gch gchord gchord_at gchord_root_pc gci gclub gld gnote gr grr gseed gvo_mode
 gen_page 16 text
 gen_pick 1734 bt clamp gch glatin gminor gplan gprog_ok gr grr gx_prog memcpy
 gen_post 1756 text comp_legacy comp_migrate dlen dstarts gch gchr gclear gin_mode gjazz gkick gr gseed gx_comps step_set_ratchet
 gen_press 284 text gen_go gen_new_seed gen_sig gst_put proj_pack project_capture
 gen_radio 988 text beat_samples cv_rect cv_text drum_kit_of fmt_int og_cos og_line_a og_ring og_sin sound_name str_cpy trk_eng trk_engp ux_mix vk_heat
-gen_riff 486 c2 dstep_tie gba_vary gnd gnote gr gz_get memcpy
+gen_riff 494 c2 dstep_tie gba_vary gnd gnote gr gz_get memcpy
 gen_role 90 bt gen_texture
 gen_rs_apply 770 bt drum_track gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_sound gr gseed gx_engine gx_genre gx_sound memcpy memset
 gen_rs_prep 282 bt drum_track gls_role
@@ -719,9 +720,10 @@ gl_near 120 text gl_ct gl_pal
 gl_pal 44 text
 gl_pitch 8 text
 gl_step_at 60 text div_samples
-gl_write 1280 c2 dhold galt gchord gchord_pcs gl_clash gl_ct gl_near gl_pal gl_pitch gnote gpc gpcm gtone
+gl_write 1280 bt dhold galt gchord gchord_pcs gl_clash gl_ct gl_near gl_pal gl_pitch gnote gpc gpcm gtone
 glane_rat 26 text
 glatin 38 text
+gld 34 text
 glide_from 22 text glide_sung
 glide_from_trk 22 text glide_from
 glide_q8 26 text
@@ -1497,7 +1499,7 @@ scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
 scene_drum_tick 272 text div_samples trk_note_off trk_note_on
-scene_follow 144 text sc_track scene_follow_off trk_index
+scene_follow 144 text * sc_track scene_follow_off trk_index
 scene_follow_off 82 text input_off mo_koff
 scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index

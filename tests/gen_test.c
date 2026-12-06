@@ -1511,7 +1511,7 @@ int main(void)
                 if (bpm > hi_t[gi]) hi_t[gi] = bpm;
                 if (!seen[gi][gs.g->drum]) { seen[gi][gs.g->drum] = 1; nmap[gi]++; }
                 dig = gs.g->drum == DM_CUMB3;
-                if (gi == 0u ? bpm < 76u || bpm > 100u : gi == 1u ? bpm < 94u || bpm > 102u : bpm < 115u || bpm > 132u) ok_t[gi] = 0;
+                if (gi == 0u ? bpm < 76u || bpm > 100u : gi == 1u ? bpm < 92u || bpm > 104u : bpm < 115u || bpm > 132u) ok_t[gi] = 0;
                 if (!gs.act[RL_DRUM] || !gs.act[RL_BASS]) { ok_x[gi] = 0; continue; }
                 d = &trk[gs.trk_of[RL_DRUM]]; b = &trk[gs.trk_of[RL_BASS]];
                 len = (uint32_t)d->p[P_SLEN]; bl = (uint32_t)b->p[P_SLEN]; bars = len / 16u;

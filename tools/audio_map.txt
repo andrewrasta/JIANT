@@ -690,7 +690,7 @@ gen_page 16 text
 gen_pick 1734 bt clamp gch glatin gminor gplan gprog_ok gr grr gx_prog memcpy
 gen_post 1756 text comp_legacy comp_migrate dlen dstarts gch gchr gclear gin_mode gjazz gkick gr gseed gx_comps step_set_ratchet
 gen_press 284 text gen_go gen_new_seed gen_sig gst_put proj_pack project_capture
-gen_radio 312 text beat_samples cv_frame cv_rect cv_text fmt_int heat_col str_cpy
+gen_radio 988 text beat_samples cv_rect cv_text drum_kit_of fmt_int og_cos og_line_a og_ring og_sin sound_name str_cpy trk_eng trk_engp ux_mix vk_heat
 gen_riff 486 c2 dstep_tie gba_vary gnd gnote gr gz_get memcpy
 gen_role 90 bt gen_texture
 gen_rs_apply 770 bt drum_track gen_evolve gen_fxs gen_kit gen_mix gen_ott gen_pick gen_sound gr gseed gx_engine gx_genre gx_sound memcpy memset
@@ -1222,6 +1222,7 @@ og_line_r 248 text og_plot
 og_neutral 28 text
 og_node 146 text og_plot vis_mp
 og_plot 166 text og_neutral
+og_ring 116 text og_cos og_sin pl_pt
 og_sin 6 text
 open_family 12 text sec_of_fam
 osc_pulse 142 text
@@ -1924,7 +1925,7 @@ vx_body 130 text vx_blob
 vx_col 114 text heat_col ux_mix
 vx_curve 124 text pl_pt vx_bez vx_col
 vx_dot 92 text og_plot vx_col
-vx_draw 448 text bt_hw_seg trk_eng trk_engp vx_add vx_animal vx_fit vx_fm6 vx_gx vx_input vx_kit vx_voice vx_wave vx_west
+vx_draw 600 text bt_hw_seg trk_eng trk_engp vx_add vx_animal vx_fit vx_fm6 vx_gx vx_input vx_kit vx_voice vx_wave vx_wd vx_west
 vx_face 178 text vx_arc vx_dot vx_line
 vx_fall 34 text
 vx_fit 18 text
@@ -1933,7 +1934,7 @@ vx_fm6_page 610 text cur_page cv_text cv_text_r fm6_alg_of fmt_int fop_dec str_c
 vx_fm6env 1382 text cv_text cv_text_r fmt_cat fop_bytes memset str_cat str_cpy trk_slot vx_age vx_bface vx_body vx_fm_ops vx_level vx_line vx_ring vx_text vx_uf
 vx_fm_bicho 588 text og_sin vx_bface vx_body vx_sq
 vx_fm_ops 734 text fm6_alg_of fm6_carriers trk_slot
-vx_gchain 1780 text og_cos og_node og_sin vx_bface vx_body vx_curve vx_dot vx_gw vx_line vx_poly vx_ring vx_wf
+vx_gchain 2062 text og_cos og_node og_sin vx_bface vx_body vx_curve vx_dot vx_gw vx_line vx_poly vx_ring vx_wf
 vx_gsnail 1444 text og_cos og_sin vx_curve vx_dot vx_gw vx_hash vx_line vx_pl vx_ring vx_x2
 vx_gw 16 text
 vx_gx 2510 bt clamp drw_level og_cos og_sin vx_age vx_ang vx_bface vx_curve vx_dot vx_face vx_gchain vx_gsnail vx_gw vx_hash vx_level vx_line vx_pl vx_ring vx_sq vx_text vx_uf vx_wf
@@ -1954,6 +1955,7 @@ vx_uf 64 text
 vx_voice 3108 text memset noise32 og_cos og_sin vh_along vh_curve vh_jaw vh_len vh_line vh_node vh_poly vh_step vh_xf vx_age vx_bez vx_level vx_line vx_voice_target
 vx_voice_target 710 text sing_phon sing_view
 vx_wave 824 c2 clamp heat_col og_line og_line_a og_node vx_fit vx_text vx_wvf
+vx_wd 62 text og_sin
 vx_west 978 text str_nth vx_age vx_bface vx_col vx_fall vx_level vx_line vx_poly vx_ring vx_text vx_uf vx_wv
 vx_wf 62 text og_sin
 vx_wv 180 text og_sin vx_line

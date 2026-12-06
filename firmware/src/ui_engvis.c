@@ -2077,16 +2077,28 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
                                                      * thinning to the tail: rings lit by the byte's bits (their heat),
                                                      * a dot in a lit one, legs lifting with them, its two skins the
                                                      * sound itself, the antennae tipped by the lowest bits */
-    int32_t sx[9], sy[9], bt[8], tx = 0, ty = 0, bx = 0, by = 0;
+    int32_t sx[9], sy[9], bt[8], tx = 0, ty = 0, bx = 0, by = 0, dir;
     uint32_t cr = mt * (uint32_t)(307 + 4 * en) >> 8, by8 = (uint32_t)(vx_gw(127) / 32 + 128) & 255u, na = 0;
     for (i = 0; i < NVOICE; i++)                     /* (BYTE: the byte its newest voice holds, as its own) */
         if (p[P_E1] != RW_FLOAT && t->v[i].active && t->v[i].age >= na) { na = t->v[i].age; by8 = (uint32_t)((t->v[i].s[0] + 32640) >> 8) & 255u; }
     for (i = 0; i < 8u; i++) bt[i] = (by8 >> i & 1u) ? en : 0;
-    for (i = 0; i <= 8u; i++) {
-        int32_t amp = (26 + (en * 54 >> 8)) * (77 + (int32_t)i * 179 / 8) / 256;
-        sx[i] = i ? 27 * 16 - ((int32_t)i - 1) * 149 : 38 * 16;
-        sy[i] = 6 * 16 + ((og_sin(cr * 22u / 10u - i * 8344u) * amp) >> 15) - (i ? 0 : 64) - sq / 6;
+    {   /* (V10.8.92, the owner: "que el gusano de math camine") it walks: the head along a racetrack (right on the floor's
+         * lane, a U-turn at the edge, back left on a lane behind, a U-turn), each segment on the head's own path behind
+         * it, their spacing a wave of squeezing running down the body (peristalsis); while it sounds (its time: at rest
+         * in silence, as the family). The undulation as before, across the path */
+        int32_t hs = (int32_t)((mt >> 5) % 3364u), d = 0;
+        for (i = 0; i <= 8u; i++) {
+            int32_t amp = (26 + (en * 54 >> 8)) * (77 + (int32_t)i * 179 / 8) / 256, u, ph;
+            d += i == 1u ? 176 : i ? 149 + ((og_sin(cr * 3u - i * 9000u) * 30) >> 15) : 0;
+            u = (hs - d + 3364) % 3364;                  /* (the lap: 80 units each way, two half turns of 8 units) */
+            if (u < 1280) { sx[i] = -640 + u; sy[i] = 0; }
+            else if (u < 1682) { ph = (u - 1280) * 32768 / 402; sx[i] = 640 + ((og_sin((uint32_t)ph) * 128) >> 15); sy[i] = -128 + ((og_cos((uint32_t)ph) * 128) >> 15); }
+            else if (u < 2962) { sx[i] = 640 - (u - 1682); sy[i] = -256; }
+            else { ph = (u - 2962) * 32768 / 402; sx[i] = -640 - ((og_sin((uint32_t)ph) * 128) >> 15); sy[i] = -128 - ((og_cos((uint32_t)ph) * 128) >> 15); }
+            sy[i] += 6 * 16 + ((og_sin(cr * 22u / 10u - i * 8344u) * amp) >> 15) - (i ? 0 : 64) - sq / 6;
+        }
     }
+    dir = sx[0] >= sx[1] ? 1 : -1;                       /* (facing its way: the antennae, the face, the tail) */
 #define VR(i) ((i) ? 147 - (i) * 8 : 176)
     vx_line(&f, -54 * 16, 33 * 16, 54 * 16, 33 * 16, 26);
     for (i = 1; i <= 8u; i++) {                      /* legs: lifted where the bit is high */
@@ -2104,7 +2116,7 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
         int32_t s1 = vx_gw(j * 3), s2 = vx_gw(64 + j * 3), rr = (VR(i0) + (VR(i0 + 1) - VR(i0)) * fu / 256) * (256 - j * j * 141 / 1600 / 2) / 256 + 26;
         X0 = sx[i0] + (sx[i0 + 1] - sx[i0]) * fu / 256; Y0 = sy[i0] + (sy[i0 + 1] - sy[i0]) * fu / 256;
         dx = sx[i0 + 1] - sx[i0]; dy = sy[i0 + 1] - sy[i0];
-        L = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) * 3 / 8 + 1;
+        L = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) * 3 / 8 + 1 : (dy < 0 ? -dy : dy) + (dx < 0 ? -dx : dx) * 3 / 8 + 1;   /* (turning: either way) */
         x = X0 + dy * (rr + (s1 * 38 >> 12)) / L; y = Y0 - dx * (rr + (s1 * 38 >> 12)) / L;
         X = X0 - dy * (rr + (s2 * 38 >> 12)) / L; Y = Y0 + dx * (rr + (s2 * 38 >> 12)) / L;
         if (j) {
@@ -2113,7 +2125,7 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
         }
         tx = x; ty = y; bx = X; by = Y;
     }
-    q[0] = tx; q[1] = ty; q[2] = sx[8] - 96; q[3] = sy[8]; q[4] = bx; q[5] = by;
+    q[0] = tx; q[1] = ty; q[2] = sx[8] - 96 * dir; q[3] = sy[8]; q[4] = bx; q[5] = by;
     vx_curve(&f, q, 3, 0, 60);
     for (i = 8; i >= 1; i--) {                       /* the segments */
         int32_t rr = VR(i), v = vx_gw((int32_t)i * 15), m;
@@ -2131,7 +2143,7 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
 #undef VR
     for (j = -1; j <= 1; j += 2) {                   /* the antennae, curling, tipped by the two lowest bits */
         int32_t b = bt[j < 0 ? 0 : 1];
-        x = sx[0] + 48 + j * 96 + (b * 32 >> 8);
+        x = sx[0] + (48 + (b * 32 >> 8)) * dir + j * 96;
         y = sy[0] - 320 - (b * 64 >> 8) + ((og_sin(cr * 3u + (uint32_t)(j * 10430)) * 24) >> 15);
         q[0] = sx[0] + j * 48; q[1] = sy[0] - 144; q[2] = sx[0] + j * 80; q[3] = sy[0] - 240; q[4] = x; q[5] = y;
         vx_curve(&f, q, 3, 0, 77 + b / 5);
@@ -2142,7 +2154,7 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
         vxb_t hb = {hx, 0, hy, 288, 256 + (sq * 77 >> 8), 256 - (sq * 77 >> 8), 4, 8 + (en * 30 >> 8), 40 + (en * 100 >> 8), en * 80 >> 8, 4, 1};
         og_node(f.cx + ((hx * f.s) >> 8), f.cy + ((hy * f.s) >> 8), (10 * f.s) >> 8, T_SURF);
         vx_body(&f, &hb, 168, 112, mt * (uint32_t)(60 + (en * 260 >> 8)) >> 8, 51 + (en * 77 >> 8), 102 + (en * 77 >> 8), 72, 40);
-        vx_bface(&f, hx + 16, hy, 168, en * 333 >> 8, age < 177u, pa);
+        vx_bface(&f, hx + 16 * dir, hy, 168, en * 333 >> 8, age < 177u, pa);
     }
     }
 static VX_SEG void vx_gx(const track_t *t, const int32_t *A, int32_t en_home, const vxg_t *g)
@@ -2392,9 +2404,33 @@ static const vxe_t VX_F[] = {{&ENG_ANALOG, vx_analog}, {&ENG_WHEEL, vx_wheel}, {
                              {&ENG_LOFI, vx_lofi}, {&ENG_STRING, vx_string}};   /* (0.9.9-snd5; V10.7.13+: ADD's gone, room for
                                                          * FORM MY LOOP: it draws the being) */
 #endif
+/* (V10.8.92, the owner: "que los seres se muevan más por la pantalla") the creature wanders its rectangle: drawn in one
+ * a fifth smaller, its place drifting on a slow lissajous of its own (two incommensurate turns an axis, the phases the
+ * engine's), on the creatures' time (vxs.mt: it runs with their sound; in silence they rest where they are, as the
+ * family's rule); never out of the rectangle. Not on HOME (its being keeps its place) nor LARGE's small strip */
+#ifndef VX_WANDER_ON
+#define VX_WANDER_ON 1                                   /* (tests/ui_test.c: off for a check at fixed pixels) */
+#endif
+static __attribute__((noinline)) int32_t vx_wd(uint32_t T, uint32_t e, int32_t m)   /* one axis: 0 .. 2 m */
+{
+    return m + ((m * (og_sin(T * 3u + e) * 3 + og_sin(T * 7u / 3u + e * 5u) * 2)) >> 17) * 4 / 5;
+}
+static void vx_wander(const track_t *t, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
+{
+    uint32_t k, e = trk_eng(t) * 9973u, T = 0;
+    for (k = 0; k < VX_NE; k++)
+        T += vxs.mt[k] >> 2;
+    *x += vx_wd(T, e, *w / 10);
+    *y += vx_wd(T * 5u / 7u, e * 3u + 7u, *h / 10);
+    *w -= *w / 10 * 2;
+    *h -= *h / 10 * 2;
+}
 static int vx_draw(const track_t *t, int32_t x, int32_t y, int32_t w, int32_t h, int32_t en_home)
 {
     const engine_t *e = trk_engp(t);
+    if (VX_WANDER_ON && en_home < 0 && !vx_small && e != &ENG_ADD && e != &ENG_WAVE)   /* (ADD's crown, WAVE's relief: pictures, not beings;
+                                                         * LARGE's strip: too small to wander) */
+        vx_wander(t, &x, &y, &w, &h);
     int32_t A[4] = {x, y, w, h}, cx = x * 16 + w * 8, cy = y * 16 + h * 8, s;
     if (!bt_hw_seg() && (e == &ENG_LOFI || e == &ENG_ANIMAL || e == &ENG_STRING || e == &ENG_PHASE ||
                          (VX_GX && (e == &ENG_ANALOG || e == &ENG_WHEEL))))

@@ -85,19 +85,21 @@ static double kit_energy(int g)                  /* (V10.7.63) a kick on a kit a
     }
     return e;
 }
-/* (V10.8.90) LIFE 2: GEN's groove (TECHNO, seed 37), four tracks (5 and 6 muted), LIFE's knobs f t s x; its render's FNV
+/* (V10.8.90) LIFE 2: GEN's groove (TECHNO, seed 3; V10.8.93: GEN2 rewrote it, seed 37 is now another groove), four tracks (5 and 6 muted), LIFE's knobs f t s x; its render's FNV
  * hash over n blocks from PLAY; each block cb (if any) after it */
 static int32_t l2_off[MD_MASTER_END - MD_CLIP];         /* (life_block's: macro_master's offsets) */
+static uint32_t l2_bar;                                 /* (the groove's bar in blocks, at the tempo GEN gave it) */
 static void l2_groove(int f, int t, int s, int x)
 {
     uint32_t k;
     ui_power_on(); go_home(); frames(4);
     ui_rec_prefs |= PREF_SIX >> 8; rp_apply();
     song.master_q12 = 4096;
-    gp.genre = 4; gp.seed = 37; gp.energy = 60; gp.form = 0;
+    gp.genre = 4; gp.seed = 3; gp.energy = 60; gp.form = 0;
     for (k = 0; k < GP_N; k++) gp.amt[k] = 60;
     gp.complex = 50; gp.swing = GA_AUTO; gp.human = 30;
     gen_go();
+    l2_bar = 4u * FS * 60u / (uint32_t)song.g[G_BPM] / CTL;
     for (k = 4; k < NTRK; k++) trk[k].p[P_MUTE] = 1;
     life_block(l2_off);                                 /* (off first: the next block on again, no memory of before) */
     life_v[0] = (int16_t)f; life_v[1] = (int16_t)t; life_v[2] = (int16_t)s; life_v[3] = (int16_t)x;
@@ -117,7 +119,7 @@ static uint64_t l2_play(uint32_t n, void (*cb)(uint32_t))
     seq_stop(); song.playing = 0;
     return h;
 }
-#define L2_BAR (4u * FS * 60u / 121u / CTL)              /* (the groove's bar in blocks, 121 BPM) */
+#define L2_BAR l2_bar                                   /* (V10.8.93: GEN2's seed 37 is 124 BPM, no longer 121: read) */
 static int32_t l2_lo, l2_hi, l2_min, l2_max;
 static uint32_t l2_n;
 static uint8_t l2_ring[64][NTRK];
@@ -152,7 +154,8 @@ static uint64_t *l2_h;
 static int life2(void)
 {
     int bad = 0, ok;
-    static const uint64_t L0 = 0xd5e2733dd369ba43ull;   /* (V10.8.89's render of this groove, LIFE off, cc -O1) */
+    static const uint64_t L0 = 0xfda0aebca55b162full;   /* (V10.8.89's render of this groove, LIFE off, cc -O1; GEN2's groove:
+                                                         * V10.8.92's mix with GEN2 renders the same, its old groove the old) */
     uint32_t i, k, mid = 0;
     double first, later;
     for (k = 0; k < 2u; k++) {                          /* (two children of one state: off, and on a block then off) */
@@ -276,7 +279,8 @@ static void l3_zero(void)
 static int life3(void)
 {
     int bad = 0, ok;
-    static const uint64_t F50 = 0xd602510491f624efull;  /* (V10.8.90's render of this groove, FILTER 50 FX 0, cc -O1) */
+    static const uint64_t F50 = 0xa58deaa445b5c6f4ull;  /* (V10.8.90's render of this groove, FILTER 50 FX 0, cc -O1; GEN2's
+                                                         * groove, recorded as L0) */
     uint32_t th[3], k, e, st = 0, fo = 0;
     uint64_t h[2];
     l2_groove(50, 0, 0, 0);

@@ -3418,9 +3418,10 @@ static uint32_t roll_diff(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int in
 static int32_t roll_ink_row(const uint16_t *s, int32_t x0, int32_t x1, int32_t y0, int32_t y1)
 {
     int32_t x, y, n = 0, sum = 0;
+    uint16_t bg = s[y0 * 240 + x0];                 /* (V10.8.93: the ball's fill, at the strip's top) */
     for (y = y0; y < y1; y++)
         for (x = x0; x < x1; x++)
-            if (s[y * 240 + x] != swap16(CARD_BG)) { n++; sum += y * 16; }   /* (0.8.5: a card RAISE) */
+            if (s[y * 240 + x] != bg) { n++; sum += y * 16; }
     return n ? sum / n : -1;
 }
 static int roll_static_now(void)                  /* the screen is the static render (a forced redraw changes nothing) */
@@ -3513,25 +3514,31 @@ static int test_roll(void)
         ok &= roll_diff(g.bx, 0, g.bx + text_w(&AF_M, "12"), H_HEAD, 1) == 0;   /* (0.8.5: the BPM in S; 0.8.9 in M) */
         ok &= x0 < g.bx && x1 <= 140 && x1 - x0 <= 40;
     }
-    ok &= roll_diff(CARD_X(0), (int32_t)card_y() + ROLL_Y, CARD_X(0) + 5 + text_w(&AF_M, "12"), (int32_t)card_y() + ROLL_Y + ROLL_H, 1) == 0;
+    {   /* (V10.8.93: the value centred in its ball) */
+        int32_t x0 = CARD_X(0) + HALF_UP(COL_W - text_w(&AF_M, "121"));
+        ok &= roll_diff(x0, (int32_t)card_y() + ROLL_Y, x0 + text_w(&AF_M, "12"), (int32_t)card_y() + ROLL_Y + ROLL_H, 1) == 0;
+    }
     /* TUNE 10 -> 11 on a card: the 1 stays */
     ui_power_on(); song.g[G_TUNE] = 10; roll_settle();
     turn(EN_K4, 1); frame(); frame();
     memcpy(roll_shot, host_screen, sizeof roll_shot);
     ui.force = 1; ui_draw();
     ok &= song.g[G_TUNE] == 11 && roll_diff(STRIP(3), 1) > 20u && roll_diff(STRIP(3), 0) == 0;
-    ok &= roll_diff(CARD_X(3), (int32_t)card_y() + ROLL_Y, CARD_X(3) + 5 + text_w(&AF_M, "1"), (int32_t)card_y() + ROLL_Y + ROLL_H, 1) == 0;
+    {
+        int32_t x0 = CARD_X(3) + HALF_UP(COL_W - text_w(&AF_M, "11"));
+        ok &= roll_diff(x0, (int32_t)card_y() + ROLL_Y, x0 + text_w(&AF_M, "1"), (int32_t)card_y() + ROLL_Y + ROLL_H, 1) == 0;
+    }
     bad += check("roll: header BPM 120 -> 121 and a card 10 -> 11: only the strip changes, unchanged digits stay put", ok);
 
     /* the direction: 5 -> 6 and -5 -> -6 at frame 4: the new digit comes from below (up) / above (down) */
     ui_power_on(); song.g[G_TUNE] = 5; roll_settle();
-    st = roll_ink_row(host_screen, CARD_X(3) + 5, CARD_X(3) + 16, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
+    st = roll_ink_row(host_screen, CARD_X(3) + 22, CARD_X(3) + 35, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
     turn(EN_K4, 1); frame(); frame(); frame();
-    up = roll_ink_row(host_screen, CARD_X(3) + 5, CARD_X(3) + 16, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
+    up = roll_ink_row(host_screen, CARD_X(3) + 22, CARD_X(3) + 35, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
     ok = ui.roll[3].dir == 1;
     ui_power_on(); song.g[G_TUNE] = 7; roll_settle();
     turn(EN_K4, -1); frame(); frame(); frame();
-    down = roll_ink_row(host_screen, CARD_X(3) + 5, CARD_X(3) + 16, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
+    down = roll_ink_row(host_screen, CARD_X(3) + 22, CARD_X(3) + 35, (int32_t)card_y() + ROLL_Y, (int32_t)card_y() + ROLL_Y + ROLL_H);
     ok &= ui.roll[3].dir == -1 && st > 0 && up > st && down < st && up - down > 16;   /* (V's figures fill the strip but a
                                                          * row or two: the ink's middle moves less than M's did) */
     ui_power_on(); song.g[G_TUNE] = -5; roll_settle();
@@ -8425,33 +8432,21 @@ static int test_foot_steps(void)
     t->step[3] = t->step[2]; t->step[3].flags |= SF_ACCENT;
     t->step[4].time = ST_TIE;
     t->step[24].time = ST_NOTE; t->step[24].hit = 1;                                /* a drum lane's hit: lit too */
+    /* (V10.8.93, JIANT BIO: the approved mock-up) a lens page has no footer: the knobs' balls take the bottom band and the
+     * tabs say where it is; the footer's strip, breadcrumb and hints went with it (seq2g .. V10.8.65 kept on the pages
+     * outside the lenses and MENU > LARGE) */
     open_family(FAM_SEQ); frame();
-    ok = fpx(fs_x(2), fs_y()) == T_THEME && fpx(fs_x(3), fs_y()) == T_ACCENT && fpx(fs_x(1), fs_y()) == T_BG &&
-         fpx(fs_x(1), fs_my() - 3) == T_RAISE && fpx(fs_x(4), fs_my() - 3) == T_MID;
-    ok &= fpx(fs_x(0), fs_my()) == T_ACCENT && fpx(fs_x(2), fs_my()) == T_BG;       /* the step edited (SEQ) */
-    ok &= fpx(fs_dx(0), fs_dy(0)) == T_TEXT && fpx(fs_dx(1), fs_dy(1)) == T_RAISE && fpx(fs_dx(3), fs_dy(3)) == T_RAISE;
-    bad += check("seq2g footer: the bar's 16 steps (a note lit, accented ACCENT, empty a stub, a tie MID), the edited mark, 1/4", ok);
-    song.playing = 1; t->seq_idx = 5; frame();
-    ok = fpx(fs_x(5), fs_my()) == T_TEXT && fpx(fs_x(0), fs_my()) == T_ACCENT;
+    ok = lz_on() && foot_h() == 0u && card_y() == LZ_CARD_Y && card_y() + card_h() == 240u && graph_y() + graph_h() == LZ_CARD_Y;
     sig = ui.foot_sig;
-    frames(160);
-    ok &= ui.foot_sig == sig;                                                      /* the same step: not drawn again */
-    t->seq_idx = 6; frame();
-    ok &= ui.foot_sig != sig && fpx(fs_x(6), fs_my()) == T_TEXT && fpx(fs_x(5), fs_my()) == T_BG;
-    bad += check("  playing: the sounding mark a step at a time, no redraw between steps", ok);
-    cursor_set(20); frame();                                                       /* bar 2 shown: 2/4, the playing bar THEME */
-    ok = fpx(fs_dx(1), fs_dy(1)) == T_TEXT && fpx(fs_dx(0), fs_dy(0)) == T_THEME && fpx(fs_x(4), fs_my()) == T_ACCENT &&
-         fpx(fs_x(6), fs_my()) == T_BG && fpx(fs_x(8), fs_y()) == T_THEME && fpx(fs_x(2), fs_y()) == T_BG;
-    t->seq_idx = 21; frame();
-    ok &= fpx(fs_x(5), fs_my()) == T_TEXT && fpx(fs_dx(0), fs_dy(0)) == T_RAISE;
-    bad += check("  LEN 64, the cursor on bar 2: its steps (a DRUM hit lit), 2/4, the marks there", ok);
+    song.playing = 1; t->seq_idx = 5; frames(160);
+    ok &= ui.foot_sig == sig;                                                      /* (nothing drawn there) */
     go_title("ENV"); frame();
-    ok = fpx(fs_x(8), fs_y()) == T_THEME && fpx(fs_x(5), fs_my()) == T_TEXT;
+    ok &= foot_h() == 0u;
     go_title("MIXER"); frame();
-    ok &= fpx(fs_x(8), fs_y()) == T_THEME && fpx(fs_x(5), fs_my()) == T_TEXT;
+    ok &= foot_h() == 0u;
     go_home(); frame();
-    ok &= fpx(fs_x(8), fs_y()) == T_THEME && fpx(fs_x(5), fs_my()) == T_TEXT;
-    bad += check("  on every page (ENV, GLO MIXER, HOME)", ok);
+    ok &= foot_h() == 0u;
+    bad += check("V10.8.93 the lens pages: no footer, the balls' band at the bottom (SEQ, ENV, GLO MIXER, HOME)", ok);
     song.playing = 0;
     ui_power_on(); stop_transport();                                               /* SEQ > COMP: the keys pick the step */
     t = TSEL;
@@ -8462,7 +8457,7 @@ static int test_foot_steps(void)
     tap_key(key_at(0, 7));                                            /* hold components) */
     ok = cur_page()->graph == GR_COMP && ui.cursor == 4u && ui.bank == 0u;
     for (i = 0; i < 16u; i++) { turn(EN_PRESET, 1); frames(20); }
-    ok &= ui.cursor == 20u && ui.bank == 1u && fpx(fs_x(4), fs_my()) == T_ACCENT;
+    ok &= ui.cursor == 20u && ui.bank == 1u;
     turn(EN_K1, 1); frame();
     ok &= CO_ACT(t->step[20].comp) != 0 && !t->step[4].comp;
     bad += check("SEQ > COMP: PRESETS the step (5, then 21 on bar 2), a key picks none; KNOB 1 its C1", ok);
@@ -11530,7 +11525,7 @@ static int lg_value_rows(uint32_t c)                    /* rows of card c's valu
     int16_t *vp;
     const param_desc_t *d = page_desc(cur_page(), c, &vp);   /* (the value: its heat lifted a fifth toward the text) */
     uint16_t vc = d && vp ? ux_mix(card_heat(RATIO(d, enum_rank(d, *vp)), d->min < 0 && d->max > 0), T_TEXT, 20) : T_TEXT;
-    for (y = Y_LABEL + 40; y < Y_LABEL + 76; y++)
+    for (y = LG_CARD_Y + 40; y < LG_CARD_Y + 76; y++)
         for (x = CARD_X(c); x < CARD_X(c) + CARD_W; x++)
             if (lg_px(x, y) == vc) { n++; break; }
     return n;
@@ -11562,16 +11557,15 @@ static int test_large(void)
 
     /* HOME (0.8.5: a lens): tall cards under its tabs (rows 42..146) and the strip (150..212); the footer as it was */
     frame();
-    ok = ui.home && large_kind() == LK_TALL && card_y() == LZ_CARD_Y && card_h() == LG_CARD_H && graph_y() == LZ_LG_Y_GRAPH &&
+    ok = ui.home && large_kind() == LK_TALL && card_y() == LZ_LG_CARD_Y && card_h() == LG_CARD_H && graph_y() == LZ_LG_Y_GRAPH &&
          strip_kind() == SK_SCOPE;
-    ok &= lg_px(CARD_X(0), LZ_CARD_Y + LZ_CARD_H + 2) != T_BG && lg_px(30, LZ_CARD_Y + LZ_CARD_H + 2) == T_BG &&
-          off[(LZ_CARD_Y + LZ_CARD_H + 2) * 240 + CARD_X(0)] == swap16(T_BG);   /* a card where the gap was (V10.7.23: its
-                                                         * line, no fill) */
+    ok &= lg_px(CARD_X(0), LZ_LG_CARD_Y + 40) != T_BG && lg_px(30, LZ_LG_CARD_Y + 40) == T_BG;   /* a card where the gap was
+                                                         * (V10.7.23: its line, no fill) */
     ok &= lg_px(30, LZ_LG_Y_GRAPH - 2) == T_BG;                   /* (a gap over the strip) */
     ok &= lg_px(30, LZ_LG_Y_GRAPH + 1) == T_BG;                   /* (the strip: no panel box, the picture on the background) */
     for (c = 0; c < 4u; c++)                                      /* each column's K pill, over its knob */
-        ok &= lg_px(CARD_X(c) + 8, LZ_CARD_Y + LG_MY + LG_MH / 2) == T_KEY;
-    ok &= !memcmp(off + LZ_FOOT_Y * 240, host_screen + LZ_FOOT_Y * 240, 240u * LZ_FOOT_H * sizeof *off);
+        ok &= lg_px(CARD_X(c) + 8, LZ_LG_CARD_Y + LG_MY + LG_MH / 2) == T_KEY;
+    ok &= foot_y() == LZ_LG_FOOT_Y && foot_h() == LZ_LG_FOOT_H;  /* (V10.8.93: the footer kept at the bottom, under the strip) */
     ok &= swap16(host_screen[(LT_Y + LT_H / 2) * 240 + LT_X(0) + 2]) == T_THEME;   /* (its tabs: ECO lit) */
     bad += check("#15 LARGE ON: HOME's cards tall under its tabs (a K1..K4 pill over each column), the scope a strip, the footer kept", ok);
 
@@ -11589,7 +11583,7 @@ static int test_large(void)
     turn(EN_K2, 3);
     {
         int32_t x, y, diff[4] = {0, 0, 0, 0};
-        for (y = Y_LABEL; y < Y_LABEL + LG_CARD_H; y++)
+        for (y = (int32_t)card_y(); y < (int32_t)card_y() + LG_CARD_H; y++)
             for (c = 0; c < 4u; c++)
                 for (x = CARD_X(c); x < CARD_X(c) + CARD_W; x++)
                     diff[c] += off[y * 240 + x] != host_screen[y * 240 + x];
@@ -11625,7 +11619,7 @@ static int test_large(void)
         q = p;
         ok &= settings_import(&q, (int)sizeof q) == 1 && !(ui_prefs & ~PREF_ACCEL_OFF);
         ui.force = 1; frame();
-        ok &= large_kind() == LK_OFF && lg_px(30, lz_on() ? LZ_CARD_Y - 1 : Y_SEP_END + 1) == T_BG;   /* (0.8.5: a lens) */
+        ok &= large_kind() == LK_OFF && card_h() == (lz_on() ? LZ_CARD_H : CARD_H);   /* (0.8.5: a lens) */
         bad += check("#15 LARGE saved with the settings; settings from before it: OFF (idempotent)", ok);
     }
     ui_prefs = 0;
@@ -11704,29 +11698,33 @@ static int test_skin(void)
     }
     /* the knobs' cards (V10.7.23): no box, on the background; their shape a line in the value's colour, 1 px, 2 px the
      * knob just turned; the colour follows the value's (the palette here) */
+    /* (V10.8.93, JIANT BIO) .. balls: a disc filled with the value's colour (its heat), at the bottom; a thin ring the knob
+     * just turned; the fill follows the palette */
     ui_power_on(); frame();                                       /* HOME (ECO) */
-    o0 = lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y);
-    ok = card_y() == LZ_CARD_Y && graph_y() == LZ_GRAPH_Y && o0 != T_BG && o0 != T_RAISE &&
-         lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y + 1) == T_BG && lg_px(CARD_X(0) + 2, LZ_CARD_Y + LZ_CARD_H / 2) == T_BG &&
-         lg_px(CARD_X(0), LZ_CARD_Y + LZ_CARD_H / 2) == o0 && lg_px(CARD_X(0) + COL_W - 1, LZ_CARD_Y + LZ_CARD_H / 2) == o0 &&
-         lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y + LZ_CARD_H - 1) == o0 && lg_px(LT_X(0) + LT_W / 2, LT_Y + 1) == T_THEME;
-    turn(EN_K1, 1); frame();
-    ok &= lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y + 1) != T_BG && lg_px(CARD_X(0) + 1, LZ_CARD_Y + LZ_CARD_H / 2) != T_BG &&
-          lg_px(CARD_X(0) + 2, LZ_CARD_Y + LZ_CARD_H / 2) == T_BG;
-    frames(2000);                                                 /* (the knob at rest: 1 px again) */
-    ok &= lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y + 1) == T_BG;
-    o0 = lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y);
-    settings.palette = (settings.palette + 1u) % NPALETTES; palette_set(settings.palette); ui.force = 1; frame();
-    ok &= lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y) != o0 && lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y) != T_BG;
-    bad += check("cards: no box, their shape a line in the value's colour (2 px the knob turned), it follows the colour", ok);
+    {
+        int32_t bx = CARD_X(0) + HALF_UP(COL_W), by = LZ_CARD_Y + BALL_CY;
+        o0 = lg_px(bx, by + 12);
+        ok = card_y() == LZ_CARD_Y && graph_y() == LZ_GRAPH_Y && o0 != T_BG && o0 != T_RAISE &&
+             lg_px(CARD_X(0) + 1, LZ_CARD_Y + 1) == T_BG && lg_px(bx, by - BALL_R - 3) == T_BG &&
+             lg_px(LT_X(0) + LT_W / 2, LT_Y + 1) == T_THEME;
+        turn(EN_K1, 1); frame();
+        ok &= lg_px(bx, by - BALL_R - 3) == T_ACCENT && lg_px(bx, by - BALL_R - 2) == T_BG;
+        frames(2000);                                             /* (the knob at rest: no ring) */
+        ok &= lg_px(bx, by - BALL_R - 3) == T_BG;
+        o0 = lg_px(bx, by + 12);
+        settings.palette = (settings.palette + 1u) % NPALETTES; palette_set(settings.palette); ui.force = 1; frame();
+        ok &= lg_px(bx, by + 12) != o0 && lg_px(bx, by + 12) != T_BG;
+    }
+    bad += check("cards (V10.8.93): balls filled with the value's colour, no box; a thin ring the knob turned; it follows the colour", ok);
     {   /* NAME's cards and NOTICE's: the same, a line */
         ui_power_on(); frame();
         name_open(NK_USER_SAVE, 6); ui.force = 1; frame();
-        ok = name_on() && lg_px(CARD_X(0) + 2, LZ_CARD_Y + LZ_CARD_H / 2) == T_BG && lg_px(CARD_X(0), LZ_CARD_Y + LZ_CARD_H / 2) != T_BG &&
+        ok = name_on() && lg_px(CARD_X(0) + 1, LZ_CARD_Y + 1) == T_BG &&
+             lg_px(CARD_X(0) + HALF_UP(COL_W), LZ_CARD_Y + BALL_CY + 12) != T_BG &&
              lg_px(LT_X(1) + 2, LT_Y + LT_H / 2) == T_RAISE;
         press(B_OCTDN); frame();
         ok &= !name_on();
-        bad += check("cards: NAME's four outlined, no box (L6)", ok);
+        bad += check("cards: NAME's four balls, no box (L6; V10.8.93)", ok);
     }
     {   /* (0.9.0, L8) a message longer than ui.msg: an ellipsis at its end, never cut silently; the long ones whole */
         char want[64];
@@ -11751,8 +11749,7 @@ static int test_skin(void)
             ui.force = 1; frame();
             if (!lz_on() || ui.home) continue;
             npg++;
-            okp &= card_y() == LZ_CARD_Y && lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y) != T_BG &&
-                   lg_px(CARD_X(0) + 2, LZ_CARD_Y + LZ_CARD_H / 2) == T_BG;
+            okp &= card_y() == LZ_CARD_Y && skin_ink(LZ_CARD_Y, 240) > 0 && lg_px(CARD_X(0) + 1, LZ_CARD_Y + 1) == T_BG;
             if (!okp) { printf("  %s\n", PAGES[i].title); break; }
         }
         ok = okp;
@@ -11765,9 +11762,9 @@ static int test_skin(void)
                                                          * the 4th tab since V10.7.63) */
         }
         hold(B_HOME); frame();                                    /* the menu */
-        ok &= ui.menu == 1u && lg_px(CARD_X(0) + COL_W / 2, LZ_CARD_Y) != T_BG;
+        ok &= ui.menu == 1u && skin_ink(LZ_CARD_Y, 240) > 0;
         press(B_HOME);
-        bad += check("COLORS: every page of the lenses, HOME's three levels and the menu drawn, the cards outlined", ok && npg > 40u);
+        bad += check("COLORS: every page of the lenses, HOME's three levels and the menu drawn, the balls in their band", ok && npg > 40u);
     }
     ui_power_on(); frame();
     return bad;
@@ -14595,7 +14592,15 @@ int main(void)
 
 /* (0.9.5, as the 0.6.36) JIANT's cards: each its value's heat (the gauge, the value a fifth toward the text), a bipolar
  * parameter by its distance from the centre; another palette its knob's own colour whatever the value */
-static uint16_t gauge_px(uint32_t c) { return swap16(host_screen[(card_y() + card_h() - 5u) * 240u + (uint32_t)CARD_X(c) + 6u]); }
+static uint16_t gauge_px(uint32_t c)                    /* (V10.8.93) the ball's fill, under its value */
+{
+    return swap16(host_screen[(card_y() + BALL_CY + 12u) * 240u + (uint32_t)CARD_X(c) + HALF_UP(COL_W)]);
+}
+static uint16_t ball_ink_of(uint16_t bc)                /* (ui_draw.c draw_column: black on a light ball) */
+{
+    uint32_t y = ((bc >> 8) & 0xF8u) * 77u + ((bc >> 3) & 0xFCu) * 150u + ((bc << 3) & 0xF8u) * 29u;
+    return y >= 140u * 256u ? T_INK : T_TEXT;
+}
 static uint32_t card_ink(uint32_t c, uint16_t col)      /* pixels of colour col in card c's value strip */
 {
     uint32_t x, y, n = 0;
@@ -14628,7 +14633,7 @@ static int test_card_heat(void)
                     if (k) other &= gauge_px(c) == want;
                     else {
                         ok &= gauge_px(c) == want;
-                        vtext &= card_ink(c, ux_mix(want, T_TEXT, 20)) > 4u;
+                        vtext &= card_ink(c, ball_ink_of(want)) > 4u;
                         if (i) moved &= want != prev;
                     }
                     prev = want;
@@ -14636,8 +14641,8 @@ static int test_card_heat(void)
             }
         }
     }
-    bad += check("0.9.5 JIANT: a card's gauge its value's heat (low .. high), in COLORS, BOTTOM and HUD", ok && moved);
-    bad += check("  .. its value in the heat lifted a fifth toward the text (as the 0.6.36)", vtext);
+    bad += check("0.9.5 JIANT: a knob's ball its value's heat (low .. high; V10.8.93 the ball, was the gauge)", ok && moved);
+    bad += check("  .. its value on it in black or the text's colour, by the ball's luminance (V10.8.93)", vtext);
     bad += check("  another palette of the family (HUESO): the knob's own colour whatever the value", other);
     ui_power_on(); settings.palette = UI_JIANT_INDEX; palette_set(UI_JIANT_INDEX);
     for (i = 0; i < NPAGES && !bip; i++) {              /* a bipolar knob on a lens page: cold at its centre, hot at either end */

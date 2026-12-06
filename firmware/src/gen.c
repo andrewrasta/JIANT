@@ -1661,7 +1661,7 @@ static int gnever(const char *s)
     return 0;
 }
 /* (0.9.9-gen1) a value from a packed range (gen_tables.c GR, GR4) */
-static int16_t grg(uint32_t b, uint32_t u) { return (int16_t)grr((int32_t)(b >> 4) * (int32_t)u, (int32_t)(b & 15u) * (int32_t)u + (int32_t)u - 1); }
+C2_IN static __attribute__((noinline)) int16_t grg(uint32_t b, uint32_t u) { return (int16_t)grr((int32_t)(b >> 4) * (int32_t)u, (int32_t)(b & 15u) * (int32_t)u + (int32_t)u - 1); }
 
 #define GVIB_RLO 88                                     /* (0.9.9-gen2) a vibrato's RATE: 5.1 .. 6.3 Hz (params.c F_LFOHZ) */
 #define GVIB_RHI 92
@@ -2420,7 +2420,7 @@ static __attribute__((noinline)) void gtile(track_t *t)
     for (i = l0; i < NSTEP; i++) t->step[i] = t->step[i % l0];
     t->p[P_SLEN] = NSTEP;
 }
-static uint32_t gls_snare(const track_t *t);
+C2_IN static uint32_t gls_snare(const track_t *t);
 /* (V10.8.69, JIANT BYTE's: its song plans and its sections' automation, locks and components) */
 /* (V10.7.26, the owner: "SONG always gives the same structure") FORM SONG's own plans: templates by the genre's family,
  * a seed's one of them, its rows thrown. A row's kind (GT_*), its lengths (SL: 4|8, 8|16, 16|32 bars, the build's 4),

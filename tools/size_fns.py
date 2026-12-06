@@ -50,7 +50,10 @@ SIZE_FILES = ["ui.c", "favorites.c", "menu_items.c", "icons.c", "ui_graph.c", "u
               # what the audio runs, an interrupt reaches: -Os, isr_reach)
               "clay.c", "clay_form.c",
               # (V10.8.75) MATH USER: its main-loop side (a formula checked and set; the machine an interrupt reaches: -Os)
-              "math_user.c"]
+              "math_user.c",
+              # (V10.8.90) the files added since: GLO > PADS (its page and its keys' main-loop side), the editor's
+              # wavetables, WAVE's main-loop side (what the interrupts reach keeps -Os, isr_reach)
+              "ui_pads.c", "seq_pads.c", "editor_wt.c", "eng_wave.c"]
 ISR_ROOTS = ("fm1_alnk0_irq", "fm1_timer5_irq")      # hal/fm1_isr.S: the audio ISR, the key / LED scan (+ USB poll)
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
@@ -62,7 +65,8 @@ def definitions(text):
     names = []
     text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)        # comments (none hold code)
     text = re.sub(r"\b__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)", " ", text)   # (0.9.0) before the name too
-    text = re.sub(r"^(?:BTAPP_FN|UH_SEG)[ \t]+", "", text, flags=re.M)   # (V10.8.72) the Bluetooth segment's: a macro first
+    text = re.sub(r"^(?:BTAPP_FN|UH_SEG|C2_FN|C2_IN)[ \t]+", "", text, flags=re.M)   # (V10.8.72) the Bluetooth segment's: a macro
+    # first; (V10.8.90) and the second code segment's (core.h C2_FN / C2_IN: main loop only, never an interrupt's)
     for m in DEF.finditer(text):
         i, depth = m.end() - 1, 0
         while i < len(text):
@@ -216,7 +220,13 @@ def main(src, dst):
                   # .. and two of a block's control: DRONE CLAY's composer, the punch-in lane's step
                   "clay_tick", "pfx_block",
                   # .. and a track's COMB filter, the kit's bus (a block each)
-                  "track_comb", "drum_bus"}
+                  "track_comb", "drum_bus",
+                  # (V10.8.90) LIFE's block (its ring, followers, memory and sources) and its routes past 80, GLOBAL
+                  # ENVELOPE's beside them: a block's control, none a sample loop, none in HOT_FNS
+                  "life_evo", "life_ext", "genv_mod",
+                  # .. and, past the sound's recorded code as these, WAVE's note and the POS its part can reach (its
+                  # parameters scanned once a block), a punch-in's 1/16 start and REPEAT's switch (once a press)
+                  "wave_note_on", "wv_span", "perf_q", "perf_grid"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

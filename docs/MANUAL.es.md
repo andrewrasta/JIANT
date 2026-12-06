@@ -419,7 +419,7 @@ la misma de la 0.9.1, con sus perillas y su dibujo (los que dibujaban las lentes
 
 | Sección | Grupos (el botón) · páginas (SELECT) | Páginas |
 | --- | --- | --- |
-| **HOME** | **ECO**: ECO · MACROS — **BEING**: BEING · ROUTES — **GENE**: GENE 1 · GENE 2 · GENE 3 | 7 |
+| **HOME** | **ECO**: ECO · LIFE · MACROS — **BEING**: BEING · ROUTES — **GENE**: GENE 1 · GENE 2 · GENE 3 | 8 |
 | **EDIT** (un sinte) | **SOUND**: EDIT 1 · EDIT 2 — **TONE**: FILTER · MORPH · RETRIG · ROTOR · WORDS · SWARM · SWARM 2 (las que tengan el motor y la pista) — **FOCUS**: FOCUS — **PLAY**: PLAY · PLAY 2 (codex/coherence: era VOICE; el IMAGE de STEREO pasó a PLAY 2) | hasta 11 |
 | **EDIT** (FM6) | **SOUND**: EDIT 1 (ALGO) · EDIT 2 (PATCH) — **TONE**: FILTER — **OPERATOR**: OPERATOR · OP ENV · OPERATOR 2 — **PLAY**: PLAY · PLAY 2 | 8 |
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · KIT 3 · KIT 4 — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **LEVELS**: LEVELS · LEVELS 2 — **TONE**: X-MOD · FILTER · STEREO · PLAY | 14 |
@@ -447,6 +447,18 @@ nivel PROJECT) y **PROJECTS** (el nivel LIBRARY); EDIT 1 / EDIT 2 del kit DRUM s
   mirada para arriba y el anillo se fueron con MUTATE.) Detrás derivan los gránulos del citoplasma (los dibuja solo la pantalla: nada del
   tiempo del sonido). **MACROS**: KNOB 1–4 son **M1–M4** (las macros, como LFO
   mantenido), las rutas contadas arriba a la izquierda, LATCH a la derecha.
+- **LIFE** (entre ECO y MACROS; desde V10.8.90 evoluciona): las pistas se modulan entre sí. El nivel de cada pista
+  (un seguidor rápido) empuja a su vecina en un **anillo** (un golpe de DRUM empuja para el otro lado), y una **memoria**
+  lenta (unos tres compases, sigue el tempo) suma lo que viene haciendo, así que el mismo compás no se mueve dos veces
+  igual. El **anillo muta cada 4 compases**, en la línea del compás: un orden nuevo, pero el mismo para la misma canción
+  (los primeros 4 compases después de PLAY conservan el orden original; parado, igual gira cada 4 compases del tempo),
+  con el cambio suavizado. KNOB 1–4 son **FILTER**, **TIMBRE**, **STEREO** y **FX** (cuánto se mueve cada destino).
+  **0** es apagado (el sonido exactamente como sin LIFE, nada calculado). Hasta **60**, más o menos, es como antes: una
+  respiración suave. En **50** los filtros y el timbre se mueven un poco, las pistas se mecen alrededor del centro y los
+  envíos respiran. Pasado **80** la perilla lleva el destino por **todo su rango**: en **100** FILTER cierra y abre el
+  filtro de una pista de punta a punta, TIMBRE lleva el timbre del motor (profundidad de FM, forma) al máximo, STEREO
+  tira las pistas a fondo a izquierda y derecha y FX abre del todo los envíos de reverb y delay, todo con slew (sin
+  clicks). Pasado **90** TIMBRE además **desafina**, hasta casi un semitono en 100.
 - **BEING**: el ser de la pista grande, sus cuatro perillas de HOME como órganos en las esquinas (un medidor cada una,
   su valor, una vena hasta el cuerpo), el nombre del sonido debajo. (0.9.4) Una pista VOICE muestra ahí su **cabeza**, una ANIMAL su
   **criatura**, una DRUM-X su **batería de bichitos** (ver [sus dibujos](#tres-motores-dibujan-su-propia-criatura-094)); (0.9.6) los otros

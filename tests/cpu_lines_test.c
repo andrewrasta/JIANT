@@ -128,6 +128,11 @@ static uint32_t scene(uint32_t mask, uint32_t nblk)
         for (k = 0; k < NTRK; k++)
             if (mask >= 0x100u ? gs.role[k] == RL_BASS : k == 1u) ott_v[k][OT_DEPTH] = (int16_t)atoi(getenv("CL_OTTB"));
     }
+    if (getenv("CL_LIFE")) {                             /* (V10.8.90) HOME > LIFE's four knobs at this amount (100: the
+                                                         * extreme, its ring and memory under way) */
+        uint32_t k;
+        for (k = 0; k < 4u; k++) life_v[k] = (int16_t)atoi(getenv("CL_LIFE"));
+    }
     if (live.mode) chain_play_ui(); else transport_req = 1;
     ui_input();
     dty = getenv("CL_DTYPE") ? atoi(getenv("CL_DTYPE")) : -1;

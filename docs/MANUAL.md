@@ -399,7 +399,7 @@ it was in 0.9.1, with its knobs and its picture (the ones 0.8.5's lenses drew).
 
 | Section | Groups (the button) · pages (SELECT) | Pages |
 | --- | --- | --- |
-| **HOME** | **ECO**: ECO · MACROS — **BEING**: BEING · ROUTES — **GENE**: GENE 1 · GENE 2 · GENE 3 | 7 |
+| **HOME** | **ECO**: ECO · LIFE · MACROS — **BEING**: BEING · ROUTES — **GENE**: GENE 1 · GENE 2 · GENE 3 | 8 |
 | **EDIT** (a synth) | **SOUND**: EDIT 1 · EDIT 2 — **TONE**: FILTER · MORPH · RETRIG · ROTOR · WORDS · SWARM · SWARM 2 (those the engine and the track have) — **FOCUS**: FOCUS — **PLAY**: PLAY · PLAY 2 (codex/coherence: was VOICE; STEREO's IMAGE on PLAY 2) | up to 11 |
 | **EDIT** (FM6) | **SOUND**: EDIT 1 (ALGO) · EDIT 2 (PATCH) — **TONE**: FILTER — **OPERATOR**: OPERATOR · OP ENV · OPERATOR 2 — **PLAY**: PLAY · PLAY 2 | 8 |
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · KIT 3 · KIT 4 — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **LEVELS**: LEVELS · LEVELS 2 — **TONE**: X-MOD · FILTER · STEREO · PLAY | 14 |
@@ -427,6 +427,18 @@ the bars with KNOB 1 the bar and KNOB 2 LEN.
   went with MUTATE.) The cytoplasm's
   granules drift behind them (drawn by the screen alone: nothing of the sound's time). **MACROS**:
   KNOB 1–4 are **M1–M4** (the macros, as LFO held), the routes counted at the top left, LATCH at the right.
+- **LIFE** (between ECO and MACROS; V10.8.90 made it evolve): the tracks modulate each other. Each track's level
+  (a fast follower) pushes its neighbour on a **ring** (a DRUM hit pushes the other way), and a slow **memory** (about
+  three bars, following the tempo) adds what it has been doing lately, so the same bar does not move the same way twice.
+  The **ring mutates every 4 bars**, on the bar line, its order new but the same for the same song (the first 4 bars
+  after PLAY keep the original order; stopped, it still turns every 4 bars of the tempo), changed smoothly.
+  KNOB 1–4 are **FILTER**, **TIMBRE**, **STEREO** and **FX** (how much each destination moves). **0** is off (the sound
+  exactly as without LIFE, nothing computed). Up to about **60** it is as before: a gentle breathing. **50**: the
+  filters and the timbre move a little, the tracks sway around the centre, the sends breathe. Past **80** the knob takes
+  the destination over its **whole range**: at **100** FILTER closes and opens a track's filter from end to end,
+  TIMBRE drives the engine's timbre (FM depth, shape) to the top, STEREO throws the tracks hard left and right, FX
+  opens the reverb and delay sends fully, every move slewed (no clicks). Past **90** TIMBRE also **detunes** the
+  pitch, up to about a semitone at 100.
 - **BEING**: the track's being large, its four HOME knobs as organs at the corners (a gauge each, its value, a vein to
   the body), the sound's name under it. (0.9.4) A VOICE track shows its **head**, an ANIMAL track its **creature**, a DRUM-X track
   its **kit of little beings** there (see [their pictures](#three-engines-draw-their-own-creature-094)); (0.9.6) the other six

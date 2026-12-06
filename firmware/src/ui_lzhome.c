@@ -264,8 +264,8 @@ static void graph_eco(void)
     if (home_set() == 1u && life_on) {                        /* (V10.7.62) LIFE: who moves whom, as bright as the mover sounds */
         uint32_t n = trk_live < ECO_N ? trk_live : ECO_N, j;
         for (c = 0; c < n; c++) {
-            j = (c + n - 1u) % n;
-            if (j != c)
+            j = lf.pv[c];                             /* (V10.8.90: the ring as it plays now, mutes and its 4 bars' order) */
+            if (j < n && j != c)
                 og_line_a(bx[j], by[j], bx[c], by[c], trk[j].engine == ENGI_DRUM ? T_ACCENT : T_THEME,
                           clamp(48 + track_env[j] / 96, 48, 256));
         }

@@ -76,7 +76,7 @@ static void draw_battery(int32_t bx)
     uint16_t c = lvl == 4 ? T_THEME : lvl == 1 ? T_ACCENT : T_MID;
     cv_frame(bx, HEAD_MID - 4, 13, 9, c);
     if (lvl)
-        cv_rect(bx + 2, HEAD_MID - 2, lvl >= 3 ? 9 : lvl * 3, 5, c);
+        cv_rrect(bx + 2, HEAD_MID - 2, lvl >= 3 ? 9 : lvl * 3, 5, 1, c, T_BG);   /* (V10.8.94: round, as its ring) */
 }
 
 /* ---------------------------------------------------- rolling digits --- */
@@ -232,7 +232,7 @@ static void head_transport(void)
     int32_t r;
     uint16_t c = seq_counting() ? T_ACCENT : song.playing ? T_THEME : T_MID;
     if (!song.playing && !seq_counting()) {
-        cv_rect(HEAD_TR_X, HEAD_MID - 4, 8, 9, c);
+        cv_rrect(HEAD_TR_X, HEAD_MID - 4, 8, 9, 2, c, T_BG);   /* (V10.8.94: round corners) */
         return;
     }
     for (r = 0; r < 11; r++)                            /* (0.8.9) a triangle, 8 x 11, pointing right */
@@ -487,7 +487,7 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
     {   /* the knob: "K1" .. "K4" on a pill */
         uint16_t fill = hot ? T_ACCENT : label[0] || val[0] ? T_KEY : T_DIM;
         mw = ink_w(&AF_M, k) + 10;
-        cv_rrect(5, LG_MY, mw, LG_MH, 5, fill, T_BG);
+        cv_rrect(5, LG_MY, mw, LG_MH, LG_MH / 2, fill, T_BG);   /* (V10.8.94: round ends) */
         GFX_HOOK_ALIGN(5, LG_MY, 5 + mw, LG_MY + LG_MH, AL_HV, "large card knob pill");
         cv_text_in(5, LG_MY + CAP_IN(M, LG_MH), mw, &AF_M, k, T_INK, fill);
     }
@@ -537,6 +537,18 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
     if (ratio >= 0)
         gx_pill(5, LG_GY - 1, COL_W - 10, ratio, hot ? T_ACCENT : vc == T_DIM ? T_DIM : heat_on(ratio) ? 0 : gauge_col(ratio));
     cv_blit((uint32_t)CARD_X(c), card_y());
+}
+
+/* (V10.8.94) the satellite's top-left (7 x 7): 7 o'clock (0) through 12 (500) to 5 (1000) round the ball, the same
+ * on a pill wider than the ball (its round ends pushed apart, smoothly through the top). (V10.8.93 put it on a pill's
+ * top, left to right: "100", a pill, sent 99 at 5 o'clock to the top) */
+static void ball_sat(int32_t ratio, int32_t bw, int32_t *sx, int32_t *sy)
+{
+    uint32_t a = 0x6000u + (uint32_t)clamp(ratio, 0, 1000) * 49152u / 1000u;
+    int32_t co = og_cos(a);
+    *sx = clamp(HALF_UP(COL_W) - 3 + ((BALL_O * co) >> 15) + (((bw - BALL_D) / 2) * clamp(co * 4, -32768, 32767) >> 15), 0,
+                COL_W - 7);
+    *sy = BALL_CY - 3 + ((BALL_O * og_sin(a)) >> 15);
 }
 
 /* one card = one knob (V10.8.93, JIANT BIO: a ball; was [icon] LABEL / value unit / gauge in a card's line): a disc filled
@@ -620,8 +632,9 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     if (kind == LK_TALL && (vc == T_THEME || vc == T_ACCENT))
         vc = value_col(vc, ratio);
     /* (V10.8.93, JIANT BIO) the knob a ball: its fill the value's heat (knob_col; another palette the knob's colour), a name or
-     * a mode (SAW, REST, "--"), no gauge or a dimmed knob: a dark ball in the value's colour */
-    bc = ratio >= 0 && kid < 0 && (vc == T_THEME || vc == T_ACCENT || vc == T_TEXT) &&
+     * a mode (SAW, REST, "--"), no gauge or a dimmed knob: a dark ball in the value's colour; (V10.8.94) so a name or an
+     * enum that starts with a digit ("1/16") and a SEED (GEN's "0421", CLAY's: a name, not an amount): enums dark, amounts thermal */
+    bc = ratio >= 0 && kid < 0 && !named && !str_eq(label, "SEED") && (vc == T_THEME || vc == T_ACCENT || vc == T_TEXT) &&
          ((val[0] >= '0' && val[0] <= '9') || ((val[0] == '-' || val[0] == '+' || val[0] == '.') && val[1] >= '0' && val[1] <= '9'))
          ? knob_col(c, ratio, card_bip) : T_LINE;   /* (V10.8.94: LINE, a dark ball that reads on black) */
     if (bc != T_LINE) {                                /* ink black or the text's colour, by the fill's luminance */
@@ -728,14 +741,9 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                     int32_t d = (BALL_R - 4 + (i & 1)) * 16;
                     og_node(HALF_UP(COL_W) * 16 + ((d * og_cos(a)) >> 15), BALL_CY * 16 + ((d * og_sin(a)) >> 15), 5, bc);
                 }
-            if (ratio >= 0) {                           /* the satellite: 7 o'clock (0) to 5 (1000), round the ball; over a
-                                                         * pill, left to right along its top */
-                uint32_t a = 0x6000u + (uint32_t)clamp(ratio, 0, 1000) * 49152u / 1000u;
-                int32_t sx = HALF_UP(COL_W) - 3 + ((BALL_O * og_cos(a)) >> 15), sy = BALL_CY - 3 + ((BALL_O * og_sin(a)) >> 15);
-                if (bw > BALL_D) {
-                    sx = x + clamp(ratio, 0, 1000) * (bw - 7) / 1000;
-                    sy = BALL_CY - BALL_O - 3;
-                }
+            if (ratio >= 0) {
+                int32_t sx, sy;
+                ball_sat(ratio, bw, &sx, &sy);
                 cv_rrect(sx, sy, 7, 7, 3, vc == T_DIM ? T_DIM : T_TEXT, T_BG);
             }
             cv_halo = 0;
@@ -836,7 +844,8 @@ static void sound_name(const track_t *t, char *b)
 /* (0.9.2, rule 6) the tabs on top, as the approved mock-up (navegacion.html): the section's groups (the menu's tabs, a
  * layer's MAP KNOBS STATE, a dialog's three), the one shown lit, under each name a dot a page (the page shown: its dot
  * marked). COLORS: n rounded tabs (r 4) in a row, x 4 .. 236, 2 apart (three: 76 wide at x 4 + 78 l, as 0.8.5's), y 26,
- * 13 tall; the group shown THEME with INK text, the others RAISE with MID; the name (its short form where it does not
+ * 13 tall; the group shown a THEME pill (round ends, round its name and dots) with INK text, the others bare MID words
+ * (V10.8.94, JIANT BIO; were RAISE cells); the name (its short form where it does not
  * fit) centred, capitals rows 29..35; the dots on row 37, 2 x 1, 4 apart (INK on the lit tab, the others a mix; DIM on the
  * rest). Drawn when what it shows changes */
 #define LT_W 76
@@ -849,10 +858,17 @@ static void tabs_paint(uint32_t n, uint32_t lv, const char *const *nm, const cha
     for (l = 0; l < n; l++) {
         int32_t x = TAB_X(l, n), w = TAB_X(l + 1u, n) - 2 - x, nd = cnt ? cnt[l] : 0, dx = x + HALF_UP(w - (nd * 4 - 2));
         const char *s = nm[l];
-        uint16_t bg = l == lv ? T_THEME : T_RAISE;
+        uint16_t bg = l == lv ? T_THEME : T_BG;         /* (V10.8.94, JIANT BIO: the others bare text, no cell) */
         if (tab && tab[l] && text_w(&AF_X, s) > w - 8)     /* (3 px clear at either side) */
             s = tab[l];
-        cv_rrect(x, 0, w, LT_H, 4, bg, T_BG);
+        if (l == lv) {                                  /* the one lit a pill, round ends, round its name and dots */
+            int32_t pw = text_w(&AF_X, s) + 14;
+            if (pw < nd * 4 + 10)
+                pw = nd * 4 + 10;
+            if (pw > w)
+                pw = w;
+            cv_rrect(x + HALF_UP(w - pw), 0, pw, LT_H, LT_H / 2, bg, T_BG);
+        }
         GFX_HOOK_ALIGN(x, 0, x + w, LT_H, AL_HV, "group tab name centred in its tab");
         cv_text_in(x, CAP_IN(X, LT_H), w, &AF_X, s, l == lv ? T_INK : T_MID, bg);
         for (d = 0; d < (uint32_t)nd; d++)
@@ -2155,15 +2171,15 @@ static void dlg_crumb(const char *a, const char *b)     /* "SAVE . NOTICE . CONF
 /* a dialog's card: (V10.7.23) no box, its shape a THEME line, as the knobs' cards; what lies under its words */
 static uint16_t dlg_card(int32_t x, int32_t y, int32_t w, int32_t h)
 {
-    card_line(x, y, w, h, 5, T_THEME, 1);
+    card_line(x, y, w, h, 12, T_THEME, 1);             /* (V10.8.94, JIANT BIO: rounder) */
     return T_BG;
 }
 static void dlg_button(int32_t x, int32_t y, int32_t w, const char *k, const char *a, int yes, uint16_t under)
 {
-    cv_rrect(x, y, w, 34, 4, T_SURF, under);
+    cv_rrect(x, y, w, 34, 10, T_SURF, under);           /* (V10.8.94: round, its line a pill) */
     cv_text_on(x + 6, y + 5 - AF_X_CAP_Y, &AF_X, k, T_DIM, T_SURF);
     cv_text_on(x + 6, y + 16 - AF_M_CAP_Y, &AF_M, a, yes ? T_ACCENT : T_TEXT, T_SURF);
-    cv_rect(x + 6, y + 30, w - 12, yes ? 2 : 1, yes ? T_ACCENT : T_LINE);
+    cv_rrect(x + 8, y + 29, w - 16, 2, 1, yes ? T_ACCENT : T_LINE, T_SURF);
 }
 static void draw_confirm(void)
 {
@@ -2186,8 +2202,8 @@ static void draw_confirm(void)
         cb = dlg_card(4, 0, 232, 30);
         cv_text_on(10, 7 - AF_S_CAP_Y, &AF_S, a, T_TEXT, cb);
         cv_text_on(10, 20 - AF_X_CAP_Y, &AF_X, b, T_DIM, cb);
-        cv_rrect(140, 3, 48, 25, 3, T_SURF, cb);
-        cv_rrect(192, 3, 40, 25, 3, T_SURF, cb);
+        cv_rrect(140, 3, 48, 25, 9, T_SURF, cb);        /* (V10.8.94: round) */
+        cv_rrect(192, 3, 40, 25, 9, T_SURF, cb);
         cv_text_in(140, 5 - AF_X_CAP_Y, 48, &AF_X, "OCT-", T_DIM, kb);   /* (the labels' face: two lines of 9 px, CANCEL 44 wide) */
         cv_text_in(140, 16 - AF_X_CAP_Y, 48, &AF_X, "CANCEL", T_MID, kb);
         cv_text_in(192, 5 - AF_X_CAP_Y, 40, &AF_X, "OCT+", T_DIM, kb);

@@ -73,7 +73,7 @@ static void gx_sine(int32_t x, int32_t mid, int32_t w, int32_t a, uint32_t k, ui
 }
 static void gx_chip(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t bg, const char *s, uint16_t ink)
 {
-    cv_rect(x, y, w, h, bg);
+    cv_rrect(x, y, w, h, h / 2, bg, cv_bg);             /* (V10.8.94, JIANT BIO: a pill) */
     if (s && s[0])
         cv_text_in(x, y + CAP_IN(X, h), w, &AF_X, s, ink, bg);
 }

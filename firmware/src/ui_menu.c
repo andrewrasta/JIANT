@@ -272,9 +272,9 @@ static __attribute__((noinline)) void menu_panel(void)
             const aafont_t *font = menu_large() ? &AF_M : &AF_S;
             int32_t ty = menu_large() ? CAP_IN(M, h) : CAP_IN(S, h);
             uint16_t bg = in ? T_TINT : T_RAISE;
-            cv_rect(8, y, 224, h, bg);
+            cv_rrect(8, y, 224, h, h / 2, bg, cv_bg);   /* (V10.8.94, JIANT BIO: a pill, the pick ringed in THEME) */
             if (row == ui.menu_sel)
-                cv_rect(8, y, 3, h, T_ACCENT);
+                cv_ring(8, y, 224, h, h / 2, T_THEME);
             GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
             cv_text_on(16, y + ty, font, str_nth(MI_NAME, row), T_TEXT, bg);
             menu_val(row, v);
@@ -298,17 +298,15 @@ static __attribute__((noinline)) void menu_panel(void)
         for (k = 0; k < nv && k < 18u; k++) {
             int32_t x = 8 + (int32_t)(k % 3u) * 75, y = 16 + (int32_t)(k / 3u) * 20;
             uint16_t bg = k == cur ? T_TINT : T_RAISE;
-            cv_rect(x, y, 72, 18, bg);
-            if (k == cur) {
-                cv_rect(x, y, 72, 1, T_ACCENT); cv_rect(x, y + 17, 72, 1, T_ACCENT);
-                cv_rect(x, y, 1, 18, T_ACCENT); cv_rect(x + 71, y, 1, 18, T_ACCENT);
-            }
+            cv_rrect(x, y, 72, 18, 9, bg, cv_bg);       /* (V10.8.94: a pill, the pick ringed) */
+            if (k == cur)
+                cv_ring(x, y, 72, 18, 9, T_THEME);
             cv_clip_text(x + 4, y + 6 - AF_X_CAP_Y, &AF_X, row == MI_HOLD ? HOLD_N[k % 4u] : menu_vname(row, k),
                          k == cur ? T_TEXT : T_MID, bg, row == MI_COLOR ? 48 : 63);   /* (COLOR: CONTRAST whole, 47 px) */
             if (row == MI_COLOR) {                     /* (the palette's THEME and ACCENT) */
                 uint32_t q;
                 for (q = 0; q < 2u; q++) {
-                    cv_rect(x + 54 + (int32_t)q * 8, y + 5, 7, 8, UI_PALETTES[k % NPALETTES].c[3u + q]);
+                    cv_rrect(x + 54 + (int32_t)q * 8, y + 5, 7, 7, 3, UI_PALETTES[k % NPALETTES].c[3u + q], bg);
                 }
             }
         }

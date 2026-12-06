@@ -15,11 +15,9 @@
  * fc (the mock-up's card and its stroke). What lies under its words: RAISE */
 static void lz_tile(int32_t x, int32_t y, int32_t w, int32_t h, int sel, uint16_t fc)
 {
-    if (sel) {
-        cv_rrect(x, y, w, h, 4, fc, cv_bg);
-        cv_rrect(x + 1, y + 1, w - 2, h - 2, 3, T_RAISE, fc);
-    } else
-        cv_rrect(x, y, w, h, 4, T_RAISE, cv_bg);
+    cv_rrect(x, y, w, h, 10, T_RAISE, cv_bg);           /* (V10.8.94, JIANT BIO: r 10, the pick a ring) */
+    if (sel)
+        cv_ring(x, y, w, h, 10, fc);
 }
 
 
@@ -237,7 +235,7 @@ static void graph_sing(const track_t *t)
         w = text_w(&AF_X, b) + 8;
         if (x + w > cx0 - 10)
             break;
-        cv_rect(x, 46, w, 13, f);
+        cv_rrect(x, 46, w, 13, 6, f, bg);               /* (V10.8.94: a pill) */
         cv_text_in(x, 49 - AF_X_CAP_Y, w, &AF_X, b, k == s->i ? T_INK : k < s->i ? T_DIM : T_TEXT, f);
         x += w + 2;
     }
@@ -815,7 +813,7 @@ static void graph_grid(const track_t *t, uint16_t c)
         uint16_t row = sel ? T_RAISE : T_SURF;
         if (sel) {
             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS, "drum lane fill centred");
-            cv_rect(6, y, 228, lp - 1, T_RAISE);        /* (6 .. 234, as a list row; the hits 40 .. 230) */
+            cv_rrect(6, y, 228, lp - 1, 7, T_RAISE, T_SURF);   /* (6 .. 234, as a list row; the hits 40 .. 230; V10.8.94 a pill) */
         }
         GFX_HOOK_ALIGN(0, y + hy, 0, y + hy + 10, AL_V, "drum lane label on its hits' line");
         cv_text_on(10, y + hy - 3, &AF_S, drum_lane_abbr(t, l), sel ? T_ACCENT : T_MID, row);   /* ink as the hits' rows */
@@ -826,7 +824,7 @@ static void graph_grid(const track_t *t, uint16_t c)
             if ((step_lanes_of(TSEL,st) & b) && step_ratchet(st) > 1u)
                 pr_split(x, y + hy, 10, 10, lz_note(st, step_accents_of(TSEL,st) & b, -1), step_ratchet(st));
             else if (step_lanes_of(TSEL,st) & b)
-                cv_rect(x, y + hy, 10, 10, lz_note(st, step_accents_of(TSEL,st) & b, -1));
+                cv_rrect(x, y + hy, 10, 10, 3, lz_note(st, step_accents_of(TSEL,st) & b, -1), row);   /* (V10.8.94: round) */
             else
                 cv_rect(x + 4, y + hy + 4, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
             if (sel && base + i == ui.cursor)          /* the cursor: a 1 px frame */

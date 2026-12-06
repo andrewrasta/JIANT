@@ -1700,8 +1700,8 @@ static void setup(int s)
                                                          * asked for; the cell T4 C picked; SONG REC on */
             static const uint8_t NOW[NTRK] = {1, 2, 1, 1, 1, 2}, GO[NTRK] = {0, 0, 0, 3, 0, CLIP_STOP};
             memcpy(clip_now, NOW, sizeof clip_now); memcpy(clip_go, GO, sizeof clip_go);
-            song.sel = 3; ui.part = 2; live.srec = 2; song.playing = 1;
-            nav_scene(SEC_SAVE, "CLIPS");
+            song.sel = 3; ui.part = 2; song.playing = 1;   /* (V10.8.94: SONG REC off: recording, JAM shows the take) */
+            nav_scene(SEC_SAVE, "JAM");                 /* (V10.8.94: CLIPS is called JAM since V10.8.2) */
         }
         else nav_scene(SEC_SAVE, "PRESETS");
         ui.msg_t = 0;

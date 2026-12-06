@@ -2352,6 +2352,28 @@ static const uint8_t SONG_T[] BTAPP_RO = {
     GSI(GT_INTRO, 1), GSI(GT_GROOVE, 1), GSI(GT_DROP, 1), GSI(GT_BREAK, 1), GSI(GT_GROOVE2, 1), GSI(GT_BUILD, 1) | GSO,
     GSI(GT_DROP, 2) | GSE, GSI(GT_OUTRO, 1), 0xFF,
 };
+/* (GEN2) the chorus's progressions (FORM PARTS' C), a minor key's degrees: VI VII i i, III VII iv VI, VI III VIIsus4 V,
+ * iv VI VIIsus4 V (the last two the raised dominant's: where the genre has it); add9 and maj7 open them, a sus4 leans
+ * into the next chord. A major key takes the first two from its relative minor (IV V vi vi, I V ii IV) */
+static const gprog_t GCHORUS[4] = {{4, {5, 6, 0, 0}, {Q_ADD9, Q_SUS4, Q_ADD9, Q_TRI}}, {4, {2, 6, 3, 5}, {Q_7, Q_TRI, Q_7, Q_ADD9}},
+                                   {4, {5, 2, 6, 4}, {Q_ADD9, Q_TRI, Q_SUS4, Q_TRI | F_MAJ}}, {4, {3, 5, 6, 4}, {Q_7, Q_ADD9, Q_SUS4, Q_TRI | F_MAJ}}};
+static __attribute__((noinline)) int gchorus(void)   /* (the app's: the second segment's room) the chorus's progression
+                                                         * in the plan's fields as the voicing mode takes it (power chords, plain
+                                                         * triads), its twin where the mode would not take a chord; 0: none */
+{
+    uint32_t r, o = gminor() ? 0u : 2u, x, i;
+    if (glatin() || song.g[G_HPROG]) return 0;          /* (the latin genres' harmony their own; HARMONY's) */
+    r = gr() % (gminor() ? 4u : 2u);
+    for (x = 0; x < 2u; x++) {
+        gprog_t c = GCHORUS[r ^ x];
+        for (i = 0; i < 4u; i++) {
+            c.deg[i] = (int8_t)((c.deg[i] + o) % 7u);
+            c.q[i] = (uint8_t)((gs.vm == VM_POWER ? Q_POWER : gs.vm == VM_PLAIN ? Q_TRI : QQ(c.q[i])) | QF(c.q[i]));
+        }
+        if (gprog_ok(&c)) { gs.pn = c.n; memcpy(gs.pdeg, c.deg, 4); memcpy(gs.pq, c.q, 4); return 1; }
+    }
+    return 0;
+}
 static const uint8_t SONG_FAM[5] BTAPP_RO = {0, 4, 7, 9, 12};   /* the club's, the song's, hip hop's, the arc's templates (FUGA's gone) */
 /* (the song genres': hip hop's the urban drums', the dance ones' half the seeds the club's; 0xFF between) */
 static const uint8_t SONG_DM[] BTAPP_RO = {DM_REGG, DM_REGG2, DM_DEMBOW, DM_DEMB2, DM_PHONK, DM_PHONK2, DM_TRAP, DM_DRILL, DM_BOOMBAP,
@@ -2501,6 +2523,7 @@ C2_IN static void gen_parts(void)
             }
             rot = gsec_rot();
         }
+        if (form == FM_PARTS && k == 2u && pn > 1u && !gls.on && gchorus()) rot = 0;   /* (GEN2) C the chorus, its own chords */
         if (form == FM_PARTS && k == 2u && (gs.hx & HX_LIFT)) {
             static const int8_t XL[7] = {1, 3, 5, 6, -1, -3, -5};   /* (0.8.6) EXPLORE: anywhere, not a whole step */
             lift = gx.on ? XL[gr() % 7u] : 2;
@@ -2622,7 +2645,8 @@ C2_IN static void gen_parts(void)
             for (k = 0; k < NTRK; k++) if (!((allow >> gs.role[k]) & 1u)) m |= 1u << k;
             gm = f >> 4 | (t == GT_INTROK && (g->drum == DM_EBM5 || (!j && fok >> 31)) ? DXG_KICK : 0u);   /* (the owner's EBM reference: its
                                                          * intro without the kick) */
-            s = t == GT_BREAK ? 3u : t == GT_BUILD ? 2u : gls.on && t != GT_DROP ? (i >> t) & 1u : 0u;
+            s = t == GT_BREAK ? (form == FM_PARTS ? 1u : 3u) : t == GT_BUILD || (t == GT_DROP && form == FM_PARTS) ? 2u :
+                gls.on && t != GT_DROP ? (i >> t) & 1u : 0u;   /* (GEN2: PARTS' chorus its own section, C; its break B) */
             if (gls.on && t != GT_DROP && gch(30)) bars = bars > 8u ? bars / 2u : bars * 2u;   /* (MY LOOP: a seed's lengths) */
             if (t == GT_DROP && !sg && gch(50)) bars *= 2u;    /* (a drop of 16 or 32) */
             if (gls.on && t == GT_DROP) m &= gls.add;             /* (FROM LOOP: the drop the loop as it is, its own parts all in) */

@@ -3,6 +3,10 @@
 #define SIG_W 220
 #define SIG_H 126
 #define SIG_N 281
+#define SIG_J 201    /* (V10.8.92) "bio"'s first point: "jiant" before it */
+#define SIG_ROT 59929u    /* the angle (16 bits) from the j's start to the b's, */
+#define SIG_EX 28145
+#define SIG_EY -16779    /* its cosine and sine (Q15) */
 static const uint8_t SIG_PTS[SIG_N * 2] = {
     24, 229, 25, 98, 25, 95, 25, 90, 26, 87, 27, 84, 28, 80, 29, 76, 30, 72, 31, 68, 32, 65, 33, 62,
     35, 58, 37, 54, 39, 51, 41, 47, 43, 44, 45, 40, 47, 37, 50, 35, 52, 32, 55, 30, 58, 27, 60, 25,

@@ -1789,23 +1789,28 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo ("jiant fm" in the owner's pen,
- * ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.18, the owner's pick
- * "Seis hilos") 0 .. SPL_IN ms: the six tracks' threads (TRK_COL) come in from the screen's edges, curving, easing out,
- * onto the logo's first point; then the logo writes itself in the thermal scale (SPL_LOGO ms, the pen's tip white),
- * a white flash at its start fading (300 ms); then six dots in the tracks' colours one by one under it; the version and
- * "by Juan Jiant" under them from the first frame (V10.8.20). MENU > ANIM OFF: the last picture at once. The strokes are drawn smooth: each a
- * line through its points, an antialiased round pen ~4 px wide stamped along it a pixel apart (spl_seg, spl_disc:
- * the joins round; nothing new stored: the same points). In the saved palette (settings_init before it) */
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo ("jiant bio" in the owner's pen,
+ * ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.92, the owner's pick
+ * "A · Mitosis") 0 .. SPL_SPLIT ms: a cell drawn as HOME's beings are (nested isotherms, the membrane cold, the core hot,
+ * rippling) is born at the centre, stretches, pinches and splits in two (a Cassini oval, spl_cell), a white flash at the
+ * cut; .. SPL_GO the daughters glide to the logo's two starts ("jiant"'s and "bio"'s); then both write at once (SPL_LOGO
+ * ms), each cell spent into its stroke, the stroke left in the thermal scale; then six dots in the tracks' colours bud
+ * under it one by one, each with its membrane; the version and "by Juan Jiant" under them from the first frame
+ * (V10.8.20). MENU > ANIM OFF: the last picture at once. The strokes are drawn smooth: each a line through its points,
+ * an antialiased round pen ~4 px wide stamped along it a pixel apart (spl_seg, spl_disc: the joins round; nothing new
+ * stored: the same points). All in the logo's band (and the dots'). In the saved palette (settings_init before it) */
 #include "ui_signature.h"
-#define SPL_IN 550u                                 /* ms: the threads come in */
-#define SPL_LOGO 800u                               /* .. the logo written */
-#define SPL_WRITE 1750u                             /* .. the dots and the lines in: the animation */
+#define SPL_SPLIT 700u                              /* ms: the cell born and split */
+#define SPL_GO 950u                                 /* .. the daughters at the two starts */
+#define SPL_LOGO 700u                               /* .. + this: the logo written */
+#define SPL_WRITE 1750u                             /* .. the dots in: the animation */
 #define SPL_HOLD 150u                               /* .. then still, before the UI (all: ~1.9 s) */
 #define SPL_SY 40                                   /* the logo's canvas on the screen (240 x SIG_H + 12) */
 #define SPL_TY 198                                  /* the two lines under it (the dots at 188) */
+#define SPL_CX (120 * 16)                           /* the first cell's centre (Q4) */
+#define SPL_CY (108 * 16)
 static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "by Juan Jiant"};
-static uint8_t spl_anim, spl_clr;                   /* main.c: 1 = the splash animated (splash_write) */
+static uint8_t spl_anim, spl_end;                   /* main.c: 1 = the splash animated (splash_write); 1 = its last picture drawn */
 /* an antialiased disc: centre (cx, cy) and radius r in Q4 (1/16 px), c over the canvas at strength a (0..256) */
 static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c, int32_t a)
 {
@@ -1833,64 +1838,80 @@ static __attribute__((noinline)) void spl_seg(int32_t x0, int32_t y0, int32_t x1
     for (s = 1; s <= n; s++)
         spl_disc(x0 + dx * s / n, y0 + dy * s / n, r, c, 256);
 }
-/* the six threads' edges (px; the screen's centre + 170 px at k * 60 + 23 degrees) */
-BTAPP_RO static const int16_t SPL_E[12] = {277, 186, 141, 289, -16, 222, -37, 54, 99, -49, 256, 18};
-/* the threads at ms (< SPL_IN; the screen in two bands): quadratics from the edges bowed 30 px aside, eased out onto
- * the logo's start (V10.8.35: in the image again, its edges still the Bluetooth segment's: without it, the screen dark that while) */
-static __attribute__((noinline)) void spl_threads(uint32_t ms)
+/* 1 - (1 - u)^3, u clamped (Q8) */
+static int32_t spl_ease(int32_t u)
 {
-    int32_t k, j, sx = 34 * 16, sy = (SPL_SY + 6 + 101) * 16, u = 256 - (int32_t)(ms * 256u / SPL_IN), e = 256 - u * u / 256 * u / 256;
-    for (j = 0; j < 2; j++) {
-        cv_begin(240, 120, T_BG);
-        cv_oy = -120 * j;
-        for (k = 0; k < 6; k++) {
-            int32_t ex = SPL_E[2 * k] * 16, ey = SPL_E[2 * k + 1] * 16, mx = ex + (sx - ex) * e / 256, my = ey + (sy - ey) * e / 256;
-            int32_t cx = (ex + mx) / 2 + (ey - 1920) * 3 / 17, cy = (ey + my) / 2 - (ex - 1920) * 3 / 17, t, x0 = ex, y0 = ey;
-            for (t = 0; t <= 16; t++) {
-                int32_t x = ((16 - t) * (16 - t) * ex + 2 * t * (16 - t) * cx + t * t * mx) / 256,
-                        y = ((16 - t) * (16 - t) * ey + 2 * t * (16 - t) * cy + t * t * my) / 256;
-                spl_seg(x0, y0, x, y, 13, TRK_COL[k]);
-                x0 = x; y0 = y;
-            }
+    u = 256 - clamp(u, 0, 256);
+    return 256 - ((u * u >> 8) * u >> 8);
+}
+/* a cell about (cx, cy) (Q4): isotherms 0 .. 4 (c given: 0 only), each a Cassini oval along SIG_ROT (half-separation a,
+ * size b, px Q2; the j-th 20% smaller, the 5th the nucleus; a 0: a circle, a > b: two, each closed through the centre as
+ * the lemniscate is), rippled at phase ph, in heat_col's colour hot * (40 + 60 j) / 256 (or all c). (form_isqrt:
+ * clay_form.c's, out of line already) */
+static __attribute__((noinline)) void spl_cell(int32_t cx, int32_t cy, int32_t a, int32_t b, int32_t hot, uint32_t ph, uint16_t c)
+{
+    int32_t j, k, x0 = 0, y0 = 0;
+    for (j = 0; j <= (c ? 0 : 4); j++) {
+        int32_t s = 256 - j * 51, A2 = (a * s >> 8) * (a * s >> 8), B2 = (b * s >> 8) * (b * s >> 8);
+        uint16_t col = c ? c : heat_col(hot * (40 + 60 * j) >> 8);
+        for (k = 0; k <= 64; k++) {
+            uint32_t th = SIG_ROT + (uint32_t)k * 1024u, t = (uint32_t)k * 2048u;   /* (t: twice the angle off the axis) */
+            int32_t as = A2 * og_sin(t) >> 15, q = B2 * B2 - as * as, r = (A2 * og_cos(t) >> 15) + (int32_t)form_isqrt((uint32_t)(q < 0 ? 0 : q)), x, y;
+            r = (int32_t)form_isqrt((uint32_t)(r < 0 ? 0 : r)) * (256 + (og_sin(th * 6u + ph + (uint32_t)j * 10430u) * 13 >> 15)) >> 6;
+            x = cx + (r * og_cos(th) >> 15);
+            y = cy + (r * og_sin(th) >> 15);
+            if (k)
+                og_line(x0, y0, x, y, col);
+            x0 = x; y0 = y;
         }
-        cv_oy = 0;
-        if (j)
-            spl_lines(SPL_TY - 120);
-        cv_blit(0, (uint32_t)(120 * j));
     }
+}
+/* the logo's point i (Q4): x, y in *y */
+static __attribute__((noinline)) int32_t spl_pt(int32_t i, int32_t *y)
+{
+    *y = (SPL_SY + 6 + (SIG_PTS[2 * i + 1] & 127)) * 16;
+    return ((240 - SIG_W) / 2 + SIG_PTS[2 * i]) * 16;
 }
 /* the splash at ms (>= SPL_WRITE: whole) */
 static void splash_at(uint32_t ms)
 {
-    int32_t i, k, x0 = 0, y0 = 0, sx = 34 * 16, sy = (SPL_SY + 6 + 101) * 16;
-    if (ms < SPL_IN) {
-        if (bt_hw_seg())
-            spl_threads(ms);
-        return;
-    }
-    ms -= SPL_IN;
-    if (!spl_clr) {                                     /* (the threads' last picture away) */
-        spl_clr = 1;
-        lcd_fill(0, 0, 240, 240, T_BG);
-    }
-    cv_begin(240, SIG_H + 12, T_BG);                    /* the logo up to point n: the pen along its strokes */
+    int32_t i, k, x, y, x0 = 0, y0 = 0, m = (int32_t)ms, u = clamp((m - (int32_t)SPL_GO) * 94 >> 8, 0, 256),   /* (/ SPL_LOGO) */
+            w = spl_ease((m - (int32_t)SPL_SPLIT) * 262 >> 8);                                                  /* (/ 250 ms) */
+    cv_begin(240, SIG_H + 12, T_BG);                    /* the cell, the logo */
     cv_oy = -SPL_SY;
-    k = ms >= SPL_LOGO ? SIG_N : SIG_N * (int32_t)ms / (int32_t)SPL_LOGO;
-    for (i = 0; i < k; i++) {
-        int32_t x = ((240 - SIG_W) / 2 + SIG_PTS[2 * i]) * 16, y = (SPL_SY + 6 + (SIG_PTS[2 * i + 1] & 127)) * 16;
+    for (i = 0; i < SIG_N; i++) {                       /* both written at once: "jiant" up to its u, "bio" up to its */
+        x = spl_pt(i, &y);
         if (SIG_PTS[2 * i + 1] & 128) { x0 = x; y0 = y; }   /* (a stroke's start) */
-        spl_seg(x0, y0, x, y, 30, heat_col(24 + i * 220 / SIG_N));
+        if (i < SIG_J * u >> 8 || (i >= SIG_J && i < SIG_J + ((SIG_N - SIG_J) * u >> 8)))
+            spl_seg(x0, y0, x, y, 30, heat_col(24 + i * 220 / SIG_N));
         x0 = x; y0 = y;
     }
-    if (k < SIG_N && k)                                 /* the pen's tip */
-        spl_disc(x0, y0, 36, T_TEXT, 256);
-    if (ms < 300u)                                      /* the flash at its start */
-        spl_disc(sx, sy, 128 - (int32_t)ms * 2 / 5, 0xFFFFu, 256 - (int32_t)ms * 256 / 300);
+    for (k = -1; k <= 1 && u < 256; k += 2) {           /* the cell, born, stretched, split; then its daughters: to the two
+                                                         * starts, then at the pens' tips, spent */
+        int32_t ox = SPL_CX + k * (538 * SIG_EX >> 15), oy = SPL_CY + k * (538 * SIG_EY >> 15), a = 0, b, hot = 240;
+        if (m < (int32_t)SPL_SPLIT) {
+            b = 120 * spl_ease(m * 252 >> 8) >> 8;      /* (b: 30 px in 260 ms; a: 1.12 b, from 300 ms, in 400) */
+            a = (b * 287 >> 8) * spl_ease((m - 300) * 164 >> 8) >> 8;
+            x = SPL_CX; y = SPL_CY; hot = 160 + (m >> 3); k = 1;   /* (warming; one) */
+        } else {
+            x = spl_pt(k < 0 ? SIG_J * u >> 8 : SIG_J + ((SIG_N - SIG_J) * u >> 8), &y);   /* (u < 256: inside its word) */
+            x = ox + ((x - ox) * w >> 8);
+            y = oy + ((y - oy) * w >> 8);
+            b = 64 - ((24 * w + 28 * u) >> 8);
+        }
+        spl_cell(x, y, a, b, hot, ms * 116u, 0);
+    }
+    if ((uint32_t)(ms - 560u) < 200u)                   /* the flash at the cut */
+        spl_disc(SPL_CX, SPL_CY, 16 + ((760 - m) * 123 >> 8), 0xFFFFu, (760 - m) * 328 >> 8);
     cv_oy = 0;
     cv_blit(0, SPL_SY);
-    cv_begin(240, 52, T_BG);                            /* the six dots, the lines */
-    for (k = 0; k < 6; k++)
-        spl_disc((70 + 20 * k) * 16 + 8, 8 * 16 + 8, clamp((int32_t)ms - 700 - k * 60, 0, 200) * 48 / 200, TRK_COL[k], 256);
+    cv_begin(240, 52, T_BG);                            /* the six dots budding, each in its membrane; the lines */
+    for (k = 0; k < 6; k++) {
+        u = clamp((m - 1250 - k * 60) * 328 >> 8, 0, 256);   /* (each in 200 ms) */
+        if (u && u < 256)
+            spl_cell((70 + 20 * k) * 16 + 8, 8 * 16 + 8, 0, 12 + ((256 - u) >> 5), 0, 0, TRK_COL[k]);
+        spl_disc((70 + 20 * k) * 16 + 8, 8 * 16 + 8, u * 3 >> 4, TRK_COL[k], 256);
+    }
     spl_lines(SPL_TY - 180);
     cv_blit(0, 180);
 }
@@ -1908,6 +1929,11 @@ static void splash_write(uint32_t ms)
     if ((int32_t)ms < 0)                                /* (V10.8.20: the emulator's first 30 ms came in below 0, as the
                                                          * end: its last picture, without the lines, and no more) */
         ms = 0;
+    if (ms >= SPL_WRITE) {                              /* (the hold: its picture once) */
+        if (spl_end)
+            return;
+        spl_end = 1;
+    }
     splash_at(ms);
     lcd_sync();
 }

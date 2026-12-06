@@ -92,7 +92,7 @@ bm_sx_put 124 bt att_midi_in
 bn_on 52 text
 bn_set 52 text str_cpy
 boot_lz4 144 text
-boot_splash 92 text fm1_delay_ms lcd_sync master_poll splash_at
+boot_splash 116 text fm1_delay_ms lcd_sync master_poll splash_at
 bs_rssi 64 bt
 bt_air_tap 36 text sw_heard
 bt_cal_tick 320 text ui_message
@@ -1613,11 +1613,13 @@ song_stage 1824 text eng_live fit_valid fm6_sanitize fm6_unpack memcpy memset pa
 sound_name 74 text str_cpy trk_engp user_of
 sound_put 338 text dx_kit_ok dx_take fm6_adopt fm6_set_patch fm6_unpack load_begin load_end memcpy param_desc_of param_fit param_kept proj_fm4 proj_phys_gone tsel_p
 sp_chain 56 text
+spl_cell 288 text form_isqrt heat_col og_cos og_line og_sin
 spl_disc 188 text og_plot
-spl_lines 80 text cv_text_in
-spl_seg 96 text spl_disc
-spl_threads 354 text cv_begin cv_blit spl_lines spl_seg
-splash_at 424 text bt_hw_seg cv_begin cv_blit heat_col scr_fill spl_disc spl_lines spl_seg spl_threads
+spl_ease 40 text
+spl_lines 76 text cv_text_in
+spl_pt 40 text
+spl_seg 92 text spl_disc
+splash_at 650 text cv_begin cv_blit heat_col spl_cell spl_disc spl_ease spl_lines spl_pt spl_seg
 split_cut 30 text
 split_field 34 text cur_page
 split_track 24 text
@@ -1867,7 +1869,7 @@ vc_q 26 text
 vcons_q6 32 text
 vd_note 42 text
 vel_at_route 54 text
-vel_cal_reset 72 text *
+vel_cal_reset 72 text
 vel_driven 272 text vel_map vel_take
 vel_lift 214 text
 vel_map 182 text

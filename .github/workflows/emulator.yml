@@ -303,6 +303,9 @@ jobs:
           cp web/fm1pkg.js web/fm1ota.js build/pages/studio/smk37/
           cp -r LICENSE LICENSES LICENSING.md build/pages/studio/smk37/
           cp -r web/studio/img build/pages/studio/img
+          # (studio) JIANT EAR, a separate sample firmware, as a beta: its own site built (web/ear/make_site.sh on its
+          # branch) and kept here whole: the emulator, the installer, the editor
+          if [ -d web/studio/ear ]; then cp -r web/studio/ear build/pages/studio/ear; fi
           # (videos) the presentation videos: Studio's home and the front page play them from here
           if [ -d web/studio/video ]; then cp -r web/studio/video build/pages/studio/video; fi
           # (studio) FM-1 Rescue's builder and base firmware for Studio's Rescue tab; its own page at rescue/

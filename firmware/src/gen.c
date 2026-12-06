@@ -3962,21 +3962,70 @@ static __attribute__((noinline)) uint32_t gen_draw_sig(void)
 }
 /* (V10.8.14, the owner's "partitura viva") GEN's panel: its four settings on the cards, the song under them as
  * ARRANGE draws it (ui_lzsave.c graph_score; no song yet: the sections), one line of state and what to press */
-/* (V10.8.39, the owner: "a light picture of a radio, the system's graphics' way") GEN 4's panel: its case, the speaker's
- * dots pulsing with the beat in the heat's colours, the dial's needle MOOD, its light RADIO; grey: off */
+/* (V10.8.39, the owner: "a light picture of a radio, the system's graphics' way") GEN 4's panel; (V10.8.92, the owner's
+ * RADIO B, ONDA) the music itself: the scope (512 samples, 128 points) wound round the knob, its heat the loudest track's
+ * role (each track against its own slow peak: an AGC each) turning with the beat, as large as the level; each kick (a
+ * DRUM track's BD lane struck) leaves a ring spreading (0.4 s, three at most); the loudest track named, the dial's needle
+ * MOOD, RADIO n. Grey and still: off. Its state in vxs.wv's tail (no creature draws on GEN 4; no global moves); its cost
+ * only while GEN 4 is shown (~140 short lines a frame) */
+#define GRV_RK ((uint16_t *)(void *)&vxs.wv[240])       /* the rings: when (fm1_ms, low 16 bits; 0 none) */
+#define GRV_AG ((uint16_t *)(void *)&vxs.wv[244])       /* each track's slow peak */
+#define GRV_KL vxs.wv[243]                              /* the kick's level last frame */
 static __attribute__((noinline)) void gen_radio(void)
 {
-    int32_t i, pl = grd.on && song.playing ? 255 - (int32_t)(beat_pos * 255u / beat_samples()) : -1;
-    uint16_t c = grd.on ? T_TEXT : T_DIM, a = grd.on ? T_ACCENT : T_DIM;
-    char v[12];
-    cv_frame(20, 10, 200, 104, c);
-    for (i = 0; i < 35; i++) {
-        int32_t x = i % 7 - 3, y = i / 7 - 2;
-        cv_rect(64 + x * 10, 60 + y * 10, 5, 5, pl < 0 ? T_DIM : heat_col(pl - (x * x + y * y) * 16));
+    static const uint8_t RH[RL_N] = {175, 30, 130, 205, 160, 90};   /* (the roles' heats: DRUM BASS PAD LEAD ARP TEX) */
+    int32_t i, on = grd.on && song.playing, lv = 0, kick = 0, top = -1, tv = -1, h, px = 0, py = 0, cx = 64 * 16, cy = 62 * 16;
+    uint16_t c = grd.on ? T_TEXT : T_DIM, a = grd.on ? T_ACCENT : T_DIM, now = (uint16_t)fm1_ms;
+    uint32_t bp = on ? beat_pos * 256u / (beat_samples() | 1u) : 0u, w0 = scope_w - 512u, k;
+    char v[16];
+    for (i = 0; i < (int32_t)NTRK; i++) {               /* each track's peak against its own slow one */
+        track_t *t = &trk[i];
+        int32_t pk = t->peak, g = GRV_AG[i], q, q0;
+        t->peak = 0;
+        g = pk > g ? pk : g - (g >> 6);
+        GRV_AG[i] = (uint16_t)clamp(g, 0, 65535);
+        q = q0 = on && !t->p[P_MUTE] ? pk * 256 / (g > 2000 ? g : 2000) : 0;
+        if (q && trk_eng(t) == ENGI_DRUM) {             /* (the kick: the BD lane's envelope) */
+            drum_lane_t *K = drum_kit_of(t);
+            if (K && K[0].x.live) kick = clamp(K[0].x.ea >> 22, kick, 256);
+            q -= 64;                                    /* (the drums named only when nothing else sounds) */
+        }
+        lv = q0 > lv ? q0 : lv;
+        if (q > tv && pk > 300) { tv = q; top = i; }
+    }
+    lv = clamp(lv, 0, 256);
+    if (kick > 154 && GRV_KL < 77) {                    /* a kick: a ring (the oldest gives way) */
+        GRV_RK[2] = GRV_RK[1]; GRV_RK[1] = GRV_RK[0]; GRV_RK[0] = now | 1u;
+    }
+    GRV_KL = (int16_t)kick;
+    h = !on ? 60 : top >= 0 ? RH[gs.role[top] % RL_N] : 130;
+    for (i = 0; i < 3; i++)                             /* the rings: 14 .. 54 px, fading */
+        if (GRV_RK[i] && (uint16_t)(now - GRV_RK[i]) < 400u) {
+            int32_t e = (uint16_t)(now - GRV_RK[i]) * 100 / 400;
+            og_ring(cx, cy, 14 * 16 + e * 40 * 16 / 100, ux_mix(T_SURF, vk_heat(235), 100 - e));
+        }
+    {   /* the orbit: 24 +- 20 px with the level (still and flat: off or silent) */
+        int32_t pk = 600, s, r;
+        uint16_t col = 0;
+        for (k = 0; k < 512u; k += 2u) { s = scope_buf[(w0 + k) & (SCOPE_N - 1u)]; s = s < 0 ? -s : s; pk = s > pk ? s : pk; }
+        for (k = 0; k <= 128u; k++) {
+            uint32_t an = k * 512u;
+            s = on ? scope_buf[(w0 + (k & 127u) * 4u) & (SCOPE_N - 1u)] * 256 / pk : 0;
+            r = 24 * 16 + ((s * lv * 20) >> 12);
+            if (!(k & 3u)) col = vk_heat((h - 100 + (int32_t)(k * 200u / 128u) + (int32_t)bp * 200 / 256) & 255);
+            s = cx + ((og_sin(an) * r) >> 15);
+            r = cy - ((og_cos(an) * r) >> 15);
+            if (k) og_line_a(px, py, s, r, col, 115 + (lv * 141 >> 8));
+            px = s; py = r;
+        }
+        og_ring(cx, cy, 8 * 16, ux_mix(T_SURF, vk_heat(h), 50 + lv * 50 / 256));
+    }
+    if (top >= 0 && on) {
+        sound_name(&trk[top], v);
+        cv_text(124, 20, &AF_X, v[0] ? v : trk_engp(&trk[top])->name, vk_heat(h));
     }
     cv_rect(124, 48, 82, 2, c);
     cv_rect(124 + GMOOD * 4 / 5, 38, 3, 22, a);
-    cv_rect(198, 20, 8, 8, a);
     str_cpy(v, "RADIO ", sizeof v);
     fmt_int(v + 6, grd.rn);
     cv_text(124, 78, &AF_X, v, c);

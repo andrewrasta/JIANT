@@ -122,6 +122,9 @@ static struct { uint32_t stage; } felucca_dbg;
 #define FELUCCA_VERSION "TEST"
 #endif
 #ifndef UI_NO_DRIFT
+static int ut_wander = 1;                                 /* (V10.8.92) the creatures' wander (ui_engvis.c vx_draw): off where a
+                                                          * check measures a creature's ink at fixed pixels */
+#define VX_WANDER_ON ut_wander
 #define UI_NO_DRIFT 1                                    /* (0.6.61) no drifting granules: frames compared pixel by pixel */
 #endif
 #ifndef PF_MS                                            /* (0.6.58) no page name drawn: the tests read the screen */
@@ -13274,6 +13277,7 @@ static int test_engvis(void)
         set_engine_of(TSEL, 5);
         TSEL->p[P_VLANG] = LG_ES;
         go_title("EDIT 1");
+        ut_wander = 0;                                  /* (the tract's ink where it stands) */
         for (k = 0; k < 3u; k++) {
             const phon_t *P = &PHON[PH3[k]];
             vxs.init = 0;
@@ -13293,6 +13297,7 @@ static int test_engvis(void)
                 for (x = 88; x < 136u; x++)
                     ink[k] += host_screen[y * 240 + x] != host_screen[(LZ_GRAPH_Y + 15) * 240 + 200];
         }
+        ut_wander = 1;
         ok = chin[1][1] > chin[0][1] + 24 && chin[0][1] >= 54 * 16 && cond[0] < 14 * 16 - 16 && lips[1] < 40 &&
              vxs.art[6] > 200 && ink[2] > 20u && ink[1] < 4u && pul && wav;
         if (!ok) printf("  chin I %d,%d A %d,%d; ink A %u M %u; pulses %d waves %d\n", chin[0][0], chin[0][1], chin[1][0],

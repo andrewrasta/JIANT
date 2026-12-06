@@ -666,7 +666,7 @@ gdrum_clear_region 54 text gclear
 gdrum_hit 118 text gclear
 gen_acid 562 text dstep_tie gbass_root gch gchord gchord_starts giv gnote gpickw
 gen_amt_turn 44 text
-gen_arp 706 c2 clamp gch gchord_at gchord_starts gci gnote gr grr gseed gvo_mode step_set_ratchet
+gen_arp 734 text gch gchord_at gchord_starts gci gnd gnote gr grr gseed gvo_mode step_set_ratchet
 gen_bass 1484 bt dsounding dstep_tie gba_vary gbass_root gbass_tone gch gchord gchord_next gchord_starts gclear gen_acid gin_mode giv gkick glatin gnd gnote gpcm gr grr gseed gz_get memcpy
 gen_cards_bt 308 bt draw_column gen_value val_col
 gen_clean 108 text memcpy memset system_init

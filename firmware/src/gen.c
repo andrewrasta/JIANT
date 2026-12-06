@@ -1094,7 +1094,8 @@ BTAPP_FN static void gen_pads(track_t *t, uint32_t len)   /* (V10.7.56: the segm
 }
 
 /* ----------------------------------------------------------------------------------------------------- arp --- */
-C2_IN static void gen_arp(track_t *t, uint32_t len)   /* (the second code segment's: its only caller gen_role is the Bluetooth segment's) */
+static __attribute__((noinline)) void gen_arp(track_t *t, uint32_t len)   /* (GEN2: the app's, the second segment's room
+                                                         * for the form; its only caller gen_role the Bluetooth segment's) */
 {
     const garp_t *ap;
     uint32_t i, k = 0, idx = 0, a = gs.amt[GP_ARP], no = 0, last = 0xFFFFu, cnt = 0, rate, mask;
@@ -1138,7 +1139,8 @@ C2_IN static void gen_arp(track_t *t, uint32_t len)   /* (the second code segmen
         }
         o = ap->ord[k % no];
         j = (uint32_t)(o & 3) % cnt;
-        n[0] = c[j] + (o >= 4 ? 12 : 0);
+        n[0] = o == 8 ? gnd(c[cnt - 1u] + 1, 0) : c[j] + (o >= 4 ? 12 : 0);   /* (GEN2: 8 the tonic over the chord, the
+                                                         * counter-sequence's upper pedal) */
         while (n[0] > 79 + gs.reg) n[0] -= 12;            /* (V10.6z10: a section's register, gen_parts) */
         while (n[0] < 48 + gs.reg) n[0] += 12;
         gnote(&t->step[i], n, 1, idx % 4u == 0u || k % no == 0u ? 92 : 78, 0);

@@ -12,8 +12,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JIANT FM devices</title>
-<meta name="description" content="JIANT FM on the M-VAVE FM-1, the M-VAVE SMK-37 and the Akai MPC Sample, in your browser: pick a device, play it with its own panel.">
+<title>JIANT BIO devices</title>
+<meta name="description" content="JIANT BIO on the M-VAVE FM-1, the M-VAVE SMK-37 and the Akai MPC Sample, in your browser: pick a device, play it with its own panel.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22/%3E%3Crect x=%224%22 y=%224%22 width=%228%22 height=%228%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,12 +330,12 @@ footer .tm { flex-basis: 100%; letter-spacing: 0; }
 </div>
 <section class="plugins brk" aria-labelledby="plug-h">
   <p class="k" id="plug-h">Also: the plugins · coming soon</p>
-  <p>JIANT FM as a plugin for the <b>MPC standalones</b> (MPC OS 3.10.1+) and as <b>VST3, LV2 and a standalone app</b> for
+  <p>JIANT BIO as a plugin for the <b>MPC standalones</b> (MPC OS 3.10.1+) and as <b>VST3, LV2 and a standalone app</b> for
   Linux and Windows: the big CPUs' build, with the SAMPLE and GRAIN engines.</p>
   <nav class="devlinks" data-links="plugins" aria-label="Plugins: coming soon"></nav>
 </section>
 <footer>
-  <span>JIANT FM · Juan Jiant · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></span>
+  <span>JIANT BIO · Juan Jiant · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></span>
   <span><a href="index.html">FM-1 emulator alone</a> · <a href="https://github.com/juanjiant-bit/JIANT/tree/main/ports">The ports</a> ·
     DotGothic16, <a href="fonts/OFL.txt">SIL OFL 1.1</a></span>
   <span class="tm">M-VAVE, FM-1, SMK-37, Akai and MPC are trademarks of their owners; JIANT is not affiliated with or endorsed by
@@ -1237,7 +1237,7 @@ function buildMPC(stage) {
   el("rect", { x: 15, y: 27, width: 960, height: 306, rx: 8, fill: "#040307", stroke: "rgba(184,112,255,.3)", "stroke-width": 1.5 });
   el("rect", { x: 40, y: 331, width: 910, height: 2, fill: "url(#j-heat)", opacity: .7 });
   label(svg, 861, 82, "MPC SAMPLE", 15, MICH, "#6e6884").setAttribute("letter-spacing", ".1em");
-  label(svg, 861, 100, "running JIANT FM", 10, MONO, DIM);
+  label(svg, 861, 100, "running JIANT BIO", 10, MONO, DIM);
   // the meter (two columns of five, as heat) and the speaker: drawn, not wired
   [688, 714].forEach((x) => [0, 1, 2, 3, 4].forEach((r) =>
     el("rect", { x, y: 128 + r * 38, width: 16, height: 26, rx: 2, fill: heatAt(.85 - r * .18), opacity: .32 })));

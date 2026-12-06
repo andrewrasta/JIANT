@@ -179,8 +179,10 @@ static void hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *
     strncpy(pend[npend].s, s, 27);
     npend++;
 }
+static int hk_decor;                            /* GFX_HOOK_DECOR: a tube's or a pill's shapes, no cells */
 static void hk_cell(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
+    if (hk_decor) return;
     al_item_k(x0, y0, x1, y1, 1, "cell", 1);
     if (ncells < 64u) {
         cells[ncells][0] = (int16_t)x0; cells[ncells][1] = (int16_t)y0;
@@ -218,6 +220,7 @@ static void rules_cover(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 #define GFX_HOOK_BLIT(x, y, r0) hk_blit(x, y, r0, cv_w, cv_h)
 #define GFX_HOOK_BEGIN() (npend = ncells = 0, al_flush())
 #define GFX_HOOK_CELL(x0, y0, x1, y1) hk_cell(x0, y0, x1, y1)
+#define GFX_HOOK_DECOR(on) (hk_decor = (on))
 #define GFX_HOOK_RULE(x, y, w, h) hk_rule(x, y, w, h)
 static uint32_t nink;                           /* GFX_HOOK_INK: inks drawn on their own colour */
 static void hk_ink(uint16_t ink, uint16_t bg);

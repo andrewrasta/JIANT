@@ -40,12 +40,10 @@ static int heat_on(int32_t ratio) { return settings.palette == UI_JIANT_INDEX &&
                                                          * the beings, the notes and the bars in all seven) */
 /* (V10.7.7) a level bar filled w of its full length fw: in the thermal palette cold to hot along the length (PROX's and
  * SWARM's FAR .. NEAR), else plain c */
-static __attribute__((noinline)) void heat_bar(int32_t x, int32_t y, int32_t w, int32_t fw, int32_t h, uint16_t c)
-{
-    int32_t i;
-    if (fw <= 0) { if (w > 0) cv_rect(x, y, w, h, c); return; }
-    for (i = 0; i < w; i += 2)
-        cv_rect(x + i, y, w - i < 2 ? w - i : 2, h, heat_col(24 + i * 232 / fw));
+static void heat_bar(int32_t x, int32_t y, int32_t w, int32_t fw, int32_t h, uint16_t c)
+{                                                    /* (V10.8.94: a pill, gx_pill, round on the bar's middle row) */
+    if (fw <= 0) { if (w > 0) gx_pill(x, y + h / 2 - 3, w, 1000, c); return; }
+    gx_pill(x, y + h / 2 - 3, fw, w * 1000 / fw, 0);
 }
 static uint16_t card_heat(int32_t ratio, int bip)
 {
@@ -267,11 +265,11 @@ static void graph_sing(const track_t *t)
         cv_rect(dx - 2, dy - 3, 5, 7, dc);
     }
     cv_text(cx0, 96 - AF_X_CAP_Y, &AF_X, "V", T_DIM);    /* the voicing, the noise */
-    cv_rect(cx0 + 10, 98, cw - 10, 3, T_RAISE);
-    cv_rect(cx0 + 10, 98, (cw - 10) * clamp(nv, 0, 100) / 100, 3, T_THEME);
+    cv_rrect(cx0 + 10, 97, cw - 10, 4, 2, T_RAISE, bg);   /* (V10.8.94: pills) */
+    cv_rrect(cx0 + 10, 97, (cw - 14) * clamp(nv, 0, 100) / 100 + 4, 4, 2, T_THEME, T_RAISE);
     cv_text(cx0, 108 - AF_X_CAP_Y, &AF_X, "N", T_DIM);
-    cv_rect(cx0 + 10, 110, cw - 10, 3, T_RAISE);
-    cv_rect(cx0 + 10, 110, (cw - 10) * clamp(nn, 0, 100) / 100, 3, T_ACCENT);
+    cv_rrect(cx0 + 10, 109, cw - 10, 4, 2, T_RAISE, bg);
+    cv_rrect(cx0 + 10, 109, (cw - 14) * clamp(nn, 0, 100) / 100 + 4, 4, 2, T_ACCENT, T_RAISE);
 }
 
 /* (V10.45) MORPH on ANALOG's PWM SYNC RING SAW3 PLS3: the wave itself over two cycles, as MORPH bends it (the user: it was
@@ -1099,20 +1097,16 @@ static void graph_drum(const track_t *t, int32_t sel)
     const drum_lane_t *K = drum_kit_of(t);
     int32_t morph = clamp(t->p[P_E0] + dx_mot_v, 0, 127), mx = 30 + morph * 180 / 127;   /* (0.5.1: X-MOD live) */
     uint32_t l;
-    cv_rect(30, 12, 180, 1, T_LINE);
-    cv_rect(30, 11, mx - 30, 3, heat_col(morph * 2));
+    gx_pill(30, 9, 180, morph * 1000 / 127, 0);         /* (V10.8.94: a pill, a ball at MORPH) */
+    (void)mx;
     cv_text(12, 8, &AF_S, "A", morph < 64 ? T_THEME : T_DIM);
     cv_text_r(226, 8, &AF_S, "B", morph >= 64 ? T_THEME : T_DIM, T_SURF);
     for (l = 0; l < 8u; l++) {
         int32_t x = 18 + (int32_t)l * 26, e = K && K[l].x.live ? K[l].x.ea >> 22 : 0, h = 4 + e * 66 / 256;
         int muted = dx_lane_muted(l);
-        cv_rect(x, 94 - 70, 16, 70, T_SURF);
-        cv_rect(x + 7, 24, 2, 70, T_LINE);
-        if (!muted)
-            cv_rect(x, 94 - h, 16, h, e ? heat_col(e) : T_DIM);
-        else {
+        gx_tube(x, 94, 16, 70, muted ? 0 : h * 1000 / 70, e ? 0 : T_DIM);   /* (V10.8.94: a tube) */
+        if (muted)
             cv_rect(x + 2, 58, 12, 1, T_DIM);
-        }
         cv_text_in(x - 4, 100, 24, &AF_S, drum_lane_abbr(t, l), sel == (int32_t)l ? T_THEME : muted ? T_DIM : T_MID, T_SURF);
     }
 }
@@ -1769,11 +1763,11 @@ static void track_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, ui
         cv_keycap(5, 22 + AF_S_CAP_Y + HALF_UP(AF_S_CAP_H - KC_H), KC_MUTE, T_KEY, T_INK, T_SURF);
     else
         cv_free_text(5, 22, &AF_S, b, mute ? T_DIM : sel ? T_TEXT : T_MID, T_SURF, CARD_W - 10);
-    cv_rrect(5, TSS_GY, gw, 3, 1, T_BG, T_SURF);
-    cv_rrect(5, TSS_GY, fx < 3 ? 3 : fx, 3, 1, hot == 1u ? T_ACCENT : vc, T_BG);
-    cv_rrect(5, TSS_MY, gw, 3, 1, T_RAISE, T_SURF);
+    gx_pill(5, TSS_GY - 2, gw, fx * 1000 / gw, hot == 1u ? T_ACCENT : mute ? vc : 0);   /* (V10.8.94: LEVEL a pill, the
+                                                         * meter a thin one that fills) */
+    cv_rrect(5, TSS_MY + 1, gw, 4, 2, T_LINE, T_SURF);
     if (m)
-        cv_rrect(5, TSS_MY, m < 3 ? 3 : m, 3, 1, T_MID, T_RAISE);
+        cv_rrect(5, TSS_MY + 1, m < 4 ? 4 : m, 4, 2, T_MID, T_LINE);
     cv_blit((uint32_t)CARD_X(c - trk_base4()), graph_y());
 }
 /* (JIANT 0.6) the JIANT style's mixer: the six tracks side by side, 38 px each. The track's cushion (armed: a dot,
@@ -1791,65 +1785,55 @@ static __attribute__((noinline)) void track_col6(uint32_t c, uint32_t sel, uint3
                        int32_t rv, const char *b)
 {
     char v[8];
-    int32_t k, lv = (int32_t)lvl * 14 / 127, mt = ts.meter[c] * 14 / TS_MH, pw = T6_W - 8;
-    cv_begin(T6_W, H_GRAPH, T_BG);
-    cv_rect(0, 0, T6_W, H_GRAPH, T_SURF);               /* (CHANNELS HUD) its number a tag in its colour */
-    {
-        uint16_t nb = mute == 2u ? T_LINE : trk_num_col(c, sel);
-        char nn[2] = {(char)('1' + c), 0};
-        cv_rect(3, 4, 13, 14, nb);
-        cv_text_on(6, 5 + (14 - AF_S_CAP_H) / 2 - AF_S_CAP_Y, &AF_S, nn, c % 6u >= 4u && mute != 2u ? 0xFFFFu : 0x0000u, nb);
-    }
-    if (sel) {                                       /* (the one chosen: yellow corners) */
-        cv_rect(0, 0, 3, 1, HUD_YE); cv_rect(0, 0, 1, 3, HUD_YE); cv_rect(T6_W - 3, 0, 3, 1, HUD_YE); cv_rect(T6_W - 1, 0, 1, 3, HUD_YE);
-        cv_rect(0, H_GRAPH - 1, 3, 1, HUD_YE); cv_rect(0, H_GRAPH - 3, 1, 3, HUD_YE);
-        cv_rect(T6_W - 3, H_GRAPH - 1, 3, 1, HUD_YE); cv_rect(T6_W - 1, H_GRAPH - 3, 1, 3, HUD_YE);
-    }
-    if (st == 1u || st == 2u)                        /* armed: a dot (recording: red) */
-        cv_rrect(T6_W - 11, 10, 6, 6, 3, st == 1u ? T_REC : T_ACCENT, T_SURF);
+    int32_t k;
+    uint8_t hl = cv_halo;
+    cv_begin(T6_W, H_GRAPH, T_BG);                   /* (V10.8.94, JIANT BIO: no card; the name, a tube, its ball) */
     if (mute == 2u)
-        cv_text_in(2, 22, T6_W - 4, &AF_S, "OFF", T_DIM, T_SURF);
+        cv_text_in(0, 2, T6_W, &AF_S, "OFF", T_DIM, T_BG);
     else {
         char sn[13];
         uint32_t n;
         for (n = 0; b[n] && b[n] != ' ' && n < 12u; n++)
             sn[n] = b[n];
         sn[n] = 0;
-        while (n > 1u && text_w(&AF_S, sn) > T6_W - 7)
+        while (n > 1u && text_w(&AF_S, sn) > T6_W - 2)
             sn[--n] = 0;
-        cv_text_on(4, 22, &AF_S, sn, mute ? T_ACCENT : T_TEXT, T_SURF);
+        cv_text_in(0, 2, T6_W, &AF_S, sn, mute ? T_ACCENT : sel ? T_TEXT : T_MID, T_BG);
     }
-    if (cur_page()->id[0] == P_CHOR) {               /* GLO > MIX > SENDS: CHORUS DLY REV as cells */
-        static const char *const SN[3] = {"C", "D", "R"};
+    if (cur_page()->id[0] == P_CHOR) {               /* GLO > MIX > SENDS: CHORUS DLY REV as three tubes */
+        static const char SN[3] = {'C', 'D', 'R'};
         for (k = 0; k < 3; k++) {
-            int32_t v2 = trk[c].p[P_CHOR + (uint32_t)k] * 60 / 127, q;
-            for (q = 0; q < 12; q++)
-                cv_rect(4 + k * 10, 95 - q * 5, 8, 4, q * 5 < v2 ? (mute ? T_DIM : sel && hot == (uint32_t)k + 1u ? HUD_YE : heat_col(40 + q * 18)) : T_LINE);
-            cv_text(5 + k * 10, 106 - AF_X_CAP_Y, &AF_X, SN[k], T_TEXT);
+            char l[2] = {SN[k], 0};
+            gx_tube(5 + k * 10, 100, 8, 80, trk[c].p[P_CHOR + (uint32_t)k] * 1000 / 127, mute ? T_DIM : 0);
+            cv_text_in(4 + k * 10, 106 - AF_X_CAP_Y, 10, &AF_X, l, sel && hot == (uint32_t)k + 1u ? T_ACCENT : T_MID, T_BG);
         }
         cv_blit((uint32_t)T6_X(c), lz_on() ? graph_y() + 9u : Y_GRAPH);
         return;
     }
-    for (k = 0; k < 14; k++) {                       /* LEVEL: the meter a matrix, cold at the bottom, hot at the top */
-        int32_t sy = 95 - k * 4;
-        uint16_t sc = heat_col(20 + k * 220 / 13);
-        sc = mute ? (k < mt ? T_DIM : T_LINE) : k < mt ? sc : T_LINE;
-        cv_rect(4, sy, 12, 3, sc);
+    gx_tube(13, 88, 12, 68, (int32_t)lvl * 1000 / 127, mute ? T_DIM : 0);   /* LEVEL: the tube; the meter a thin one */
+    gx_tube(29, 88, 4, 68, mute ? 0 : ts.meter[c] * 1000 / (TS_MH - 2), T_MID);
+    {                                                /* the track's ball at the level, its number in it */
+        uint16_t nb = mute == 2u ? T_LINE : trk_num_col(c, sel);
+        int32_t by = 88 - 16 - (int32_t)lvl * 52 / 127;
+        char nn[2] = {(char)('1' + c), 0};
+        cv_halo = 1;
+        if (sel)
+            cv_rrect(9, by - 2, 20, 20, 10, T_ACCENT, T_BG);
+        cv_rrect(11, by, 16, 16, 8, nb, T_BG);
+        cv_halo = hl;
+        cv_text_in(11, by + CAP_IN(S, 16), 16, &AF_S, nn, mute == 2u ? T_MID : c % 6u >= 4u ? 0xFFFFu : 0x0000u, nb);
+        if (st == 1u || st == 2u)                    /* armed: a dot (recording: red) */
+            cv_rrect(1, 93, 6, 6, 3, st == 1u ? T_REC : T_ACCENT, T_BG);
     }
-    if (lvl)                                         /* the fader: a yellow line */
-        cv_rect(2, 98 - lv * 4, 16, 1, mute ? T_DIM : HUD_YE);
     if (lvl) {
         int32_t d = LEVEL_DB_X10_AT(lvl);
         fmt_int(v, (d + (d < 0 ? -5 : 5)) / 10);
     } else
         str_cpy(v, "OFF", sizeof v);
-    cv_text_in(17, 44, T6_W - 18, &AF_S, v, hot == 1u ? HUD_YE : lvl && !mute ? HUD_YE : T_DIM, T_SURF);
-    cv_text_in(17, 58, T6_W - 18, &AF_S, "dB", T_DIM, T_SURF);
-    for (k = 0; k < pw; k += 3) cv_pset(4 + k, 105, T_LINE);   /* PAN: a dotted line, a dot in its colour */
-    cv_rect(4 + pw / 2, 103, 1, 5, T_MID);
-    cv_rect(4 + pw / 2 + pan * (pw / 2) / 64 - 1, 102, 3, 7, mute ? T_DIM : hot == 2u ? HUD_YE : TRK_COL[c % 6u]);
-    for (k = 0; k < pw / 4; k++)                     /* the REV send: cells */
-        cv_rect(4 + k * 4, 113, 3, 3, k * 4 < rv * pw / 127 ? (mute ? T_DIM : heat_col(40 + k * 12)) : T_LINE);
+    cv_text_in(0, 90, T6_W, &AF_S, v, hot == 1u ? T_ACCENT : lvl && !mute ? T_TEXT : T_DIM, T_BG);
+    cv_rrect(4, 106, 30, 4, 2, T_RAISE, T_BG);        /* PAN: a dot on a pill, from the middle */
+    cv_rrect(4 + 12 + pan * 12 / 64, 104, 7, 7, 3, mute ? T_DIM : hot == 2u ? T_ACCENT : TRK_COL[c % 6u], T_BG);
+    gx_pill(4, 113, 30, rv * 1000 / 127, mute ? T_DIM : 0);   /* the REV send */
     cv_blit((uint32_t)T6_X(c), lz_on() ? graph_y() + 9u : Y_GRAPH);
 }
 static __attribute__((noinline)) void draw_tracks(void)

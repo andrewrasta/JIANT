@@ -103,8 +103,8 @@ static void graph_filter_lz(const track_t *t, const page_t *pg)
         ed_cap(10, 120, b, T_MID);
     }
     nd = r[3] * 20 / 1000;
-    for (k = 0; k < 20; k++)
-        cv_rect(110 + k * 6, 116, 4, 12, k < nd ? T_THEME : T_RAISE);
+    gx_pill(110, 119, 120, r[3], 0);                    /* (V10.8.94: a pill, no cells) */
+    (void)nd;
 }
 static void graph_voice_lz(const track_t *t, const page_t *pg)
 {
@@ -121,9 +121,9 @@ static void graph_voice_lz(const track_t *t, const page_t *pg)
         if (t->v[i].stage && t->v[i].stage < 4u)
             lv = (int32_t)(((int64_t)t->v[i].env * 196) >> 24);
         ed_cap(14, y, n, i < nv ? T_MID : T_DIM);
-        cv_rect(26, y, 202, 7, i < nv ? T_RAISE : T_LINE);
+        cv_rrect(26, y, 202, 7, 3, i < nv ? T_RAISE : T_LINE, cv_bg);   /* (V10.8.94: pills) */
         if (lv > 0)
-            cv_rect(26, y, lv, 7, heat_col(60 + lv));
+            cv_rrect(26, y, lv < 7 ? 7 : lv, 7, 3, heat_col(60 + lv), i < nv ? T_RAISE : T_LINE);
     }
     param_format(track_desc(t, P_VOICE), t->p[P_VOICE], b, &u);
     str_cat(b, pg->id[0] == P_ALLOC ? " \xB7 ALLOC " : " \xB7 PRIO ", 40 - str_len(b));
@@ -165,10 +165,8 @@ static void graph_focus_lz(const track_t *t)
     cv_text(8, 26, &AF_X, b, T_DIM);
     r = clamp(RATIO(d, enum_rank(d, t->p[P_E0 + k])), 0, 1000);
     fill = r * 220 / 1000;
-    for (px = 0; px < 220; px += 2)                     /* the bar: thermal to the value, dotted past it */
-        if (px < fill) cv_rect(10 + px, 50, 2, 18, heat_col(px * 256 / 220));
-        else if (!(px % 6)) cv_pset(10 + px, 59, T_LINE);
-    cv_rect(9 + fill, 45, 2, 28, HUD_YE);
+    gx_pill(10, 56, 220, r, 0);                         /* (V10.8.94) the bar: a pill, thermal to the value, its ball */
+    (void)px;
     if (j >= 0) {                                       /* MOD: its reach over the bar, its words */
         const param_desc_t *da = track_desc(t, P_M1AMT + 3u * (uint32_t)j);
         int32_t am = t->p[P_M1AMT + 3u * (uint32_t)j], sp = (am < 0 ? -am : am) * 220 / (da->max > 0 ? 2 * da->max : 1);
@@ -190,10 +188,10 @@ static void graph_focus_lz(const track_t *t)
         int32_t x = 6 + (int32_t)(i & 3u) * 57, y = 90 + (int32_t)(i >> 2) * 24;
         uint16_t bg = i == k ? tc : T_RAISE;
         r = di ? clamp(RATIO(di, enum_rank(di, t->p[P_E0 + i])), 0, 1000) : 0;
-        cv_rect(x, y, 54, 16, bg);
+        cv_rrect(x, y, 54, 16, 8, bg, cv_bg);
         if (di && di->label && di->label[0] != '-')
             cv_clip_text(x + 2, y + 3 - AF_X_CAP_Y + 2, &AF_X, di->label, i == k ? trk_ink(song.sel) : T_TEXT, bg, 50);
-        cv_rect(x, y + 18, 54 * r / 1000 + 1, 3, heat_col(r * 256 / 1000));
+        cv_rrect(x + 4, y + 18, 46 * r / 1000 + 3, 3, 1, heat_col(r * 256 / 1000), cv_bg);
     }
 }
 /* the lens's panel for EDIT's page pg (1), else 0 (its own) */

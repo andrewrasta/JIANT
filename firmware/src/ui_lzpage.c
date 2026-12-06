@@ -103,16 +103,15 @@ static __attribute__((noinline)) void graph_lfodest(const track_t *t, const page
         char b[16];
         if (!d)
             continue;
-        cv_rect(100, y, 132, 26, T_RAISE);
-        ed_cap(105, y + 4, d->label, T_MID);
+        ed_cap(105, y + 4, d->label, T_MID);            /* (V10.8.94: no row box; a pill from the middle) */
         param_format(d, *vp, b, &u);
         str_cat(b, u, 16 - str_len(b));
-        cv_text_r(228, y + 4 - AF_X_CAP_Y, &AF_X, b, T_TEXT, T_RAISE);
-        cv_rect(106, y + 17, 120, 2, T_LINE);
+        cv_text_r(228, y + 4 - AF_X_CAP_Y, &AF_X, b, T_TEXT, cv_bg);
+        cv_rrect(106, y + 16, 120, 6, 3, T_RAISE, cv_bg);
         if (w)
-            cv_rect(w < 0 ? 166 + w : 166, y + 16, w < 0 ? -w : w, 4, ux_mix(T_RAISE, T_THEME, 45));
+            cv_rrect(w < 0 ? 166 + w : 166, y + 16, (w < 0 ? -w : w) + 1, 6, 3, ux_mix(T_RAISE, T_THEME, 45), T_RAISE);
         if (live)
-            cv_rect(live < 0 ? 166 + live : 166, y + 16, live < 0 ? -live : live, 4, heat_col(110 + (live < 0 ? -live : live) * 3));
+            cv_rrect(live < 0 ? 166 + live : 166, y + 16, (live < 0 ? -live : live) + 1, 6, 3, heat_col(110 + (live < 0 ? -live : live) * 3), T_RAISE);
     }
 }
 static void mseq_cap(const track_t *t, const page_t *pg)

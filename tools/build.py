@@ -423,7 +423,8 @@ def late_fns():
              "gen_radio", "gen_tick", "gen_draw_sig", "bt_get", "hold_banner",
              "tl_do", "tl_stretch", "tl_repeat", "tl_motion_map", "seq_overlay", "tl_nudge", "nudge_key", "home_life", "up_value", "sel_poll", "tl_shape", "song_save_as", "undo_ui", "section_store", "param_format",
              "wv_span", "wv_span_add", "vx_draw", "vx_gchain",
-             "pk_load", "splash_at"}   # (V10.8.92) the Mitosis splash: its gap before form_fexp overflowed   # (V10.8.86) vx_draw: ADD's and WAVE's figures, its gap overflowed   # (V10.8.86) a REPEAT key's QUANT played as HOLD: its gap before perf_slot overflowed   # (V10.8.52) the save confirm and its undo   # (V10.8.49) SEQ TOOLS STRETCH SQUEEZE REPEAT   # (V10.8.39) GEN's radio: UI, past the tables   # (V10.8.26) the screen mirror's row check: past the tables
+             "pk_load", "splash_at",
+             "graph_lfodest", "fxg_slpitch"}   # (V10.8.94) the faders and bars as tubes and pills: their gaps before pd_setup and room_block overflowed   # (V10.8.92) the Mitosis splash: its gap before form_fexp overflowed   # (V10.8.86) vx_draw: ADD's and WAVE's figures, its gap overflowed   # (V10.8.86) a REPEAT key's QUANT played as HOLD: its gap before perf_slot overflowed   # (V10.8.52) the save confirm and its undo   # (V10.8.49) SEQ TOOLS STRETCH SQUEEZE REPEAT   # (V10.8.39) GEN's radio: UI, past the tables   # (V10.8.26) the screen mirror's row check: past the tables
     for f in LATE_SRC:
         names |= set(re.findall(r"^static [^;=()]*?\b(\w+)\((?![^)]*\)\s*;)", (FW / "src" / f).read_text(), flags=re.M))
     return names

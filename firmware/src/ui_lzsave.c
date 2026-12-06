@@ -83,8 +83,7 @@ static __attribute__((noinline)) void graph_lz_tools(void)
         if (c == 3u) { str_cpy(b, "ROW ", sizeof b); fmt_int(b + 4, (int32_t)ui.song_row + 1); }
         cv_text(94, y + 15, &AF_X, c == 3u ? b : str_nth(ON, (unsigned)(c)), sel ? T_MID : T_DIM);
     }
-    cv_rect(4, (int32_t)h - 20, 232, 6, T_RAISE);        /* OCT+ held: the bar */
-    if (hold > 0) cv_rect(4, (int32_t)h - 20, hold > 232 ? 232 : hold, 6, col);
+    gx_pill(4, (int32_t)h - 20, 232, hold > 0 ? (hold > 232 ? 232 : hold) * 1000 / 232 : -1, col);   /* OCT+ held: the bar */
     if (ui.act > 1u) cv_text_in(4, (int32_t)h - 11, 232, &AF_X, "HOLD OCT+", T_MID, T_SURF);   /* (V10.8.27: hints cut) */
 }
 /* the song's length and END ("120 BARS . LOOP") into b (24) */

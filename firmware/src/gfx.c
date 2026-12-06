@@ -50,6 +50,10 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #ifndef GFX_HOOK_CELL
 #define GFX_HOOK_CELL(x0, y0, x1, y1) ((void)0)    /* a cell, card, row or button (cv_rrect): a box touching it lies inside it */
 #endif
+#ifndef GFX_HOOK_DECOR
+#define GFX_HOOK_DECOR(on) ((void)0)               /* (V10.8.94) the rounded shapes drawn while on are a picture (a tube,
+                                                    * a pill), not cells */
+#endif
 #ifndef GFX_HOOK_INK
 #define GFX_HOOK_INK(ink, bg) ((void)0)            /* a text, icon or keycap label's ink and what it is drawn on */
 #endif

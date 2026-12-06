@@ -6197,9 +6197,10 @@ static int test_bughunt_ui2(void)
             turn(EN_K1 + k, 1);                                       /* (K4 right: the DJ FILTER, a high-pass) */
             ui.force = 1; frame();
             a[k][0] = 0;                                              /* (V10.8.16, BYTE's CHANNELS HUD: LEVEL's dB always yellow) */
-            a[k][1] = hudye_in(X + 4, Y + 100, X + 37, Y + 110);      /* PAN: its dot yellow while turned */
+            a[k][1] = accent_in(X + 4, Y + 102, X + 37, Y + 112);     /* PAN: its dot in the accent while turned (V10.8.94:
+                                                         * JIANT BIO, was BYTE's yellow) */
             a[k][2] = accent_in(X + 4, Y + 112, X + 37, Y + 117);     /* REV (codex/coherence: no knob of MIXER's) */
-            a[k][3] = accent_in(X + 4, Y + 22, X + 37, Y + 37);       /* the name (in the accent: muted) */
+            a[k][3] = accent_in(X + 1, Y + 2, X + 37, Y + 16);        /* the name (in the accent: muted; V10.8.94 at the top) */
             if (k == 3u)
                 ok &= song.g[G_BPM] == 121 && !trk[0].p[P_MUTE];   /* (V10.37: KNOB 4 the tempo) */
         }
@@ -11559,8 +11560,8 @@ static int test_large(void)
     frame();
     ok = ui.home && large_kind() == LK_TALL && card_y() == LZ_LG_CARD_Y && card_h() == LG_CARD_H && graph_y() == LZ_LG_Y_GRAPH &&
          strip_kind() == SK_SCOPE;
-    ok &= lg_px(CARD_X(0), LZ_LG_CARD_Y + 40) != T_BG && lg_px(30, LZ_LG_CARD_Y + 40) == T_BG;   /* a card where the gap was
-                                                         * (V10.7.23: its line, no fill) */
+    ok &= lg_px(CARD_X(0), LZ_LG_CARD_Y + 40) == T_BG && lg_px(30, LZ_LG_CARD_Y + 40) == T_BG;   /* (V10.8.94, JIANT BIO:
+                                                         * no card line, no fill; V10.7.23 had its line) */
     ok &= lg_px(30, LZ_LG_Y_GRAPH - 2) == T_BG;                   /* (a gap over the strip) */
     ok &= lg_px(30, LZ_LG_Y_GRAPH + 1) == T_BG;                   /* (the strip: no panel box, the picture on the background) */
     for (c = 0; c < 4u; c++)                                      /* each column's K pill, over its knob */

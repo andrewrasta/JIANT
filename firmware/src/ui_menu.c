@@ -335,7 +335,6 @@ BTAPP_FN static void bt_prox_panel(const aafont_t *fx, const aafont_t *fm, const
     int32_t p = mod_prox;
     cv_text(10, 6 - AF_X_CAP_Y, fx, BPS(0), T_THEME);
     cv_text_r(228, 6 - AF_X_CAP_Y, fx, BPS(1), T_DIM, T_SURF);
-    cv_rect(10, 18, 220, 14, T_RAISE);
     heat_bar(10, 18, p * 220 / 32767, 220, 14, T_ACCENT);   /* (V10.7.7: cold to hot, the thermal palette) */
     fmt_int(b, p * 100 / 32767);
     str_cat(b, BPS(13), 2);

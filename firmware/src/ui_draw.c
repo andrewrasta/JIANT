@@ -263,7 +263,7 @@ static uint16_t head_title(char *b)
         str_cpy(b, "TRACK 1 / ", 40);
         b[6] = (char)('1' + song.sel % NTRK);
         str_cpy(b + 10, trk_engp(TSEL)->name, 16);
-        return trk_col(song.sel);
+        return T_MID;
     }
     b[0] = 'T';
     b[1] = (char)('1' + song.sel % NTRK);
@@ -365,7 +365,7 @@ static void draw_head(void)
     cv_begin(240, H_HEAD, T_BG);
     if (!ui.menu) {                                     /* (0.8.9) the track's box, as the 0.6 had it */
         char n[2] = {(char)('1' + song.sel % NTRK), 0};
-        cv_rrect(HEAD_TK_X, HEAD_MID - 6, 13, 13, 3, trk_col(song.sel), T_BG);   /* (V10.8.10: the track's colour) */
+        cv_rrect(HEAD_TK_X, HEAD_MID - 6, 13, 13, 6, trk_col(song.sel), T_BG);   /* (V10.8.10: the track's colour; V10.8.94 a ball) */
         GFX_HOOK_ALIGN(HEAD_TK_X, HEAD_MID - 6, HEAD_TK_X + 13, HEAD_MID + 7, AL_HV, "header track number in its box");
         cv_text_in(HEAD_TK_X, HEAD_XY, 13, &AF_X, n, 0x0000u, trk_col(song.sel));
     }
@@ -388,10 +388,8 @@ static void draw_head(void)
     }
     if (!msg && (chain.running || song.octave))
         r = head_group() - 6;
-    if (!msg && head_trk()) {                          /* (V10.8.10) the track's bar: BPM .. load, its colour */
-        cv_rrect(lx + 6, HEAD_MID - 8, r - lx - 6, 17, 4, tc, T_BG);
-        cv_text_in(lx + 6, HEAD_XY, r - lx - 6, &AF_X, ttl, trk_ink(song.sel), tc);
-    } else if (!msg) {                                 /* the centre's words on x 120, between the BPM and the right */
+    if (!msg) {                                        /* (V10.8.94, JIANT BIO: plain words on every page; the track's
+                                                         * colour bar gone, its ball at the left says it) */                                 /* the centre's words on x 120, between the BPM and the right */
         int32_t w = text_w(&AF_X, ttl), x = 120 - HALF_UP(w), l = lx + 8;
         if (x + w > r) x = r - w;
         if (x < l) x = l;
@@ -485,8 +483,7 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
     char k[3] = {'K', (char)('1' + c), 0};
     uint32_t ic = mot ? ICON_X_MOTION : icon, isz = 16u;
     cv_begin(COL_W, LG_CARD_H, T_BG);
-    card_line(0, 0, COL_W, LG_CARD_H, 4, label[0] || val[0] ? vc : T_LINE, 1 + (hot && vc != T_DIM));   /* (V10.7.23:
-                                                         * no box, its line) */
+    /* (V10.8.94, JIANT BIO: no box, no line; the gauge a pill with its ball) */
     {   /* the knob: "K1" .. "K4" on a pill */
         uint16_t fill = hot ? T_ACCENT : label[0] || val[0] ? T_KEY : T_DIM;
         mw = ink_w(&AF_M, k) + 10;
@@ -537,20 +534,17 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
         GFX_HOOK_ALIGN(0, 0, COL_W, 0, AL_H, "large card unit centred");
         cv_text_in(0, LG_UY, COL_W, &AF_S, unit, T_MID, T_BG);
     }
-    if (ratio >= 0) {
-        int32_t gw = COL_W - 10, fx = ratio * gw / 1000;
-        cv_rrect(5, LG_GY, gw, 3, 1, T_LINE, T_BG);
-        cv_rrect(5, LG_GY, fx < 3 ? 3 : fx, 3, 1, hot ? T_ACCENT : vc == T_DIM ? T_DIM : gauge_col(ratio), T_LINE);
-    }
+    if (ratio >= 0)
+        gx_pill(5, LG_GY - 1, COL_W - 10, ratio, hot ? T_ACCENT : vc == T_DIM ? T_DIM : heat_on(ratio) ? 0 : gauge_col(ratio));
     cv_blit((uint32_t)CARD_X(c), card_y());
 }
 
 /* one card = one knob (V10.8.93, JIANT BIO: a ball; was [icon] LABEL / value unit / gauge in a card's line): a disc filled
  * with the value's heat (knob_col; another palette the knob's colour), the value centred on it in black or the text's
- * colour by the fill's luminance (M for three characters, else S; wider: a pill), the unit after the label ("ATK\xB7MS")
- * or, where that is too wide, after the value; the label under it (AF_X, MID; THEME driven by MOTION or armed); a white
+ * colour by the fill's luminance (M for three characters, else S; wider: a pill), the unit after the label ("ATK\xB7MS";
+ * V10.8.94 always there, a long label cut for it, never in the ball); the label under it (AF_X, MID; THEME driven by MOTION or armed); a white
  * satellite round it from 7 o'clock (0) to 5 (1000) (a pill: along its top). A name, a mode, no gauge or a knob dimmed:
- * a dark ball (RAISE) in the value's colour. The knob just turned: a thin ACCENT ring (THEME: driven, armed) and its
+ * a dark ball (LINE) in the value's colour. The knob just turned: a thin ACCENT ring (THEME: driven, armed) and its
  * outline swelling in five lobes. An action ("[OCT+]"): a ring with the keycap in it. Redrawn only when it changed (the
  * colours and the satellite's step in its cache key); the value's digits roll in its strip. vc: the value's colour
  * (T_THEME, T_DIM inactive, T_ACCENT the knob just turned) */
@@ -618,7 +612,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     uint32_t kind = large_kind();                       /* MENU > LARGE: tall (draw_column_tall), or the label in M */
     uint8_t sig;
     uint16_t lc = arm || mot ? T_THEME : T_MID, bc, ink;
-    int32_t x, uw = 0, ch = (int32_t)card_h(), ry = ROLL_Y, bw, i;
+    int32_t x, ch = (int32_t)card_h(), ry = ROLL_Y, bw, i;
     const aafont_t *vf = &AF_M;
     uint32_t n, kn;
     int32_t kid = kc_tag(val, &kn);
@@ -629,8 +623,8 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
      * a mode (SAW, REST, "--"), no gauge or a dimmed knob: a dark ball in the value's colour */
     bc = ratio >= 0 && kid < 0 && (vc == T_THEME || vc == T_ACCENT || vc == T_TEXT) &&
          ((val[0] >= '0' && val[0] <= '9') || ((val[0] == '-' || val[0] == '+' || val[0] == '.') && val[1] >= '0' && val[1] <= '9'))
-         ? knob_col(c, ratio, card_bip) : T_RAISE;
-    if (bc != T_RAISE) {                                /* ink black or the text's colour, by the fill's luminance */
+         ? knob_col(c, ratio, card_bip) : T_LINE;   /* (V10.8.94: LINE, a dark ball that reads on black) */
+    if (bc != T_LINE) {                                /* ink black or the text's colour, by the fill's luminance */
         uint32_t y = ((bc >> 8) & 0xF8u) * 77u + ((bc >> 3) & 0xFCu) * 150u + ((bc << 3) & 0xF8u) * 29u;
         ink = y >= 140u * 256u ? T_INK : T_TEXT;
     } else
@@ -643,13 +637,13 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         unit = "";                                      /* "BPM 124 BPM", "USB OFF USB": the label says it */
     (void)icon;
     str_cpy(lb, label, sizeof lb);                      /* the label, and its unit after a dot where it fits ("ATK\xB7MS") */
-    if (unit[0]) {
+    for (n = str_len(label) + 1u; unit[0] && n > 1u; n--) {   /* (V10.8.94: the unit always in the label, never in the
+                                                         * ball: a label too long for it cut, "CHORU\xB7%") */
+        str_cpy(lb, label, n);
         str_cat(lb, "\xB7", sizeof lb - str_len(lb));
         str_cat(lb, unit, sizeof lb - str_len(lb));
-        if (text_w(&AF_X, lb) > COL_W - 6) {            /* (else in the ball, S, on the value's baseline) */
-            str_cpy(lb, label, sizeof lb);
-            uw = text_w(&AF_S, unit) + 3;
-        }
+        if (text_w(&AF_X, lb) <= COL_W - 4)
+            break;
     }
     str_cpy(key, label, 12);                            /* cache key: texts + colour + satellite */
     str_cat(key, "|", 2);
@@ -672,7 +666,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     key[n + 11] = 'A';
     key[n + 12] = (char)(curve == DJF_NOCURVE ? '#' : 0x80 | ((curve + 64) & 127));   /* (0.9.1) the DJ FILTER's curve */
     key[n + 13] = 0;
-    if (str_len(val) > 3u || text_w(vf, val) + uw > BALL_D - 6)   /* M for three characters, else S */
+    if (str_len(val) > 3u || text_w(vf, val) > BALL_D - 6)   /* M for three characters, else S */
         vf = &AF_S;
     sig = (uint8_t)str_hash(str_hash(song.sel + TSEL->eng_req * 4u + ux.gen * 64u + lz_on() * 16u, label), unit);
     snap = ui.force || sig != ui.roll[c].sig;           /* what the value is of: label, unit, track, engine, palette */
@@ -706,7 +700,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         cv_begin(COL_W, (uint32_t)ch, T_BG);
     }
     if (label[0] || val[0]) {
-        int32_t tw = text_w(vf, val) + uw;
+        int32_t tw = text_w(vf, val);
         bw = (tw + 12 > BALL_D ? tw + 12 : BALL_D) | 1; /* a ball, or a pill where the value is wider */
         if (bw > COL_W - 2)
             bw = COL_W - 2;
@@ -753,20 +747,16 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                     cv_bg = bc;
                     i = roll_text(c, i, ry - 1, val, ink, vf);
                 } else if (free || tw > bw - 6)         /* (a name: ellipsised where it must be) */
-                    i = cv_free_text(x + 3, ry + 2, vf, val, ink, bc, bw - 6 - uw);
+                    i = cv_free_text(x + 3, ry + 2, vf, val, ink, bc, bw - 6);
                 else
                     i = cv_text_on(i, ry + 2, vf, val, ink, bc);
-                if (uw) {
-                    GFX_HOOK_ALIGN(0, 0, 0, ry + 2 + AF_S.asc, AL_B, "card unit on its value's baseline");
-                    cv_text_on(i + 3, ry + 2, &AF_S, unit, ink, bc);   /* on the value's baseline (S) */
-                }
             }
             if (!strip && curve != DJF_NOCURVE)         /* (0.9.1) the DJ FILTER: its response, under the value */
                 djf_curve(HALF_UP(COL_W) - 12, BALL_CY + 8, 25, 5, curve, ink, ux_mix(bc, ink, 35));
         }
         if (!strip && lb[0]) {                          /* the label under it, small (AF_X), centred */
-            if (text_w(&AF_X, lb) > COL_W - 6)
-                cv_text_fit(2, BALL_LY - AF_X_CAP_Y, &AF_X, lb, lc, T_BG, COL_W - 5);
+            if (text_w(&AF_X, lb) > COL_W - 4)
+                cv_text_fit(2, BALL_LY - AF_X_CAP_Y, &AF_X, lb, lc, T_BG, COL_W - 4);
             else {
                 GFX_HOOK_ALIGN(0, 0, COL_W, 0, AL_H, "ball label centred");
                 cv_text_in(0, BALL_LY - AF_X_CAP_Y, COL_W, &AF_X, lb, lc, T_BG);

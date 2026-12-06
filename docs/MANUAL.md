@@ -707,6 +707,18 @@ the EDIT tap): clears the cursor step and its locks, the cursor on to the next (
 alone; on AUTO LIST, **DEL REC**: deletes the row's record). **REC** (while SEQ is held): CLEAR
 ALL. Knobs: LEN, DIV, SWING, GATE. These tools have no undo.
 
+**SEQ EDIT** (V10.8.52; SEQ held on a SEQ page, its roll or DRUM grid with the steps selected marked on top) — KNOB 1
+START, KNOB 2 END (A3: MOVE and WIDTH), KNOB 3 the ACTION, KNOB 4 its amount; step keys held on the roll, or B3–E4
+(BAR 1–4), select; G3 / OCT− ALL STEPS. **F#5** UNDO / REDO the last edit, named; C#5 / D#5 NUDGE the notes a 16th of a
+step earlier / later. (V10.8.92, the owner) **The moves are done by KNOB 4 itself**: **NUDGE, ROTATE, SHIFT, TRANSP,
+OCTAVE** (an offset) and **STRETCH** (x1 … x4) change the sequence at once, a detent at a time, and the selection goes
+with the notes (SHIFT carries it along, STRETCH grows it; TRANSP moves the notes up the roll, whose view follows them).
+While you turn, the card shows the turn's total (**+11**, **x3**); once the knob rests 1.5 s (or SEQ is held again) it
+reads **0** (STRETCH **x1**) and the next turn starts from the sequence as it is now. A turn is **one UNDO**: F#5 takes
+the whole turn back (and the selection with it), again brings it forward. STRETCH x2 → x3 within a turn is SQUEEZE /2,
+then STRETCH x3. The other actions (SQUEEZE, REPEAT, VEL RND, NOTE RND, HUMANIZE, THIN, STUTTER, ARP, MUTATE, GEN,
+RANDOM, PASTE …) keep KNOB 4 as a setting (a factor, a %, a grid, a genre) and are done with **OCT+ / D5**, one UNDO each.
+
 **REC** — F3 **CLEAR** the selected track's steps and automation (no dialog; UNDO can bring it back), G3 **CLICK**
 (OFF / REC / ON). KNOB 1: CLICK. (V10.7) REC held past HOLD and let go with **nothing else touched** is **UNDO** (held
 alone again: redo); once a key, knob, button or OCT is used while it is held, it is the REC layer as before.

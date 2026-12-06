@@ -737,6 +737,20 @@ siguiente (en NOTE con una nota en foco: solo esa nota; en AUTO LIST, **DEL REC*
 **REC** (con SEQ mantenido): CLEAR ALL. Perillas: LEN, DIV, SWING, GATE. Estas herramientas no tienen
 UNDO.
 
+**SEQ EDIT** (V10.8.52; SEQ mantenido en una página SEQ, su piano roll o la grilla DRUM con los pasos elegidos marcados
+arriba) — KNOB 1 START, KNOB 2 END (A3: MOVE y WIDTH), KNOB 3 la ACCIÓN, KNOB 4 su cantidad; los pasos se
+eligen manteniendo teclas de paso en el roll, o con B3–E4 (COMPÁS 1–4); G3 / OCT− TODOS LOS PASOS. **F#5** UNDO / REDO
+de la última edición, con su nombre; C#5 / D#5 NUDGE de las notas, un dieciseisavo de paso antes / después.
+(V10.8.92, pedido de Juan) **Los movimientos los hace el KNOB 4 mismo**: **NUDGE, ROTATE, SHIFT, TRANSP, OCTAVE**
+(un desplazamiento) y **STRETCH** (x1 … x4) cambian la secuencia al toque, de a un paso de perilla, y la selección va
+con las notas (SHIFT la lleva, STRETCH la agranda; TRANSP sube las notas en el roll, y la vista las sigue). Mientras
+girás, la tarjeta muestra el total del giro (**+11**, **x3**); cuando la perilla queda quieta 1,5 s (o volvés a
+mantener SEQ) vuelve a **0** (STRETCH **x1**) y el próximo giro arranca de la secuencia como quedó. Un giro es **un
+UNDO**: F#5 deshace el giro entero (y la selección vuelve con él), otra vez lo rehace. STRETCH x2 → x3 en el mismo giro
+es SQUEEZE /2 y después STRETCH x3. Las otras acciones (SQUEEZE, REPEAT, VEL RND, NOTE RND, HUMANIZE, THIN, STUTTER,
+ARP, MUTATE, GEN, RANDOM, PASTE …) siguen usando el KNOB 4 como ajuste (un factor, un %, una grilla, un género) y se
+hacen con **OCT+ / D5**, un UNDO cada una.
+
 **REC** — F3 **CLEAR** borra los pasos y la automatización de la pista seleccionada (sin diálogo; UNDO lo puede
 recuperar), G3 **CLICK** (OFF / REC / ON). KNOB 1: CLICK. (V10.7) REC mantenido más que HOLD y soltado **sin tocar
 nada más** es **UNDO** (solo otra vez: rehacer); si mientras lo mantenés usás una tecla, perilla, botón u OCT, es la

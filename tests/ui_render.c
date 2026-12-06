@@ -649,7 +649,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_BATT0, S_BATT1, S_BATT2, S_BATT3, S_BATT_USB, S_MOTION_REC, S_MOTION_OFF, S_MOTION_CARD, S_SONG_HOME,
        S_FX_PEEK, S_FX_HELD, S_FX_WAIT, S_FX_HARM, S_MENU_HOLD, S_MENU_LEDS, S_MENU_END, S_MENU_SYSTEM, S_MENU_SLIDE, S_MENU_PROX, S_MENU_PROX_OFF, S_REVERB, S_REVERB_RESO,
        S_GLO_PEEK, S_GLO_ACTIVE, S_GLO_EXT, S_SCL_PEEK, S_SCL_ACTIVE, S_EDIT_PEEK, S_EDIT_ACTIVE, S_EDIT_USER, S_EDIT_DRUM, S_LAYER_HINT, S_LAYER_LOCK, S_LAYER_LOCK_FX, S_LAYER_SONG, S_LAYER_SONG_CHAIN,
-       S_SEQ_TOOLS, S_SEQ_TOOLS_DRUM, S_SEQ_TOOLS_SONG,
+       S_SEQ_TOOLS, S_SEQ_TOOLS_DRUM, S_SEQ_TOOLS_SONG, S_SEQ_EDIT_SHIFT, S_SEQ_EDIT_TRANSP, S_SEQ_EDIT_REST,
        S_LENTE_PAT, S_LENTE_PAT_DRUM, S_LENTE_STRETCH, S_LENTE_BAR, S_LENTE_BAR_DRUM, S_LENTE_STEP, S_LENTE_STEP_COMP,
        S_LENTE_STEP_COMP2, S_LENTE_STEP_TIE, S_LENTE_STEP_REST, S_LENTE_STEP_DRUM, S_LENTE_BAR_LONG, S_LENTE_STEP_LONG,
        S_SEQ_BAR, S_SEQ_BAR_DRUM,
@@ -685,7 +685,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "perform_peek", "perform_held", "perform_wait", "perform_harm", "menu_hold", "menu_leds", "menu_end", "menu_system", "menu_slide", "menu_prox", "menu_prox_off", "reverb_spring", "reverb_reso",
     "layer_glo_peek", "layer_glo_active", "layer_glo_ext", "layer_scl_peek", "layer_scl_active", "layer_edit_peek",
     "layer_edit_active", "layer_edit_user", "layer_edit_drum", "layer_hint", "layer_lock", "layer_lock_fx", "layer_song", "layer_song_chain",
-    "layer_seq_tools", "layer_seq_tools_drum", "layer_seq_tools_song",
+    "layer_seq_tools", "layer_seq_tools_drum", "layer_seq_tools_song", "seq_edit_shift", "seq_edit_transp", "seq_edit_rest",
     "lente_pattern", "lente_pattern_drum", "lente_stretch", "lente_bar", "lente_bar_drum", "lente_step_note",
     "lente_step_comp", "lente_step_comp2", "lente_step_tie", "lente_step_rest", "lente_step_drum", "lente_bar_long",
     "lente_step_long", "seq_bar", "seq_bar_drum",
@@ -1472,6 +1472,23 @@ static void setup(int s)
     case S_SEQ_TOOLS: go_page(GR_ROLL); ui.layer = LAYER_SEQ; break;
     case S_SEQ_TOOLS_DRUM: drum(0); go_page(GR_ROLL); ui.lane = 2; ui.layer = LAYER_SEQ; break;
     case S_SEQ_TOOLS_SONG: drum(1); go_page(GR_ROLL); ui.lane = 5; chain.running = 1; ui.layer = LAYER_SEQ; break;
+    /* (V10.8.92) SEQ EDIT, KNOB 4 on a move: SEL 2-4 SHIFTed +3 (the selection drawn on 5-7 with its notes, the card
+     * +3 while the turn goes on); SEL 5-8 TRANSPosed +11 (the notes up, the view after them); the same at rest: 0 */
+    case S_SEQ_EDIT_SHIFT: case S_SEQ_EDIT_TRANSP: case S_SEQ_EDIT_REST: {
+        uint32_t i, k = s == S_SEQ_EDIT_SHIFT ? 3u : 11u;
+        go_page(GR_ROLL); ui.layer = LAYER_SEQ;
+        for (i = 0; i < 8u; i++) {
+            step_clear(&TSEL->step[i]);
+            TSEL->step[i].time = ST_NOTE; TSEL->step[i].n = 1; TSEL->step[i].vel = 100;
+            TSEL->step[i].note[0] = (uint8_t)(60 + (i * 5u) % 8u);
+        }
+        TSEL->p[P_SLEN] = 8; ui.bank = 0;
+        sel_of(song.sel) = (int16_t)(s == S_SEQ_EDIT_SHIFT ? 0x8000u | 3u << 8 | 1u : 0x8000u | 7u << 8 | 4u);
+        se_st = (int16_t)(s == S_SEQ_EDIT_SHIFT ? SE_SHIFT : SE_TRANSP); se_md = 0; se_ms = fm1_ms - 2000u;
+        for (i = 0; i < k; i++) se_knob(3, 1);
+        if (s == S_SEQ_EDIT_REST) se_ms = fm1_ms - 2000u;
+        break;
+    }
     /* (0.8.3) LENTE, SEQ's three levels: PATTERN (a LEN 64 line over four bars, the third edited, playing in the
      * second; a kit's 32; STRETCH), BAR (the roll over LEN 64; the grid), STEP (a chord, its second note in focus,
      * MICRO +3, an accent, an ARP, 60 %; COMP's and COMP 2's chips lit; a TIE holding it; a REST; a kit's hits) */

@@ -127,23 +127,41 @@ static uint32_t tl_fill(track_t *t, uint32_t len, uint32_t l)
 /* ------------------------------------------------- (V10.8.52) SEQ EDIT --- */
 /* The owner's SEQ EDIT (SEQ held on a SEQ page): the roll (DRUM: the lanes' grid) over KNOB 1 START, 2 END (A3: MOVE
  * and WIDTH), 3 the ACTION, 4 its amount; OCT+ (or D5) does it on the steps selected, or on the whole sequence while
- * none is (OCT- or G3: none). One UNDO point each (GLO + G4). The selection is the track's own (sel_of: its first | its
- * last << 8, bit 15 on; step keys held on the roll set it too, ui_input.c sel_poll): any SEQ page can read it (seq_sel) */
+ * none is (OCT- or G3: none). One UNDO point each (GLO + G4). (V10.8.92, the owner: "the modifiers should modify the
+ * sequence and the selection go back to zero") the moves (se_live: NUDGE ROTATE SHIFT TRANSP OCTAVE, an offset;
+ * STRETCH x1 .. x4) are done by KNOB 4 itself, a detent at a time, the selection with them; the amount says the turn's
+ * total, then 0 (STRETCH x1) once the knob rests SE_REST ms; a turn is one UNDO point (F#5: the selection back too).
+ * The selection is the track's own (sel_of: its first | its last << 8, bit 15 on; step keys held on the roll set it
+ * too, ui_input.c sel_poll): any SEQ page can read it (seq_sel) */
 enum { SE_STRETCH, SE_SQUEEZE, SE_REPEAT, SE_NUDGE, SE_ROTATE, SE_SHIFT, SE_REVERSE, SE_DUP, SE_COPY, SE_PASTE, SE_CLEAR,
        SE_CAUTO, SE_CSTEP, SE_VEL, SE_NOTES, SE_HUMAN, SE_TRANSP, SE_OCT, SE_THIN, SE_INVERT, SE_STUT, SE_ARP, SE_MUTATE,
        SE_GEN, SE_RAND, SE_N };   /* (V10.8.53, the owner) GENERATE in the selection (KNOB 4 the genre), RANDOM (its grid) */
 typedef struct { char nm[9]; int8_t lo, hi, def; char f; } se_t;
 static const se_t SE[SE_N] = {
-    {"STRETCH", 2, 4, 2, 'x'}, {"SQUEEZE", 2, 4, 2, '/'}, {"REPEAT", 2, 9, 2, 'x'}, {"NUDGE", -32, 31, 4, 'n'},
-    {"ROTATE", -15, 15, 1, 's'}, {"SHIFT", -16, 16, 1, 's'}, {"REVERSE", 0, 0, 0, 0}, {"DUP", 0, 0, 0, 0},
+    {"STRETCH", 1, 4, 1, 'x'}, {"SQUEEZE", 2, 4, 2, '/'}, {"REPEAT", 2, 9, 2, 'x'}, {"NUDGE", -32, 31, 0, 'n'},
+    {"ROTATE", -63, 63, 0, 's'}, {"SHIFT", -63, 63, 0, 's'}, {"REVERSE", 0, 0, 0, 0}, {"DUP", 0, 0, 0, 0},
     {"COPY", 0, 0, 0, 0}, {"PASTE", 0, 1, 0, 'p'}, {"CLEAR", 0, 0, 0, 0}, {"CLR AUTO", 0, 0, 0, 0},
     {"CLR STEP", 0, 0, 0, 0}, {"VEL RND", 5, 100, 25, '%'}, {"NOTE RND", 1, 7, 2, 's'}, {"HUMANIZE", 1, 16, 4, 'n'},
-    {"TRANSP", -12, 12, 1, 's'}, {"OCTAVE", -2, 2, 1, 's'}, {"THIN", 5, 100, 25, '%'},
+    {"TRANSP", -48, 48, 0, 's'}, {"OCTAVE", -8, 8, 0, 's'}, {"THIN", 5, 100, 25, '%'},
     {"INVERT", 0, 0, 0, 0}, {"STUTTER", 2, 4, 2, 'x'}, {"ARP", 0, 3, 0, 'a'}, {"MUTATE", 5, 100, 25, '%'},
     {"GEN", 0, 0, 0, 'g'}, {"RANDOM", 0, 3, 2, 'r'}};
 #define sel_of(k) (clay_sp[2u + (k) % NTRK])
 #define se_st (clay_sp[8])                              /* the ACTION | KNOB 1 / 2 MOVE and WIDTH << 7 */
 #define se_md (clay_sp[9])                              /* its amount */
+#define se_co (clay_sp[12])                             /* (V10.8.92) 1: the turn goes on, no UNDO point of its own */
+#define se_ok (clay_sp[13])                             /* .. se_do did it */
+#define se_sw (clay_sp[14])                             /* .. the selection before the last action (UNDO: it back) */
+#define SE_REST 1500u
+static uint32_t se_ms;                                  /* .. KNOB 4's last detent on a move */
+/* .. a move (the ACTION a)? 0 no; 1 at rest: its amount 0 (STRETCH x1), the turn over; 2 a turn going on */
+static __attribute__((noinline)) int se_live(uint32_t a)
+{
+    if (!((1u << SE_STRETCH | 1u << SE_NUDGE | 1u << SE_ROTATE | 1u << SE_SHIFT | 1u << SE_TRANSP | 1u << SE_OCT) >> a & 1u))
+        return 0;
+    if (fm1_ms - se_ms <= SE_REST) return 2;
+    se_md = a == SE_STRETCH;                            /* (SE[a].def: 0, STRETCH's x1) */
+    return 1;
+}
 
 /* track t's steps selected (lo, n): bit 15, inside LEN; else the whole sequence (0, len). 1 = a selection */
 static int seq_sel(const track_t *t, uint32_t *lo, uint32_t *n, uint32_t len)
@@ -198,6 +216,14 @@ static __attribute__((noinline)) const char *tl_nudge(track_t *t, int32_t d, uin
 }
 
 static uint32_t tl_reshape(track_t *t, int32_t k, uint32_t f, uint32_t lo, uint32_t n, uint32_t len);
+/* (V10.8.92) after b's words: the action's name, its amount, the steps, said ("STRETCH x2 5-8", "UNDO ..", "GEN ..") */
+static __attribute__((noinline)) void se_words(char *b, uint32_t a, uint32_t lo, uint32_t n)
+{
+    str_cat(b, SE[a].nm, sizeof SE[a].nm);              /* (after "UNDO ": 14 at most) */
+    if (SE[a].f) { str_cat(b, " ", 2); se_amt(a, b + str_len(b)); }
+    str_cat(b, " ", 2);
+    cp_say(b, lo, n);
+}
 /* action a (SE_*) with amount m on track t's selection (or all of it): 0 nothing done (said why) */
 static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
 {
@@ -208,9 +234,11 @@ static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
     const char *msg = 0;
     if (chain_busy()) { ui_message("SONG PLAYS: STOP IT TO EDIT"); return; }
     if (a == SE_CSTEP) { seq_clr_step(); return; }
-    if (a >= SE_NOTES && a != SE_HUMAN && a != SE_THIN && a != SE_STUT && a < SE_MUTATE && dr) { ui_message("NOTES ONLY"); return; }
+    if (dr && (1u << SE_NOTES | 1u << SE_TRANSP | 1u << SE_OCT | 1u << SE_INVERT | 1u << SE_ARP) >> a & 1u) {
+        ui_message("NOTES ONLY"); return; }
     clay_sp[10] = (int16_t)((a + 1u) | (uint32_t)(uint8_t)m << 8);   /* (the UNDO key's words: the last action) */
     clay_sp[11] = (int16_t)(lo | n << 6);
+    if (!se_co) se_sw = cp_sel;                         /* (V10.8.92: UNDO brings the selection back too) */
     if (a == SE_COPY || a == SE_DUP) {
         cp_add = cp_add_acc = 0;
         cp_copy((~(uint64_t)0 >> (NSTEP - n)) << lo);   /* ("COPY 5-8") */
@@ -240,17 +268,15 @@ static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
         c->genre = (uint8_t)m;
         c->seed = (uint16_t)tl_rnd(10000u);
         trackgen_make(lo, n);
-        str_cpy(b, "GEN ", sizeof b);
-        se_amt(a, b + 4);
-        str_cat(b, " ", 2);
-        cp_say(b, lo, n);
+        b[0] = 0;
+        se_words(b, a, lo, n);
         str_cpy(b, ui.msg, sizeof b - 6);
         str_cat(b, " #", 3);
         fmt_cat(b, c->seed);
         ui_message(b);
         return;
     }
-    undo_mark();                                        /* (one UNDO point each) */
+    if (!se_co) undo_mark();                            /* (one UNDO point each; a turn of KNOB 4 one) */
     tl_take(t);
     switch (a) {
     case SE_RAND: {                                     /* (V10.8.53) new notes on the grid KNOB 4 picks (1/4 .. 1/32: a
@@ -270,7 +296,7 @@ static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
     }
     case SE_STRETCH: case SE_SQUEEZE: case SE_REPEAT:
         if (a == SE_REPEAT && m > 8) m = (int32_t)((NSTEP - len + n) / n);   /* (FILL: as many as fit in 64) */
-        nl = m < 2 ? 0u : tl_reshape(t, a == SE_STRETCH ? 1 : a == SE_SQUEEZE ? -1 : 0, (uint32_t)m, lo, n, len);
+        nl = m < 2 ? (a == SE_STRETCH ? len : 0u) : tl_reshape(t, a == SE_STRETCH ? 1 : a == SE_SQUEEZE ? -1 : 0, (uint32_t)m, lo, n, len);
         if (!nl) { ui_message(a == SE_SQUEEZE ? "TOO SHORT" : "64 STEPS ALREADY"); return; }
         if (sel) sel_set(lo, lo + n - 1u + nl - len < NSTEP ? lo + n - 1u + nl - len : NSTEP - 1u);
         len = nl;                                       /* (the emptied: of the new LEN) */
@@ -355,13 +381,11 @@ static __attribute__((noinline)) void se_do(uint32_t a, int32_t m)
     }
     tl_unlock(t, was, len);
     if (!msg) {
-        str_cpy(b, SE[a].nm, sizeof b);
-        if (SE[a].f) { str_cat(b, " ", 2); se_amt(a, b + str_len(b)); }
-        str_cat(b, " ", 2);
-        cp_say(b, lo, n);                               /* "STRETCH x2 5-8" */
+        b[0] = 0;
+        se_words(b, a, lo, n);                          /* "STRETCH x2 5-8" */
     } else
         ui_message(msg);
-    ui.force = 1;
+    se_ok = 1;
 }
 
 /* (V10.8.52) SEQ EDIT's UNDO key (F#5): the last action back, again: forward ("UNDO STRETCH x2 5-8", "REDO ..") */
@@ -369,18 +393,15 @@ static void se_undo(void)
 {
     char b[24];
     uint32_t a = ((uint32_t)clay_sp[10] & 255u) - 1u, r = (uint16_t)clay_sp[11];
-    int16_t md = se_md;
+    int16_t md;
     if (chain_busy() || undo_do()) { ui_message("NOTHING TO UNDO"); return; }
     clay_sp[11] = (int16_t)(r ^ 0x8000u);
     if (a >= SE_N) { ui_message(r >> 15 ? "REDONE" : "UNDONE"); return; }
+    md = cp_sel; cp_sel = se_sw; se_sw = md; md = se_md;   /* (V10.8.92: the selection back with its steps, again) */
     str_cpy(b, r >> 15 ? "REDO " : "UNDO ", sizeof b);
-    str_cpy(b + 5, SE[a].nm, sizeof b - 5);
     se_md = (int16_t)(int8_t)(clay_sp[10] >> 8);
-    if (SE[a].f) { str_cat(b, " ", 2); se_amt(a, b + str_len(b)); }
-    se_md = md;
-    str_cat(b, " ", 2);
-    cp_say(b, r & 63u, (r >> 6) & 127u);
-    ui.force = 1;
+    se_words(b, a, r & 63u, (r >> 6) & 127u);
+    se_md = md;                                         /* (V10.8.92: no redraw forced: the layer's own, its signature) */
 }
 
 /* the lane's tools (DRUM: G4 CLR, A4 REV, B4 FILL the lane ui.lane): its message; 0 = nothing done */

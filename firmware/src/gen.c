@@ -2359,13 +2359,13 @@ static const gprog_t GCHORUS[4] = {{4, {5, 6, 0, 0}, {Q_ADD9, Q_SUS4, Q_ADD9, Q_
                                    {4, {5, 2, 6, 4}, {Q_ADD9, Q_TRI, Q_SUS4, Q_TRI | F_MAJ}}, {4, {3, 5, 6, 4}, {Q_7, Q_ADD9, Q_SUS4, Q_TRI | F_MAJ}}};
 static __attribute__((noinline)) int gchorus(void)   /* (the app's: the second segment's room) the chorus's progression
                                                          * in the plan's fields as the voicing mode takes it (power chords, plain
-                                                         * triads), its twin where the mode would not take a chord; 0: none */
+                                                         * triads); 0: none */
 {
-    uint32_t r, o = gminor() ? 0u : 2u, x, i;
+    uint32_t r, o = gminor() ? 0u : 2u, nr = gminor() ? 4u : 2u, x, i;
     if (glatin() || song.g[G_HPROG]) return 0;          /* (the latin genres' harmony their own; HARMONY's) */
-    r = gr() % (gminor() ? 4u : 2u);
-    for (x = 0; x < 2u; x++) {
-        gprog_t c = GCHORUS[r ^ x];
+    r = gr() % nr;
+    for (x = 0; x < nr; x++) {                          /* (the drawn one, else the next the mode and the genre take) */
+        gprog_t c = GCHORUS[(r + x) % nr];
         for (i = 0; i < 4u; i++) {
             c.deg[i] = (int8_t)((c.deg[i] + o) % 7u);
             c.q[i] = (uint8_t)((gs.vm == VM_POWER ? Q_POWER : gs.vm == VM_PLAIN ? Q_TRI : QQ(c.q[i])) | QF(c.q[i]));

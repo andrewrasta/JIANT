@@ -652,7 +652,7 @@ gchord_page 154 text
 gchord_pcs 12 text gchord
 gchord_root_pc 28 text gchord gtone
 gchord_starts 36 text gchord
-gchorus 264 text glatin gminor gprog_ok gr memcpy
+gchorus 268 text glatin gminor gprog_ok gr memcpy
 gchr 318 text dlen gch gchr_s glane_rat glm gr grr gseed
 gchr_s 348 bt clamp comp_legacy gch gr grr motion_set_lock
 gci 66 text

@@ -320,6 +320,7 @@
   .homevideo video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #050409; border: var(--border) solid var(--line); }
   .homevideo figcaption { margin-top: 6px; color: var(--dim); font-size: 13px; }
   .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 18px 0 22px; }
+  .news { margin: 18px 0 6px; padding: 16px 18px; border-left: 3px solid var(--hud); } .news h3 { margin: 6px 0 4px; font: 18px/1.2 var(--display); } .news p { margin: 0 0 10px; color: var(--dim); font-size: 14px; } .news .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .pathcard { text-align: left; background: var(--panel); border: var(--border) solid var(--line); padding: 16px 18px; cursor: pointer; color: var(--fg); position: relative; }
   .pathcard h3 { margin: 6px 0 4px; font: 18px/1.2 var(--display); } .pathcard p { margin: 0; color: var(--dim); font-size: 14px; }
   .pathcard:hover { border-color: var(--hud); box-shadow: 0 0 18px color-mix(in srgb, var(--hud) 25%, transparent); }
@@ -767,6 +768,12 @@
     <p class="eyebrow" data-t="eyebrow"></p>
     <h1>JIANT <span class="fw" id="herofw">FM</span></h1>
     <p class="lead" id="herolead"></p>
+    <div class="card news" id="homenews" role="note">
+      <span class="eyebrow" data-t="newsE"></span>
+      <h3 data-t="newsT"></h3>
+      <p data-t="newsP"></p>
+      <div class="row"><a class="btn" href="smk37/index.html" data-t="newsSmk"></a><a class="btn ghost" href="https://github.com/juanjiant-bit/JIANT/releases" target="_blank" rel="noopener" data-t="newsMpc"></a><button class="btn ghost" type="button" data-go="ports" data-t="newsMore"></button></div>
+    </div>
     <figure class="homevideo" id="homevideo" hidden>
       <video id="hvid" controls playsinline preload="metadata"></video>
       <figcaption id="hvidcap"></figcaption>

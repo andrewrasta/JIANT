@@ -62,8 +62,18 @@ levels), went in before the engine parameters, which moved from 83..90 to 91..98
 changed; projects were FUN9 (3648 bytes, see "Projects (FUN9)"; JIANT writes FUNA). See "The DRUM lane levels" below.
 
 **JIANT 0.3: SAMPLE (4), GRAIN (8) and SLICE (13) retired** (JIANT 0.9.9-snd5: 8 and 13 hold STRING and ADD again, named so). Their numbers stay, named `-` in `INFO` and `G_ENGSEL`, with no
-presets (as PHYS, 9); a sound of theirs that arrives (a project, a user preset, `PRESET`, a `SET` of `G_ENGSEL`, a backup) plays as
+presets (as PHYS, 9, was until WAVE took its number); a sound of theirs that arrives (a project, a user preset, `PRESET`, a `SET` of `G_ENGSEL`, a backup) plays as
 ANALOG's first preset, a SAMPLE PERC sound (SET 4) as DRUM's kit. The factory samples left the firmware.
+
+**WAVE (engine 9):** JIANT BYTE's wavetable synth, in PHYS's number (retired in TONIC, named `-` until now). EDIT:
+A (enum 0..21: 0..15 the factory tables SINE FM2 FMR TRISY SAWSQ DRIVE RING FOLD ODD PULSE STEP BITS FORMT NOISE SINTR
+SATUR, 16..21 the user tables U1..U6, see "1.7"; 22 and 23, U7 and U8 before 1.7, play SINE), POS (0..127, eight frames), WARP (0 OFF, 1 SYNC, 2 BEND, 3 MIRROR, 4 QUANT, 5 FM),
+AMT, B (as A), MIX (A..B), DETUNE (0: one voice, else three), SUB (an octave down, a sine). An empty, damaged or 16-bit
+user table plays SINE, silently. Matrix: E1 (A), E3 (WARP) and E5 (B) are lists, not destinations; SHP moves POS. Old PHYS data
+stays told apart: a user preset record of version 1..3 with engine 9, and a project whose `phys` byte (64) is below 4
+with a track of engine 9, are PHYS's and load as before (ANALOG's first preset; such a project is refused, "OPEN IN
+STUDIO"). A project with a WAVE track is written with `phys` 4, every other one with 3 as before. BYTE numbers its WAVE
+engine 13 (ADD here): a client takes the number from `INFO`'s names, never from BYTE's table.
 
 **JIANT FUNB (120 parameters, 32 globals):** 21 track parameters went in before the engine parameters, which moved from
 91..98 to 112..119: P_COUNT 120, P_E0 112; JIANT 0.5 adds the FILTER (112 TYPE, 113 CUT, 114 RES): P_COUNT 123, P_E0 115. Five globals were added after the 27 a project's header holds: G_COUNT 32.
@@ -71,7 +81,7 @@ No command changed; an editor that takes P_COUNT, G_COUNT and P_E0 from `INFO` k
 
 | id | label | values |
 | --- | --- | --- |
-| 91 | TYPE | DIST's type, enum: 0 SOFT (the drive as before), 1 HARD, 2 FOLD (wavefolder), 3 CRUSH (bits and a held sample), 4 RECT (full-wave rectifier, an octave up) |
+| 91 | TYPE | DIST's type, enum: 0 SOFT (the drive as before), 1 HARD, 2 FOLD (wavefolder), 3 CRUSH (bits and a held sample), 4 RECT (full-wave rectifier, an octave up), 5 AMP; (V10.8.72) JIANT BYTE's formulas: 6 RING, 7 STEPS, 8 XOR, 9 WOB, 10 SFOLD, 11 SAT (`DESC` sends the list, max 11) |
 | 92 | TONE | DIST's tone, −64..63 (fmt BIPCT): darker / brighter |
 | 93 | LEN | the modulation sequence's length, 1..16 steps |
 | 94 | DIV | its step rate, the `N_DIV` enum (default 1/16) |
@@ -123,6 +133,8 @@ built on it (the web editor and installer, the JIANT Stems app, anyone's). `INFO
 as the last three bytes). No tag: firmware before the contract (V10.6z2 and older), which speaks everything below
 except what is marked 1.0.
 
+Note (1.7): 'T' (4 bytes) sits between 'C' and 'Y'; clients walk tags (C, F, T are 4 bytes).
+
 **The rule: only additive changes.** Each addition raises the minor version (1.1, 1.2, ..) and is listed in the
 history below; the major stays 1 (a 2 would be a break, and none is planned). An old client keeps working against a
 newer firmware, byte for byte; a new client tells the additions apart by the version tag (or by the capability
@@ -132,15 +144,17 @@ tag of the addition, as before).
 
 - **Framing**: `F0 7D 46 4C cmd args F7`, one reply per request with the same `cmd` (no reply: an unknown command or
   a wrong fixed length), pushes never replies; the encodings v14, u32, pack7, strings.
-- **Command numbers** 1..10, 16..42, 64..77, 80 and (1.1) 81 as listed in this file; 11..15 stay reserved (no reply).
+- **Command numbers** 1..10, 16..42, 64..77, 80, (1.1) 81, (1.5) 100 and (1.7) 101..106 as listed in this file (107..110
+  reserved); 11..15 stay reserved (no reply).
 - **Reply layouts**: every byte stays where it is. New bytes only at the end of a reply, behind a request byte that
   asks for them (as `STEP_GET`'s flag 1, `WATCH`'s bits), or as a new `INFO` tag before `59`.
 - **INFO's prefix**: version string, NENGINES, P_COUNT, G_COUNT, NSTEP, P_E0, NENGINES engine names, NTRK,
   CHAIN_ROWS, then the tags (each tag's number and meaning). The JIANT Stems app reads the string, NENGINES, the fifth
   byte after it (P_E0) and the names, and ignores the rest.
 - **The engine byte**: 0 ANALOG, 1 reserved, 2 PHASE, 3 LOFI (named `MATH` by INFO since V10.6d), 4 reserved,
-  5 VOICE, 6 reserved, 7 WHEEL, 8 STRING, 9 reserved, 10 DRUM, 11 NOISE, 12 FM6, 13 ADD, 14 ANIMAL, 15 INPUT (named
-  `EXT`). New engines take the next numbers. The *names* are display text and may change: a client shows the names
+  5 VOICE, 6 reserved, 7 WHEEL, 8 STRING, 9 WAVE, 10 DRUM, 11 NOISE, 12 FM6, 13 ADD, 14 ANIMAL, 15 INPUT (named
+  `EXT`). New engines take the next numbers; NENGINES is full (16), so (WAVE, 1.7) a retired number may be given again
+  when its old sounds stay told apart (9, PHYS's until TONIC: see "WAVE (engine 9)"). The *names* are display text and may change: a client shows the names
   `INFO` sends, not a table of its own.
 - **Parameter ids**: the track parameters 0..P_E0−1 keep their id and the slot keeps its meaning for every engine
   that reads it (a range may widen, a label change: read `DESC`); E1..E8 are always the last eight, P_E0..P_COUNT−1
@@ -168,6 +182,8 @@ regenerated from `params.c` and compared.
 | 1.1 | V10.6z5 | `VEL` (81): the velocity diagnostic (below); `INFO` tag `43 02 01 01` |
 | 1.2 | V10.6z7 | `VEL` ops 4 and 5: the keys' velocity, calibration and pressure (below); MENU ids 27..30 (VELOCITY, VEL MIN, AFTERTOUCH, VEL LEARN); `INFO` tag `43 02 01 02` |
 | 1.3 | V10.7.22 | `INFO` tag `58 01 s`: the Bluetooth segment (below); `INFO` tag `43 02 01 03` |
+| 1.4 | V10.8.71 | a track's special ids (below): `TRACK_PARAM` and `DESC` scope 0 at `P_COUNT` + 0..3, FX > OTT; `UI_STATE` / `INFO` `55` caps bit 4; `INFO` tag `43 02 01 04` |
+| 1.5 | V10.8.75 | `FORMULA` (100): MATH USER, a track's formula of its own (JIANT BYTE's bytecode); ALGO −4 USER; `INFO` tag `45 02 64 12`; `INFO` tag `43 02 01 05` |
 
 ## 1.0: performance pushes (40-42)
 
@@ -193,7 +209,7 @@ the bit is asked for, then whenever the section, the page or the held layer chan
 the latest state). Payload (the reduced form; JIANT BYTE's 1.4 frame adds `button` and four knob labels after it, a
 client reads them only if present):
 
-- **section** (1 byte): 0 HOME, 1 EDIT, 2 SEQ, 3 FX, 4 GLO, 5 ENV, 6 LFO, 7 SCL, 8 ARP, 9 SAVE (JIANT FM has no other
+- **section** (1 byte): 0 HOME, 1 EDIT, 2 SEQ, 3 FX, 4 GLO, 5 ENV, 6 LFO, 7 SCL, 8 ARP, 9 SAVE (JIANT BIO has no other
   sections; the menu is sent as the page `MENU`).
 - **page** (string, 0-terminated): the page's name as the screen shows it (`FILTER`, `STEP FX`, `ARRANGE`,
   `DRONE CLAY`...), ASCII 32..126 (other characters as a space), 16 characters at most.
@@ -252,6 +268,100 @@ Bluetooth segment is installed: the code is there; otherwise the reply ends here
 The velocity is continuous: piecewise linear through the three references, half the slope past either end, clamped
 1..127; SOFT `v + v (127 - v) / 254`, HARD `v - v (127 - v) / 254`; VEL MIN scales 1..127 onto MIN..127.
 
+## 1.5: MATH USER, a formula of one's own (100; V10.8.75)
+
+`INFO` says `43 02 01 05`, and the tag `45 02 64 12` ('E', before `43`): the device takes formulas of up to 64 bytes
+with a stack of 12. An editor without it keeps a formula of its own in the browser, as before 1.5.
+
+A MATH track holds one formula of its own (`firmware/src/math_user.c`), played at **ALGO USER**: `P_E2` = −4 (−4..−1),
+before B01 / F01. `DESC` of a track that holds one (or is at USER) gives ALGO −4..191, its names `USER`, `B01` ..
+(`F01` .. on FLOAT); a track without one keeps 0..191 as before. Through MATH's BYTE voice (WAVE 5 or 7 SYNC) an INT
+formula plays as bytebeat (its low byte), with VARIANT (`a` = 1 + VARIANT / 8, and its mutation of t), MOTION, LOOP,
+BEND, GRIT, CHIP as for MATH's own; through FLOAT (WAVE 6) a FIX formula plays as floatbeat (−1 .. 1; an INT one as
+bytebeat), with `w` the note's phase. The device reads a formula at most 11025 times a second (a held value between)
+and sounds at most four voices of such formulas at once (every track's together; a fifth fades the oldest out).
+
+| cmd | Request args | Reply args |
+| --- | --- | --- |
+| 100 FORMULA | track, op: 0 query; 1 set, then pack7 of the bytes; 2 clear | track, rc (0 done, 1 refused: not a formula the device runs, the track's as it was), length, pack7 of the bytes |
+
+pack7 is `BACKUP_PUT`'s: groups of a byte holding the group's bit 7s (bit j for its byte j), then up to 7 bytes.
+
+**The bytes** are JIANT BYTE's formula machine (`fvm.c`): the instructions its compiler makes from a text,
+serialized, with BYTE's operator numbers and meaning, so a formula is the same in both (`web/editor.html` `FVM`, the
+compiler's port, gives BYTE's own bytes for every formula of `web/math_fvm_gold.json`):
+
+- byte 0: bit 0 the result's type (0 INT: unsigned 32 bits; 1 FIX: Q16.16), bit 1 a table pool follows: then its
+  length (1..32) and its bytes (the formula's strings, `"36364689"[t>>11&7]`); the other bits 0;
+- then each instruction `op | md << 6`: `op` BYTE's `FO_*`: 0 ADD 1 SUB 2 MUL 3 DIVU 4 MODU 5 AND 6 OR 7 XOR 8 SHL 9 SHR
+  10 LTU 11 LEU 12 GTU 13 GEU 14 EQ 15 NE 16 LTS 17 LES 18 GTS 19 GES 20 LAND 21 LOR 22 MINU 23 MAXU 24 MINS 25 MAXS
+  26 MULF 27 MULIF 28 DIVF 29 DIVFI 30 MODF (binary: the stack's top and the operand), 33 NEG 34 NOT 35 LNOT 36 ITOF
+  37 FTOI 38 ABS 39 FLOOR 40 SINI 41 SINF 42 TRII 43 TRIF 44 SAWI 45 SAWF 46 SQRI 47 SQRF 48 RNDI 49 RNDF 50 SAT (unary),
+  52 PUSH, 53 SEL (`c ? x : y`), 54 TAB (the top an index into a table: its `offset << 8 | length` follows as a number);
+  `md` the operand: 0 the stack (popped), 1 a number (LEB128: 7 bits a byte, the low first, bit 7 "more"), 2 a variable
+  (a byte: bit 7 set a per-sample one, BYTE's `FA_*`: 128 t, 129 w; else a per-block one, `FU_*`: 0 a, 8 n the note,
+  9 v the velocity; any other reads 0), 3 t (no byte).
+- / and % by 0 give 0, a shift takes its count & 31, FIX's products and quotients are BYTE's (64-bit, truncated).
+
+The device checks a formula when it arrives: every op one of the above, its operand whole, the stack never under 1
+nor over 12, one value left, a table inside its pool; and its machine stays inside its stack and its bytes whatever
+they are. Not in JIANT BIO (BYTE's, refused): `ph()` `lp()` `hp()` (a state per voice), `eu()`, FUNC's calls and
+`func{}`. A project keeps each track's formula in a block of its own (`F` `U`, after `O` `T`: an older firmware stops
+before it and loads ALGO −4 as B01); a user preset keeps ALGO USER, not the formula (the track's plays).
+
+## 1.7: the user wavetables (101..106; WAVE)
+
+`INFO` says `43 02 01 07` and, after it (before `59`, the last tag: BYTE's order), the tag `54 02 06 20` ('T'): the user wavetables, **6 slots** (WAVE's U1..U6,
+A and B 16..21) and at most **32 frames** a table (0x20). JIANT BYTE says `54 02 08 20` (8 slots): a client reads the slots
+from this tag or from `WT_LIST`'s `nslot`, never a number of its own. 1.6 is BYTE's number for Studio's project library
+(`PROJ_LIST` 95..97 here, V10.8.54). An older firmware sends no reply to 101..106.
+
+The encodings are the backup's: u32 five 7-bit groups (low first), u14 two, pack7 `BACKUP_PUT`'s (at most 256 bytes a
+piece).
+
+| cmd | Request args | Reply args |
+| --- | --- | --- |
+| 101 WT_LIST | (none) | 1, rc, nslot (6), nsec (6), free (table sectors no slot holds), then 25 bytes a slot: state (0 empty, 1 a table, 2 damaged), frames, bits, enc, flags, used (1: the music loaded names the slot, a part's WAVE A or B; else 0), gen u14 (+1 each change of the slot: written, deleted, renamed, moved; an empty slot's too, 0 never changed), id u32, name (12 bytes). The first byte is the reply's format, 1 |
+| 102 WT_BEGIN | slot, size u32 (256 + the data bytes), crc u32 (CRC-32 of the whole record) | slot, rc: stops the transport (rc 3 if it cannot) and erases a free table sector |
+| 103 WT_DATA | slot, offset u32, pack7 (in order, from 0) | slot, rc, the next offset u32 |
+| 104 WT_END | slot [, 1: abort] | slot, rc, id u32 (the CRC-32 of the record's bytes 32..end, the header's own) |
+| 105 WT_OP | op 0 DELETE slot; 1 RENAME slot + 12 bytes (0x20..0x7E); 2 MOVE slot, to (the two swapped) | op, rc |
+| 106 WT_GET | slot, offset u32, count u14 (1..256), a piece within the header (0..255) or within the codes | slot, rc, offset u32, count u14, pack7 |
+
+rc: 0 done, 1 a bad request, 2 the CRC or the header wrong (nothing changed), 3 playing, 4 the flash failed (or none), 5
+stale (no `WT_BEGIN` for that slot, a USB reset, 15 s without a request), 6 an empty slot.
+
+**The record (.jwt v1)**: a 256-byte header (little-endian: `JWT1`, version 1, frames 1..64, log2len 7, bits 8 or 16,
+flags, enc 0 LINEAR / 1 MULAW (mu 7), the name at 12 (12 bytes), at 24 the CRC-32 of bytes 32..end, at 28 the data
+bytes, at 32 the DRUM-W rows (4 x 33 int8), at 164 the gains (64 bytes, x (g + 1) / 256, 255 = x1)), then the frames: 128
+codes each. The device refuses at `WT_END` (rc 2) what BYTE's reader refuses (the magic, the version, frames, log2len,
+bits, enc, the size, the CRC) and, at `WT_BEGIN` (rc 1), data past one 4 KiB sector: **32 frames of 8 bits, 16 of 16 bits
+at most**. The whole record's CRC is checked end to end at `WT_END`, the codes read back from the flash.
+
+**Stored (JIANT BIO)**: flash 0xD0000..0xD7FFF, six 4 KiB table sectors (a table's codes in one, the least erased free
+one) and a directory in two copies (0xD6000 / 0xD7000, its commit record written last: each slot's header, its sector, its
+generation, each sector's erases). A table is its slot's only once the directory commits: a power cut leaves the old table
+or the new one. When all six slots hold a table, the slot written is rewritten in its own sector (the one case a power cut
+loses a table: it lists as damaged). `MOVE` and `RENAME` rewrite only the directory; `DELETE` frees the sector. Each
+of the four adds 1 to the generation of every slot it changes (`MOVE`: both, their tables and generations swapped
+first). Every table is checked again (its CRC) at power-on.
+
+**Played (WAVE)**: an 8-bit table of up to 32 frames, read as JIANT BYTE reads one (`wt-core.js` userGrid, `wf_span`):
+lo .. hi is the POS the part **can** reach, not the POS it swept: base (the knob's POS, Q8) minus and plus the LFO's depth
+on POS, the envelope's, and |amount| of each matrix slot routed to POS (the part's slots, the macros', the punch-in key's,
+LIFE's TIMBRE), clamped to 0 .. 127; all of 0 .. 127 when CLAY is on the part or a route reaches POS itself. So a
+steady LFO draws nothing after its first blocks. hi <= lo (nothing can move POS): one frame at base. Else na frames (8;
+6 when B is a user table heard too), `gs = (hi - lo) / (na - 2) + 1`, `g0 = base - (base - lo + gs - 1) / gs x gs`,
+frame k at POS `g0 + k gs` exactly as BYTE's `wt_user_frame` builds it (its LUT, each frame's gain, the two stored
+frames around the position blended; the POS clamped to 0 .. 127), then rounded to 8 bits (WAVE's frames are int8);
+POS read as `(pos - g0) x rq >> 16`, `rq = 4096 x 65536 / gs`, within the frames. The key (the slot, its generation,
+g0, gs, na) changed, the grid is drawn again as BYTE does, **one frame each audio block**; until it is whole the voices
+read the stored frames themselves at their POS (BYTE's `wt_get`): no silence, no old grid's frames. One grid a part,
+its voices all reading it. JIANT BIO's difference: na is 6 when **B** is a user table and heard (B mixed in, FM or
+WARP FM); BYTE plays user tables on A only and takes na 6 when B (a formula) is FM 4 or 14 and heard (0 with SHEPARD).
+The factory tables keep their fixed grid (eight frames, POS k x 127 / 7). Kept and listed but not played (SINE): the
+16-bit format, the DRUM-W rows. A table written again (or moved, renamed, deleted) while it plays is drawn again.
+
 ## NRPN (1.0)
 
 Every parameter automation records, and the globals but the transport, routing, loads and engine switch, are set by
@@ -282,7 +392,7 @@ watches (v2, `WATCH`), the device also sends push frames (cmds 23, 24, 26) at an
 | string | ASCII bytes, ended by a 0 byte |
 | scope | 0 = parameter of the selected track (`P_*`, 0..P_COUNT−1); 1 = global parameter (`G_*`, 0..G_COUNT−1) |
 | track | 0..NTRK-1: tracks 1..6 (synth parts; JIANT 0.6: six, INFO's NTRK; before, four) |
-| engine byte | 0..NENGINES−1 (firmware before 1.0: NENGINES = its drum track, no engine). The numbers are fixed, new engines are appended: 0 ANALOG, 1 reserved (DIGITAL before 1.0: see below), 2 PHASE, 3 LOFI, 4 SAMPLE, 5 VOICE, 6 TRIO, 7 WHEEL, 8 GRAIN, 9 reserved (PHYS until FELUCCA TONIC: its sounds load as ANALOG's first preset), 10 DRUM, 11 NOISE, 12 FM6, 13 SLICE (retired in JIANT), 14 ANIMAL (JIANT 0.8.3; NENGINES 15, before it 14: an engine byte of 14 from a 0.8.3 store on older firmware is refused as any number past its last; a user-slot favourite (`FAV_GET` / `FAV_SET`, engine = NENGINES) is engine 15 from 0.8.3 on, read NENGINES from `INFO`); JIANT 0.9.9-snd5 puts STRING in GRAIN's 8 and ADD in SLICE's 13 (both retired; NENGINES stays 15: a GRAIN or SLICE sound of an old store plays as STRING / ADD there). V10.54 appends 15 INPUT (NENGINES 16: the user-slot favourite is engine 16 from then on, read NENGINES from `INFO`): SOURCE (0 IN 1, 1 IN 2, 2 1+2, 3 STEREO, 4 SWARM), GAIN (64 = 1.0), GATE, PLAY (0 THRU, 1 KEYS; V10.8.38, SOURCE 4 SWARM: its MODE, 2..7 `>T1`..`>T6`, the swarm's notes play that track's engine and its own voices are silent), WIDTH, RING, BITS, RATE. The device and the editor list them in another order (JIANT 0.9.9: DRUM VOICE ANIMAL LOFI ANALOG FM6 PHASE WHEEL NOISE, snd5: then STRING ADD, DIGITAL last in FELUCCA_FM4 builds: `ENGINE_ORDER`; 0.8.3 .. 0.9.8: ANALOG FM6 PHASE LOFI VOICE WHEEL NOISE DRUM ANIMAL, the order PROGRAM CHANGE still numbers the sounds in); the numbers stay. ANIMAL's EDIT values: MODE (0 CMOS, 1 PULSE, 2 WHSTL, 3 WING, 4 GLOTT), PRESS, CHAOS, SIZE, SWEEP (−64..63), RATE (the LFO's Hz scale), GROUP (0..15: HOLD TRILL 1+1 1+3 2+2 2+6 3+3 3+9 4+4 4+12 6+6 8+8 8+24 12+12 16+16 32+32), TEMP (0..40 °C); the device relabels some per MODE (`DESC` sends these, the engine's own). STRING's: EXCITE (0 NOISE, 1 PLUCK, 2 PICK, 3 HAMMR, 4 STICK), DECAY, BRIGHT, POS, STRETCH, BODY, SIZE, BOW (0..127). ADD's: MODE (0 HARM, 1 ODD, 2 WIDE, 3 BELL, 4 BAR, 5 DRUM), BRIGHT, EVEN (−64..63), STRETCH (−64..63), PEAK, FORMNT, DECAY (127: held), DAMP |
+| engine byte | 0..NENGINES−1 (firmware before 1.0: NENGINES = its drum track, no engine). The numbers are fixed, new engines are appended: 0 ANALOG, 1 reserved (DIGITAL before 1.0: see below), 2 PHASE, 3 LOFI, 4 SAMPLE, 5 VOICE, 6 TRIO, 7 WHEEL, 8 GRAIN, 9 reserved (PHYS until FELUCCA TONIC: its sounds load as ANALOG's first preset; WAVE's since 1.7, see "WAVE (engine 9)"), 10 DRUM, 11 NOISE, 12 FM6, 13 SLICE (retired in JIANT), 14 ANIMAL (JIANT 0.8.3; NENGINES 15, before it 14: an engine byte of 14 from a 0.8.3 store on older firmware is refused as any number past its last; a user-slot favourite (`FAV_GET` / `FAV_SET`, engine = NENGINES) is engine 15 from 0.8.3 on, read NENGINES from `INFO`); JIANT 0.9.9-snd5 puts STRING in GRAIN's 8 and ADD in SLICE's 13 (both retired; NENGINES stays 15: a GRAIN or SLICE sound of an old store plays as STRING / ADD there). V10.54 appends 15 INPUT (NENGINES 16: the user-slot favourite is engine 16 from then on, read NENGINES from `INFO`): SOURCE (0 IN 1, 1 IN 2, 2 1+2, 3 STEREO, 4 SWARM), GAIN (64 = 1.0), GATE, PLAY (0 THRU, 1 KEYS; V10.8.38, SOURCE 4 SWARM: its MODE, 2..7 `>T1`..`>T6`, the swarm's notes play that track's engine and its own voices are silent), WIDTH, RING, BITS, RATE. The device and the editor list them in another order (JIANT 0.9.9: DRUM VOICE ANIMAL LOFI ANALOG FM6 PHASE WHEEL NOISE, snd5: then STRING ADD, DIGITAL last in FELUCCA_FM4 builds: `ENGINE_ORDER`; 0.8.3 .. 0.9.8: ANALOG FM6 PHASE LOFI VOICE WHEEL NOISE DRUM ANIMAL, the order PROGRAM CHANGE still numbers the sounds in); the numbers stay. ANIMAL's EDIT values: MODE (0 CMOS, 1 PULSE, 2 WHSTL, 3 WING, 4 GLOTT), PRESS, CHAOS, SIZE, SWEEP (−64..63), RATE (the LFO's Hz scale), GROUP (0..15: HOLD TRILL 1+1 1+3 2+2 2+6 3+3 3+9 4+4 4+12 6+6 8+8 8+24 12+12 16+16 32+32), TEMP (0..40 °C); the device relabels some per MODE (`DESC` sends these, the engine's own). STRING's: EXCITE (0 NOISE, 1 PLUCK, 2 PICK, 3 HAMMR, 4 STICK), DECAY, BRIGHT, POS, STRETCH, BODY, SIZE, BOW (0..127). ADD's: MODE (0 HARM, 1 ODD, 2 WIDE, 3 BELL, 4 BAR, 5 DRUM), BRIGHT, EVEN (−64..63), STRETCH (−64..63), PEAK, FORMNT, DECAY (127: held), DAMP |
 
 The engine parameters are `P_E0..P_E7`: P_COUNT−8 .. P_COUNT−1 (91..98), and `INFO` gives `P_E0`.
 Their meaning, range and names depend on the current engine, so re-read `DESC` for them
@@ -293,7 +403,7 @@ P_COUNT 69): slot k (1..4) is `SRCk`, `DSTk`, `AMTk` at ids 49 + 3 (k − 1) .. 
 
 | id | label | values |
 | --- | --- | --- |
-| 49, 52, 55, 58 | SRC1..SRC4 | enum: 0 OFF, 1 LFO, 2 ENV, 3 VEL, 4 KEY, 5 RAND, 6 MODW (CC1), 7 AT (channel aftertouch), 8 EXPR (CC11), 9..12 M1..M4 (JIANT: the project's macros, 0..1; LFO held turns them), 13 STEP, 14 NOISE, 15 PROX, 16 ENV2, 17 IN ENV, 18..23 T1 ENV..T6 ENV, 24 OCT+, 25 OCT- (V10.7.22: the expression keys; appended, the numbers before them kept) |
+| 49, 52, 55, 58 | SRC1..SRC4 | enum: 0 OFF, 1 LFO, 2 ENV, 3 VEL, 4 KEY, 5 RAND, 6 MODW (CC1), 7 AT (channel aftertouch), 8 EXPR (CC11), 9..12 M1..M4 (JIANT: the project's macros, 0..1; LFO held turns them), 13 STEP, 14 NOISE, 15 PROX, 16 ENV2, 17 IN ENV, 18..23 T1 ENV..T6 ENV, 24 OCT+, 25 OCT- (V10.7.22: the expression keys; appended, the numbers before them kept), 26 RAMP (V10.8.78: the step component RAMP without a lock) |
 | 50, 53, 56, 59 | DST1..DST4 | enum (22 names): 0 OFF, 1 PITCH, 2 CUT, 3 SHP, 4 AMP (per voice); 5 PAN, 6 DIST, 7 CHO, 8 DLY, 9 REV, 10 RATE (LFO rate), 11 VIB (LFO pitch depth), 12..19 E1..E8 = `P_E0..P_E7` (per block); 20 CLIP, 21 PNCH (JIANT: the master's G_CLIP / G_PUNCH, the slots of every track adding) |
 | 51, 54, 57, 60 | AMT1..AMT4 | −64..63 (fmt BIPCT) |
 
@@ -397,7 +507,7 @@ at 1..3 and hides 6 5 8: what it sets still plays the right kit, and the device 
 
 | cmd (v4) | Request args | Reply args |
 | --- | --- | --- |
-| 31 TRACK_PARAM | track, id (get), or track, id, v14 (set); id = `P_*` (0..P_COUNT−1) | track, id, v14 (the value after clamping, as `SET`). The selection does not change; no push about the editor's own write |
+| 31 TRACK_PARAM | track, id (get), or track, id, v14 (set); id = `P_*` (0..P_COUNT−1), (1.4) or a special id (`P_COUNT` + 0..3) | track, id, v14 (the value after clamping, as `SET`). The selection does not change; no push about the editor's own write |
 | 32 TRACK_CHANGED (push) | — | track, id, v14: `P_LEVEL`, `P_PAN` or `P_MUTE` of a track that is not selected changed on the device (only while `WATCH` was sent with bit 1) |
 
 | cmd (1.0) | Request args | Reply args |
@@ -1160,11 +1270,29 @@ flash write, also while playing): the track's lyric starts over at its next note
 
 ## 1.3: INFO 'X', the Bluetooth segment
 
-INFO carries `58 01 s` right before `43 02 major minor` (so the last ten bytes are `58 01 s 43 02 01 03 59 01 63`):
+INFO carries `58 01 s` right before `43 02 major minor` (so in 1.3 the last ten bytes were `58 01 s 43 02 01 03 59 01 63`; 1.5 puts `45` and 1.7 `54` among them):
 whether the firmware's second part, the Bluetooth segment (flash 0xEA000: Bluetooth, GEN, the songs' saving, USB
 HOST, ...), is there. `s` 1: this build's (its header, length and CRC-32 as the image expects, checked once at
-power-on); 2: missing, torn or another build's: those features say BLUETOOTH PART MISSING and the device shows what to
+power-on); 2: missing, torn or another build's: those features say FLASH PART MISSING (BLUETOOTH PART MISSING before
+the second code segment) and the device shows what to
 do at power-on. Only the web installer writes both parts. The installer asks for it after an install's restart and
 installs once more when it reads 2 (web/fm1diag.js btPart). Firmware without the tag: protocol 1.2 (V10.6z7 ..
 V10.7.21) tells it by `VEL` op 4's reply, 9 bytes without the segment (the keys' block is in it); older firmware does
 not tell.
+
+`s` covers the second code segment too (flash 0xC8000..0xCFFFF: the editor's commands but INFO and the backup's,
+GEN's generators): 1 when both segments are this build's, 2 when either is not; the device then says FLASH
+PART MISSING. Without them the firmware still answers INFO (1) and the backup and project library (65..67, 95..97),
+and nothing else, so the installer can always read the state and save a backup first.
+
+## 1.4: a track's special ids (FX > OTT)
+
+A track's values that are not parameters (no `P_*` slot) have ids right after them, `P_COUNT` + k (P_COUNT from
+`INFO`: 123 today, so 123..126); firmware that has them sets bit 4 of the UI caps (`55 01 caps`, and `UI_STATE`'s
+caps). Today four, FX > OTT (V10.8.71, JIANT BYTE's two-band compressor), each track its own: k 0 DEPTH (`F_PCT`
+0..100, 0: off), 1 TIME (`F_TIME` 30..100, 48; V10.8.71: 72), 2 UP/DN (`F_BIPCT` -64..63, 0), 3 X-OVER (`F_CUTOFF`
+15..100, 37). `TRACK_PARAM` track, id [, v14] reads or sets them on any track (clamped to the range; no automation, no push);
+`DESC` 0 id describes them (the selected track's value). `GET` / `SET`, `DUMP`, `TRACK_DUMP` and the pushes keep to
+the parameters (a change on the device is not pushed: read them with `TRACK_PARAM`). They are kept with the project (FUNC's `O` `T` block) and with a user preset. JIANT BYTE numbers them
+0xD0..0xD3 in its own protocol; a SysEx data byte is 7 bits, and here 0x50..0x53 are parameters, so FM's are
+`P_COUNT` + k.

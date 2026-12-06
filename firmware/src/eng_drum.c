@@ -139,8 +139,8 @@ static uint32_t drum_oct_note(uint32_t note, int32_t o)
 }
 static const char *drum_oct_name(int32_t o)              /* what OCT does on a DRUM track (ui_input.c) */
 {
-    static const char *const N[7] = {"FLAM", "GHOST", "SHORT", "DRUM-X KIT", "REPEAT 1/2", "REPEAT", "RATCHET x2"};
-    return N[clamp(o, -3, 3) + 3];
+    static const char N[] = "FLAM\0" "GHOST\0" "SHORT\0" "DRUM-X KIT\0" "REPEAT 1/2\0" "REPEAT\0" "RATCHET x2";   /* (V10.8.71: packed, str_nth) */
+    return str_nth(N, (unsigned)(clamp(o, -3, 3) + 3));
 }
 
 /* ----------------------------------------------------- the grid's lanes --- */
@@ -178,14 +178,14 @@ static const char *drum_lane_name(const track_t *t, uint32_t l);
 static const char *drum_oct_label(const track_t *t, int32_t o)
 {
     if(drum_ext(t)) {
-        static const char *const names[7]={"FLAM","FX KIT","KICK / TOM","DRUM-X KIT","FILLS","RATCH SETS","RATCH SETS"};
+        static const char names[] = "FLAM\0" "FX KIT\0" "KICK / TOM\0" "DRUM-X KIT\0" "FILLS\0" "RATCH SETS\0" "RATCH SETS";   /* (V10.8.71: packed, str_nth) */
         static char b[12];
         if (o == -1 && drum_chrom(t) >= 0) {
             str_cpy(b, drum_lane_name(t, (uint32_t)drum_chrom(t)), 6);
-            str_cpy(b + str_len(b), " CHROM", 7);
+            str_cat(b, " CHROM", 7);
             return b;
         }
-        return names[clamp(o,-3,3)+3];
+        return str_nth(names, (unsigned)(clamp(o,-3,3)+3));
     }
     return drum_oct_name(o);
 }
@@ -205,16 +205,15 @@ static int drum_muted_t(const track_t *t, uint32_t note) { return dx_lane_muted(
 /* the lane's name (5 characters at most) */
 static const char *drum_lane_name(const track_t *t, uint32_t l)
 {
-    static const char *const N[NLANE] = {"KICK", "SNARE", "CLAP", "HH CL", "HH OP", "TOM", "RIM", "BELL"};
-    (void)t;
-    return N[l & (NLANE - 1u)];
+    (void)t;                                            /* (V10.8.74: KICK .. BELL, KEY MAP's own names: core.h PNE) */
+    return str_nth((const char *)N_DKEYMODE, 2u + (l & (NLANE - 1u)));
 }
 /* .. in two letters, the drum machine way (the grid's lane column) */
 static const char *drum_lane_abbr(const track_t *t, uint32_t l)
 {
-    static const char *const N[NLANE] = {"BD", "SD", "CP", "CH", "OH", "TM", "RS", "CB"};
+    static const char N[] = "BD\0" "SD\0" "CP\0" "CH\0" "OH\0" "TM\0" "RS\0" "CB";   /* (V10.8.74: packed, str_nth) */
     (void)t;
-    return N[l & (NLANE - 1u)];
+    return str_nth(N, l & (NLANE - 1u));
 }
 
 /* the lanes step s strikes: its hits, and its notes on their lanes (a NOTE step only) */
@@ -515,8 +514,10 @@ static __attribute__((noinline)) void drum_side_ramp(int32_t *sl, int32_t *sr, i
 {
     uint32_t i;
     int32_t gl = g[0] << CTL_LOG2, dgl = g[1] - g[0], gr = g[2] << CTL_LOG2, dgr = g[3] - g[2];   /* (Q6 + CTL_LOG2) */
+    DSP_PAD2();                                         /* (V10.8.88: voice_amp2, an instruction less: the recorded
+                                                         * size, tools/audio_layout.txt) */
     for (i = 0; i < n; i++, gl += dgl, gr += dgr) {
-        int32_t s = y[i], o = voice_amp(s + (s >> 2), m, i) << 1;
+        int32_t s = y[i], o = voice_amp2(s + (s >> 2), m, i);
         out[i] += o;
         sl[i] += (o * gl) >> (6 + CTL_LOG2);
         sr[i] += (o * gr) >> (6 + CTL_LOG2);
@@ -626,9 +627,10 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
             return;
         }
     }
+    DSP_PAD2();                                         /* (V10.8.88: as drum_side_ramp's) */
     for (i = 0; i < n; i++) {                            /* x1.25 */
         int32_t s = y[i];
-        out[i] += voice_amp(s + (s >> 2), m, i) << 1;
+        out[i] += voice_amp2(s + (s >> 2), m, i);
     }
 }
 
@@ -651,6 +653,7 @@ static __attribute__((noinline)) void drum_bus(const track_t *t, int32_t *out, u
     }
     static const uint16_t GN[13] = {4096, 4596, 5157, 5786, 6492, 7284, 8173, 9170, 10289, 11544, 12953, 14533, 16306};
     int32_t gn = GN[(uint32_t)dx_gain % 13u];           /* (V10.7.63) GAIN, Q12: 0 .. +12 dB */
+    DSP_PAD2();                                         /* (V10.8.88: the store below skipped, the recorded size) */
     for (i = 0; i < n; i++) {
         int32_t s = out[i] >> 1, y = s;
         if (g)                                           /* (0.6.19: s held to +-131071: s * g fits; several loud hits
@@ -659,7 +662,9 @@ static __attribute__((noinline)) void drum_bus(const track_t *t, int32_t *out, u
         if (gn != 4096)                                 /* (GAIN: clean up to the knee, its top soft) */
             y = (clamp(y, -131071, 131071) * gn) >> 12;
         y = soft_knee(y, 24000);
-        out[i] = y << 1;
+        if (y != s)                                     /* (V10.8.88: the curve flat, the sum as it is: its low bit
+                                                         * the hits' own now, voice_amp2; y << 1 dropped it) */
+            out[i] = y << 1;
         if (side && (g || y != s)) {                     /* (0.7.9: the curve flat here, nothing to scale) */                                      /* (0.7.8) IMAGE: what each side gives up through the same
                                                          * gain the curve gave the sum here (it was taken raw from the
                                                          * squashed sum: a loud hit's side over-taken, clicks and grit

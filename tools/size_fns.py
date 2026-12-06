@@ -43,7 +43,17 @@ SIZE_FILES = ["ui.c", "favorites.c", "menu_items.c", "icons.c", "ui_graph.c", "u
               # As above, anything reached from an ISR remains at -Os.
               "song_save.c", "eng_input.c", "usb_host.c", "gen_track.c", "gen_loop.c",
               # (V10.6z6) the velocity diagnostic and the keys' velocity: their main-loop side (the scan's, -Os)
-              "vel_diag.c", "vel.c", "cpu_safe.c", "bt_hw.c", "sing_ext.c", "seq_fit.c"]
+              "vel_diag.c", "vel.c", "cpu_safe.c", "bt_hw.c", "sing_ext.c", "seq_fit.c",
+              # (V10.8.53) the pictures' shared engine, the screen mirror, the stopped notes' preview (main loop)
+              "ui_gx.c", "editor_screen.c", "seq_preview.c",
+              # (V10.8.71, as JIANT BYTE: flash for OTT) DRONE CLAY's pages and composer, their main-loop side (clay_tick,
+              # what the audio runs, an interrupt reaches: -Os, isr_reach)
+              "clay.c", "clay_form.c",
+              # (V10.8.75) MATH USER: its main-loop side (a formula checked and set; the machine an interrupt reaches: -Os)
+              "math_user.c",
+              # (V10.8.90) the files added since: GLO > PADS (its page and its keys' main-loop side), the editor's
+              # wavetables, WAVE's main-loop side (what the interrupts reach keeps -Os, isr_reach)
+              "ui_pads.c", "seq_pads.c", "editor_wt.c", "eng_wave.c"]
 ISR_ROOTS = ("fm1_alnk0_irq", "fm1_timer5_irq")      # hal/fm1_isr.S: the audio ISR, the key / LED scan (+ USB poll)
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
@@ -55,6 +65,8 @@ def definitions(text):
     names = []
     text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)        # comments (none hold code)
     text = re.sub(r"\b__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)", " ", text)   # (0.9.0) before the name too
+    text = re.sub(r"^(?:BTAPP_FN|UH_SEG|C2_FN|C2_IN)[ \t]+", "", text, flags=re.M)   # (V10.8.72) the Bluetooth segment's: a macro
+    # first; (V10.8.90) and the second code segment's (core.h C2_FN / C2_IN: main loop only, never an interrupt's)
     for m in DEF.finditer(text):
         i, depth = m.end() - 1, 0
         while i < len(text):
@@ -80,7 +92,7 @@ IR_REF = re.compile(r"@\"?([\w.]+)\"?")
 IR_GLOBAL = re.compile(r"^@\"?([\w.]+)\"? = [^\n]*", re.M)
 
 
-def isr_reach(ir, with_globals=False):
+def isr_reach(ir, with_globals=False, roots=ISR_ROOTS):
     """the functions an interrupt can run: ISR_ROOTS and, transitively, every function their bodies call or
     name (a pointer taken there counts as called), from the unoptimised IR (before inlining: a superset).
     (0.9.0) A global they name counts as its initialiser: a function in a table they read (an engine's hooks:
@@ -90,7 +102,7 @@ def isr_reach(ir, with_globals=False):
     fns = set(body)
     for m in IR_GLOBAL.finditer(ir):
         body.setdefault(m.group(1), m.group(0))
-    seen, todo = set(), [r for r in ISR_ROOTS if r in body]
+    seen, todo = set(), [r for r in roots if r in body]
     while todo:
         f = todo.pop()
         if f in seen:
@@ -170,7 +182,54 @@ def main(src, dst):
                   "voice_victim", "shift_prepare_pass", "shift_cond", "sy_seek", "live_heads", "cg_near", "e0_chunk",
                   "step_parts",
                   # (V10.6z8) a section's change: the sounds the player changed
-                  "snd_sig", "snd_own"}
+                  "snd_sig", "snd_own",
+                  # (V10.8.71, flash for OTT) a note's start on its track and its voice, a SCENE key's track: once a
+                  # note, never a sample
+                  "trk_note_on", "voice_start", "sc_track",
+                  # .. a FILL applied, a CLAY strike, a track silenced, the punch-ins let go, a FUGUE head's next step,
+                  # the stopped preview's end, a key let go, a punch key pressed: once an event
+                  "fill_apply", "clay_strike", "midi_silence_track", "pfx_end", "fg_next", "preview_end", "key_off",
+                  "pk_press",
+                  # (V10.8.72, flash for DIST's formulas and GEN's OTT) a punch key, the load's half-buffer count, a step's
+                  # held chord, ramp and JAM, LIVE's queue and ghost, a section's anchor, the scene's kit, a FUGUE head,
+                  # a grain born, SWARM's ear: once a key, a half buffer, a step or a block's control, never a sample
+                  "perf_kpress", "load_half", "uac_render_start", "hc_run", "ramp_run", "jam_step", "live_q", "live_adv",
+                  "seq_anchor", "scene_drum_tick", "fugue_tick", "cl_spawn", "sw_heard",
+                  # (V10.8.73, flash for OTT's extreme zone) WEST's and SWARM's note, a JAM's next sequence, CLAY's key, a
+                  # SCENE's follower, an automation's id, the FX's fault, a MIDI message queued, a fitted step's length, a
+                  # step's lanes, the ratchets' next hit: once a note, a message, a step or a fault, never a sample
+                  "west_note_on", "sw_note", "jam_in", "clay_kb", "scene_follow", "motion_param", "fx_trip", "midi_enqueue",
+                  "fit_step_samples", "step_lanes_of", "seq_ratchet", "seq_lane_rat",
+                  # (V10.8.74, flash for FX > GATE's page) a PANIC's notes off, a step's first lock (a RAMP's), SCENE's
+                  # followers let go, a MIDI note-off sent, FM6's note's velocity: once a panic, a step, a stop, a note
+                  "panic_block", "motion_lock_at", "scene_follow_off", "mo_koff", "vel_sound",
+                  # .. and a block's control (none in HOT_FNS, none a sample loop): a track's queued notes due (STRUM,
+                  # HUMAN TIME, the gate's end), the held kit hits' next, LIFE's routes, REVERSE's grains set
+                  "seq_due", "dxo_tick", "life_mod", "dly_rev_set",
+                  # (V10.8.75, flash for MATH USER) MATH's 48 floatbeats (a sample each: the sines a call each instead
+                  # of inlined, half its size; not in HOT_FNS, the lines model reads it the same) and MATH USER's voice cap
+                  # (once a note on such a track)
+                  "lofi_float", "mu_cap",
+                  # .. and more once-an-event ones: a punch-in's SLICER let go, a quiet tail looked for (once a note), a
+                  # fitted span, a punch-in slot, a kit step's hit, a note's VEL and HUMAN, a key's MIDI out
+                  "perf_drop_slicer", "quiet_tail_lv", "fit_span", "perf_slot", "dxp_step", "vel_note", "hum_pm", "tvel",
+                  "mo_kon",
+                  # .. and two once-a-block ones: the kit's sounds (a voice's block), the master's
+                  # TAPE (cpu_lines: every scene as before)
+                  "dx_run_fx", "tape_block",
+                  # .. and two of a block's control: DRONE CLAY's composer, the punch-in lane's step
+                  "clay_tick", "pfx_block",
+                  # .. and a track's COMB filter, the kit's bus (a block each)
+                  "track_comb", "drum_bus",
+                  # (V10.8.90) LIFE's block (its ring, followers, memory and sources) and its routes past 80, GLOBAL
+                  # ENVELOPE's beside them: a block's control, none a sample loop, none in HOT_FNS
+                  "life_evo", "life_ext", "genv_mod",
+                  # .. and, past the sound's recorded code as these, WAVE's note and the POS its part can reach (its
+                  # parameters scanned once a block), a punch-in's 1/16 start and REPEAT's switch (once a press)
+                  "wave_note_on", "wv_span", "perf_q", "perf_grid",
+                  # (V10.8.91) LIFE's FX: its send engine and its hash (a block's control), the cut's ramp on the
+                  # buses' return (a block's, while it moves or is shut; its loop 64 samples), LIFE's block
+                  "life_fx", "life_h", "life_ret", "life_block"}
     names, hit = ((size_names() | cold_ui) - isr) | input_size | event_size, set()
     def mark(m):
         if m.group(2) not in names:

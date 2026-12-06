@@ -8,6 +8,7 @@ static unsigned char host_flash[0x2000];                 /* fl_erase4k / fl_writ
 #define FELUCCA_FLASH 0
 #define FELUCCA_VERSION "TEST"
 #define FELUCCA_CDC 1                                    /* (as the firmware: MENU > USB SERIAL switches the console) */
+#define HOST_SEG_HOOK 1                                  /* core.h host_seg_gone: the segments missing (seg_gone) */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -35,6 +36,8 @@ static void fm1_irq_off(void) {}
 static void fm1_irq_on(void) {}
 static int32_t fm1_enc_take(uint32_t e) { (void)e; return 0; }
 static void lcd_sync(void) {}
+static uint32_t fl_jedec_id;                    /* (V10.8.63: lcd.c, MENU > PANEL) */
+static void lcd_panel_apply(uint32_t b, uint32_t boot) { (void)b; (void)boot; }
 static void lcd_power(uint32_t s) { (void)s; }   /* (MENU > SCREEN OFF: lcd.c) */
 static void lcd_wake_now(void) {}
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
@@ -59,15 +62,43 @@ static int fl_write(uint32_t off, const void *p, uint32_t n)
 {
     memcpy(host_flash_ptr(off), p, n); host_writes++; return 0;
 }
+/* (WAVE, 1.7) 0xD0000..0xD7FFF, the user wavetables (editor_wt.c): a NOR of its own (a program clears bits, an erase
+ * sets a sector's to 1); host_wt_cut erases and programs left before the power goes (-1 never; 0: each fails, nothing
+ * written, as the device stopped there: tests/wt_store_test.c then boots again; host_wt: hostsim.c, eng_wave.c reads
+ * it) */
+static int32_t host_wt_cut = -1;
+static uint32_t host_wt_ops;
+static int host_wt_in(uint32_t off, uint32_t n) { return off >= 0xD0000u && off < 0xD8000u && n <= 0xD8000u - off; }
+static int host_wt_go(void)
+{
+    if (!host_wt_cut) return 0;
+    if (host_wt_cut > 0) host_wt_cut--;
+    host_wt_ops++;
+    return 1;
+}
+static uint32_t irq_save(void) { return 0; }
+static void irq_restore(uint32_t f) { (void)f; }
 static int st_read(uint32_t off, void *p, uint32_t n)   /* (V10.10: the stock VM's 12 KB, a pattern; else none) */
 {
     uint32_t i;
+    if (host_wt_in(off, n)) { memcpy(p, host_wt + (off - 0xD0000u), n); return 0; }
     if (off < 0xE7000u || off + n > 0xEA000u) return -1;
     for (i = 0; i < n; i++) ((uint8_t *)p)[i] = (uint8_t)((off + i) * 7u ^ (off + i) >> 8);
     return 0;
 }
-static int st_prog(uint32_t off, const void *p, uint32_t n) { (void)off; (void)p; (void)n; return -1; }
-static int st_erase(uint32_t off) { (void)off; return -1; }
+static int st_prog(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!host_wt_in(off, n) || !host_wt_go()) return -1;
+    for (i = 0; i < n; i++) host_wt[off - 0xD0000u + i] &= ((const uint8_t *)p)[i];
+    return 0;
+}
+static int st_erase(uint32_t off)
+{
+    if (!host_wt_in(off, 4096u) || (off & 4095u) || !host_wt_go()) return -1;
+    memset(host_wt + (off - 0xD0000u), 0xFF, 4096u);
+    return 0;
+}
 #include "../firmware/src/storage.c"
 #include "../firmware/src/editor.c"
 /* (V10.8.33) the UI push (43) names the page through ui_lens.c, which asks these (gen_track.c, ui_name.c, gen.c: not
@@ -1079,11 +1110,37 @@ static int drum_kit_retired(void)
 
 #ifndef EDITOR_TEST_NO_MAIN                              /* (robust_test.c, fuzz_*.c: this file is their base) */
 #ifndef EDITOR_TEST_NO_MAIN
+/* the segments missing (core.h host_seg_gone, as a torn install or an older package leaves the second code segment):
+ * INFO says 'X' 2 and the backup and project library still answer (the installer reads them); every other command, in
+ * the second segment on the FM-1 (editor.c ed_command), gets no reply; back once they are there */
+static int seg_gone(void)
+{
+    uint8_t a[4] = {0, P_LEVEL, 0, 0};
+    uint32_t n, i;
+    int bad = 0;
+    reset();
+    host_seg_gone = 1;
+    n = request(ED_INFO, 0, 0);
+    for (i = 0; i + 3u < n && !(host_wire[i] == 0x58 && host_wire[i + 1] == 1 && host_wire[i + 3] == 0x45); i++)
+        ;
+    bad += check("segments missing: INFO answers, 'X' 2", n > 20u && i + 3u < n && host_wire[i + 2] == 2u);
+    bad += check("segments missing: BACKUP_LIST answers", request(ED_BACKUP_LIST, 0, 0) > 0u);
+    bad += check("segments missing: PROJ_LIST answers", request(ED_PROJ_LIST, 0, 0) > 0u);
+    bad += check("segments missing: GET (the second segment's) no reply", !request(ED_GET, a, 2));
+    bad += check("segments missing: PING no reply", !request(ED_PING, 0, 0));
+    host_seg_gone = 0;
+    n = request(ED_INFO, 0, 0);
+    for (i = 0; i + 3u < n && !(host_wire[i] == 0x58 && host_wire[i + 1] == 1 && host_wire[i + 3] == 0x45); i++)
+        ;
+    bad += check("segments there: 'X' 1, GET answers", i + 3u < n && host_wire[i + 2] == 1u && request(ED_GET, a, 2) > 0u);
+    return bad;
+}
+
 int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + stop_failures() + song_protocol() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() + drum_kit_retired() +
-              lyric_protocol() + vm_read();
+              lyric_protocol() + vm_read() + seg_gone();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

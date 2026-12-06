@@ -41,8 +41,7 @@
 static const uint16_t DRW_LV[9] = {0, 2920, 4125, 5827, 8231, 11627, 16423, 23198, 32767};
 
 /* the 16 registrations, one digit per bar: 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1' */
-static const char *const N_DRW_REG[] = {"FLUTE", "MELLO", "HOLLW", "SMOOT", "3BAR", "BLUES", "GOSPL", "ROCK",
-                                        "TOPS", "CLARI", "REED", "STRNG", "CHAPL", "BRITE", "BASS", "FULL"};
+/* (V10.8.70) N_DRW_REG: core.h PNE */
 static const char DRW_REG[16][DRW_NP + 1] = {
     "008000000", /* FLUTE  one soft flute */
     "008400000", /* MELLO  flute and octave */
@@ -61,7 +60,7 @@ static const char DRW_REG[16][DRW_NP + 1] = {
     "858000000", /* BASS   for the left hand */
     "888888888", /* FULL   everything */
 };
-static const char *const N_DRW_PERC[] = {"OFF", "2ND", "3RD", "2SOFT", "3SOFT", "2SLOW", "3SLOW"};
+/* (V10.8.72) N_DRW_PERC: core.h PNE (packed, str_nth) */
 static const char *const N_DRW_ROTR[] = {"OFF", "SLOW", "FAST"};
 
 /* partial frequency / note frequency, as a shift-and-add of the note's increment; FOLD_LIM:
@@ -119,7 +118,7 @@ typedef struct {                 /* per voice */
 static drw_trk_t drw_t[NPART];
 static drw_vc_t drw_v[NPART][NVOICE];
 
-static uint32_t drw_part(const track_t *t) { return (uint32_t)(t - trk) % NPART; }
+#define drw_part trk_slot                               /* (byte-morph, flash: the same function, core.h's) */
 
 /* the bar level 0..8 of partial k: the registration plus SUB / BODY / TOP */
 static __attribute__((noinline)) int32_t drw_level(const int16_t *p, uint32_t k)   /* (0.8.5: noinline, as it was compiled while the

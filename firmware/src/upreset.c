@@ -50,6 +50,9 @@
 #define UP_WEST_AT (UP_VEL_AT - 3u)              /* byte 139, shared with newer WEST banks */
 #define UP_WEST_MARK 'W'
 _Static_assert(P_COUNT <= UP_WEST_AT, "WEST marker must follow the packed values");
+#define UP_OT_AT (UP_WEST_AT - 1u)               /* (V10.8.71, BYTE's) the byte before: UP_OT_MARK, the sound's OTT in the four */
+#define UP_OT_MARK 'O'                           /* before it (each less its default: params.c ott_get); without it: off */
+_Static_assert(P_COUNT <= UP_OT_AT - 4u, "user presets: the parameters before the OTT's bytes");
 typedef struct {
     uint8_t used, ver, engine, np;               /* UP_USED, UP_VER, engine, P_COUNT when stored */
     char name[12];                               /* ASCII 32..126, 0-padded (no 0 when 12 long) */
@@ -75,14 +78,13 @@ static int up_valid(const up_rec_t *r)
 {
     if (!(r->used == UP_USED && r->ver >= 1u && r->ver <= UP_VER_GRID && r->engine < NENGINES &&
           r->np >= 8u && r->np <= (r->ver >= 4u ? UP_PMAX * 2u : UP_PMAX) && r->name[0])) return 0;
-    if (r->ver >= 4u) for (uint32_t i = 0; i < r->np; i++) if (r->packed[i] > 191u) return 0;
     return 1;
 }
 
 static int up_used(uint32_t k) { return k < UP_SLOTS && up_valid(up_rec(k)); }
 
 static int up_grid(const up_rec_t *r) { return r->ver == 3u || r->ver == UP_VER_GRID; }
-static int16_t up_value(const up_rec_t *r, uint32_t k) { return r->ver >= 4u ? (int16_t)r->packed[k] - 64 : r->p[k]; }
+static int16_t up_value(const up_rec_t *r, uint32_t k) { return r->ver >= 4u ? (int8_t)(r->packed[k] - 64) : r->p[k]; }   /* (V10.8.51: 192..255 -128..-65) */
 static void up_set_value(up_rec_t *r, uint32_t k, int16_t v)
 {
     if (r->ver >= 4u) r->packed[k] = (uint8_t)(v + 64); else r->p[k] = v;
@@ -93,6 +95,9 @@ static void up_migrate(up_rec_t *r)
     if (!up_valid(r)) return;                           /* (V10.7.13+, room for FORM MY LOOP: SAMPLE PERC, TRIO, LOFI's chips
                                                          * and 0.3 / 0.4's values no longer converted: a retired engine
                                                          * plays ANALOG, eng_live) */
+    if (eng_phys_old(r->engine, r->ver < 4u))           /* (WAVE) a PHYS sound of before (engine 9 is WAVE's now): a
+                                                         * retired engine's, ANALOG's first preset as it was */
+        r->engine = ENGI_SAMPLE;
     if (r->ver >= 4u && r->np <= UP_VEL_AT && r->packed[UP_VEL_AT] != UP_VEL_MARK) {   /* (V10.7.6) VEL 100 % */
         if (P_TVEL + 8u < r->np && r->engine != ENGI_DIGITAL) up_set_value(r, P_TVEL, 127);   /* (DIGITAL: its OP4) */
         r->packed[UP_VEL_AT] = UP_VEL_MARK;
@@ -193,7 +198,7 @@ static int up_pat_empty(const up_rec_t *r)
 /* UP_PUT arguments: slot, engine, name, P_COUNT x v14, 16 x (note, flags) [, kind, 16 x hi] -> *r (values not
  * yet clamped); 0 ok, 1 bad arguments. *slot gets the slot byte when there is one. kind 1 (and its 16 bytes):
  * a drum grid, the pairs the low 7 bits of each step's hits and accents, hi bit 0 / 1 their bit 7 (lane 8) */
-static __attribute__((noinline)) int up_parse(const uint8_t *a, uint32_t na, up_rec_t *r, uint32_t *slot)
+C2_IN static __attribute__((noinline)) int up_parse(const uint8_t *a, uint32_t na, up_rec_t *r, uint32_t *slot)
 {
     uint32_t i, n, k, end;
     if (na < 3u)
@@ -219,7 +224,7 @@ static __attribute__((noinline)) int up_parse(const uint8_t *a, uint32_t na, up_
     for (i = 0; i < P_COUNT; i++, k += 2u)
         {
             int32_t value = (int32_t)((a[k] & 127u) | (a[k + 1] & 127u) << 7) - 8192;
-            if (value < -64 || value > 127) return 1;
+            if (value < -128 || value > 127) return 1;
             up_set_value(r, i, (int16_t)value);
         }
     if (na >= k + 33u + 16u && a[k + 32u] == 1u) {    /* a drum grid */
@@ -250,6 +255,7 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* mapped and clamped for
     for (i = 0; i < P_COUNT; i++)
         def[i] = param_store_def(r->engine, i);
     up_params(r, v, def);
+    mu_algo_in(r->engine, v);                           /* (V10.8.75) MATH's ALGO 128 .. 191 */
     if (v[P_FTYPE] > 4) v[P_FTYPE] = 0;        /* (V10.8.35: MS20 and LP24 gone: LP) */
     for (i = 0; i < P_COUNT; i++)
         v[i] = (int16_t)param_fit(param_desc_of(r->engine, i), v[i]);   /* (a retired KIT: the kit it plays) */
@@ -346,8 +352,8 @@ static void up_auto_name(char *b, uint32_t e, uint32_t k)
     e %= NENGINES;
     str_cpy(b, ENGINES[eng_live(e)]->name, 9);   /* (a DIGITAL record plays as FM6, PHYS as ANALOG) */
     up_slot_label(l, k);
-    str_cpy(b + str_len(b), " ", 2);
-    str_cpy(b + str_len(b), l + 1, 3);
+    str_cat(b, " ", 2);
+    str_cat(b, l + 1, 3);
 }
 
 /* the record's name = name (at most 12), 0 or "": the automatic one */
@@ -378,6 +384,8 @@ static int up_store(uint32_t k, const char *name)
     up_set_name(&r, k, name);
     for (i = 0; i < P_COUNT; i++)
         up_set_value(&r, i, motion_base_value(TSEL, i));
+    r.packed[UP_OT_AT] = UP_OT_MARK;                    /* (V10.8.71) the track's OTT */
+    ott_get(song.sel, (int8_t *)&r.packed[UP_OT_AT - OT_N]);
     up_pat_from(&r, TSEL->step);
     if (drum_track(TSEL)) {                             /* a DRUM track that strikes a lane: its grid */
         uint32_t any = 0;
@@ -394,11 +402,11 @@ static int up_store(uint32_t k, const char *name)
     {
         int rc = up_put(k, &r);                         /* the record first, then its FM6 patch (up_fm6.c) */
         if ((rc == 0 || rc == 3) && r.engine == ENGI_FM6) {
-            int u = upf_store(k, (uint32_t)(TSEL - trk));
+            int u = upf_store(k, trk_slot(TSEL));
             if (u == 2)
                 rc = 2;
         } else if ((rc == 0 || rc == 3) && r.engine == ENGI_VOICE) {
-            int u = upf_lyric_store(k, (uint32_t)(TSEL - trk));
+            int u = upf_lyric_store(k, trk_slot(TSEL));
             if (u == 2) rc = 2;
         }
         return rc;
@@ -452,6 +460,8 @@ static int up_load(uint32_t k)
         if (eng_gone(r->engine))                        /* a retired engine (core.h): ANALOG's first preset */
             set_engine_of(t, ENGI_PHYS_TO);
     }
+    ott_put(song.sel, r->ver >= 4u && r->packed[UP_OT_AT] == UP_OT_MARK ?   /* (V10.8.71) its OTT (a record of before: */
+            (const int8_t *)&r->packed[UP_OT_AT - OT_N] : 0);   /* off) */
     t->user = (uint8_t)(k + 1u);
     load_end(t);
     sync_reload = 1;

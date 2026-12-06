@@ -151,50 +151,10 @@ static int32_t menu_lines(const uint8_t *packed, int32_t y, int draw)
 
 /* (0.6.17) the audio's load since power-on (voice.c load_diag): to tell what happened when it clicked. (V10.13) In the
  * segment (bt.c BTAPP_FN): without it ABOUT goes on with the CPU lines */
-BTAPP_FN static int32_t about_load(int32_t y, int draw)
-{
-    char b[40];
-    y = menu_text("AUDIO LOAD", y, T_THEME, draw);
-    str_cpy(b, "NOW ", sizeof b); fmt_int(b + str_len(b), (int32_t)((song.cpu_q8 * 100u) >> 8));
-    str_cpy(b + str_len(b), "%  PEAK ", 10); fmt_int(b + str_len(b), (int32_t)load_diag.peak);
-    str_cpy(b + str_len(b), "%", 2);
-    y = menu_text(b, y, T_TEXT, draw);
-    str_cpy(b, "LATE ", sizeof b); fmt_int(b + str_len(b), (int32_t)load_diag.late);
-    str_cpy(b + str_len(b), "  SHED ", 8); fmt_int(b + str_len(b), (int32_t)load_diag.shed);
-    y = menu_text(b, y, T_TEXT, draw);
-    y = menu_text(cpu_status(), y, T_TEXT, draw);   /* (the second core: fx.c; p1: MENU > CPU CORES, cpu_safe.c) */
-    /* Existing per-block scheduler timings, read while main is running:
-     * audio IRQ dispatches and joins core 1 before returning to this UI.
-     * These elapsed times overlap across cores; do not add them as load. */
-    {
-        uint32_t k;
-        char d[96];
-        str_cpy(d, "VOICES ", sizeof d); fmt_int(d + str_len(d), voices_busy());
-        str_cpy(d+str_len(d), " CAP ", 6); fmt_int(d + str_len(d), voice_cap());
-        y = menu_text(d, y, T_TEXT, draw);
-        str_cpy(d, "ALLOC CUT ", sizeof d); fmt_int(d + str_len(d), voice_kills-voice_trims-shed_count);
-        str_cpy(d+str_len(d), " TRIM ", 7); fmt_int(d + str_len(d), voice_trims);
-        y = menu_text(d, y, T_TEXT, draw);
-        str_cpy(d, "FX ", sizeof d); fmt_int(d + str_len(d), mc_fx_tk/24u);
-        str_cpy(d+str_len(d), " us/block", 10);
-        y = menu_text(d, y, T_TEXT, draw);
-        for (k=0; k<trk_live && k<NTRK; k++) {
-            uint32_t v, live=0;
-            for (v=0; v<NVOICE; v++) live += trk[k].v[v].active;
-            str_cpy(d, "T", sizeof d); fmt_int(d + str_len(d), k+1);
-            str_cpy(d+str_len(d), " ", 2); str_cpy(d+str_len(d), ENGINES[trk[k].engine]->name, 20);
-            str_cpy(d+str_len(d), " V", 3); fmt_int(d + str_len(d), live);
-            str_cpy(d+str_len(d), " ", 2); fmt_int(d + str_len(d), mc_tk[k]/24u);
-            str_cpy(d+str_len(d), " us", 4);
-            y = menu_text(d, y, T_TEXT, draw);
-        }
-    }
-    return y;
-}
 static int32_t menu_document(int32_t y, int draw)
 {
     if (draw) {
-        cv_text(6, y + 2, &AF_L, "JIANT FM", T_THEME);
+        cv_text(6, y + 2, &AF_L, "JIANT BIO", T_THEME);
         cv_text(6, y + 38, &AF_S, "Firmware for the MVAVE FM-1", T_TEXT);
         cv_text(6, y + 58, &AF_M, FELUCCA_VERSION, T_THEME);
         cv_text_r(232, y + 61, &AF_S, __DATE__, T_MID, T_BG);
@@ -207,8 +167,6 @@ static int32_t menu_document(int32_t y, int draw)
         draw_about_qr(158, y + 122);
     }
     y = menu_lines(ABOUT_PROJECT_PACK, y + 216, draw);
-    if (bt_hw_seg())                                    /* (V10.13: in the segment) */
-        y = about_load(y, draw);
     {   /* (V10.8.46, the owner: only the CPU's lines were to go) the last crash, kept across power-off (cpu_safe.c) */
         char b[40];
         y = menu_text("LAST CRASH", y + 4, T_THEME, draw);
@@ -252,7 +210,7 @@ static const char *menu_short(uint32_t row)          /* a card's label: the row'
     for (k = 0; k < NELEM(SH); k++)
         if (SH[k].row == row)
             return SH[k].s;
-    return MI_NAME[row];
+    return str_nth(MI_NAME, row);
 }
 static void menu_cards(void)
 {
@@ -296,7 +254,7 @@ static __attribute__((noinline)) void menu_panel(void)
             GFX_HOOK_ALIGN(x, 0, x + 115, 0, AL_H, "menu tab tile name centred");
             cv_text_in(x, y + 14, 115, &AF_M, MTAB_NAME[k], k == t ? T_THEME : T_TEXT, bg);
             fmt_int(v, (int32_t)mtab_rows(k));
-            str_cpy(v + str_len(v), " ROWS", 8);
+            str_cat(v, " ROWS", 8);
             cv_text_in(x, y + 40 - AF_X_CAP_Y, 115, &AF_X, v, T_MID, bg);
         }
         return;
@@ -318,7 +276,7 @@ static __attribute__((noinline)) void menu_panel(void)
             if (row == ui.menu_sel)
                 cv_rect(8, y, 3, h, T_ACCENT);
             GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
-            cv_text_on(16, y + ty, font, MI_NAME[row], T_TEXT, bg);
+            cv_text_on(16, y + ty, font, str_nth(MI_NAME, row), T_TEXT, bg);
             menu_val(row, v);
             cv_text_r(in ? 216 : 226, y + ty, font, v, T_TEXT, bg);
             if (in) {
@@ -332,8 +290,8 @@ static __attribute__((noinline)) void menu_panel(void)
         uint32_t row = ui.menu_sel, nv = row < MI_VALUES ? menu_n(row) : 0u, cur = nv ? menu_get(row) : 0u;
         char b[32];
         str_cpy(b, MTAB_NAME[t], 32);
-        str_cpy(b + str_len(b), " > ", 32 - str_len(b));
-        str_cpy(b + str_len(b), MI_NAME[row], 32 - str_len(b));
+        str_cat(b, " > ", 32 - str_len(b));
+        str_cat(b, str_nth(MI_NAME, row), 32 - str_len(b));
         cv_text(10, 6 - AF_X_CAP_Y, &AF_X, b, T_THEME);
         if (!nv)
             return;
@@ -380,12 +338,12 @@ BTAPP_FN static void bt_prox_panel(const aafont_t *fx, const aafont_t *fm, const
     cv_rect(10, 18, 220, 14, T_RAISE);
     heat_bar(10, 18, p * 220 / 32767, 220, 14, T_ACCENT);   /* (V10.7.7: cold to hot, the thermal palette) */
     fmt_int(b, p * 100 / 32767);
-    str_cpy(b + str_len(b), BPS(13), 2);
+    str_cat(b, BPS(13), 2);
     cv_text(10, 40 - AF_M_CAP_Y, fm, b, T_TEXT);
     if (bp.conn && bp.have) {
         str_cpy(b, BPS(9), sizeof b);
         fmt_fix(b + str_len(b), bp.lvl * 10 / 256, 1);
-        str_cpy(b + str_len(b), BPS(10), 10);
+        str_cat(b, BPS(10), 10);
         for (k = 0; k < 4u; k++)
             b[str_len(b) + 1u] = 0, b[str_len(b)] = "0123456789ABCDEF"[bp.raw >> (12u - 4u * k) & 15u];
         b[str_len(b) + 3u] = 0;                         /* (V10.18) the reading used: "R" its word, its kind */
@@ -409,12 +367,12 @@ BTAPP_FN static void bt_prox_panel(const aafont_t *fx, const aafont_t *fm, const
     }
     if (bpc.on) {                                       /* (V10.6z8) a point being taken: how far */
         str_cpy(b, bpc.on > 1u ? "HOLD STILL: NEAR " : "HOLD STILL: FAR ", sizeof b);
-        fmt_int(b + str_len(b), (int32_t)((fm1_ms - bpc.t0) * 100u / BPC_MS));
-        str_cpy(b + str_len(b), BPS(13), 2);
+        fmt_cat(b, (int32_t)((fm1_ms - bpc.t0) * 100u / BPC_MS));
+        str_cat(b, BPS(13), 2);
     } else if (BT_CAL[0] != BT_CAL[1]) {
         str_cpy(b, BPS(11), sizeof b);
         fmt_fix(b + str_len(b), BT_CAL[0] * 5, 1);
-        str_cpy(b + str_len(b), BPS(12), 10);
+        str_cat(b, BPS(12), 10);
         fmt_fix(b + str_len(b), BT_CAL[1] * 5, 1);
     } else
         str_cpy(b, BPS(3), sizeof b);
@@ -422,11 +380,11 @@ BTAPP_FN static void bt_prox_panel(const aafont_t *fx, const aafont_t *fm, const
     for (k = 0; k < 3u; k++)
         cv_text(10, 95 + 11 * (int32_t)k - AF_X_CAP_Y, fx, BPS(4u + k), T_DIM);   /* (9 px capitals: 11 apart) */
     str_cpy(b, BPS(14), sizeof b);                     /* (V10.61) KNOB 1 MIN, KNOB 2 MAX, KNOB 3 SPEED */
-    fmt_int(b + str_len(b), BT_MIN());
-    str_cpy(b + str_len(b), BPS(15), 16);
-    fmt_int(b + str_len(b), BT_MAX() < BT_MIN() + 10 ? BT_MIN() + 10 : BT_MAX());
-    str_cpy(b + str_len(b), BPS(16), 16);
-    fmt_int(b + str_len(b), (int32_t)BT_SPEED() + 1);
+    fmt_cat(b, BT_MIN());
+    str_cat(b, BPS(15), 16);
+    fmt_cat(b, BT_MAX() < BT_MIN() + 10 ? BT_MIN() + 10 : BT_MAX());
+    str_cat(b, BPS(16), 16);
+    fmt_cat(b, (int32_t)BT_SPEED() + 1);
     cv_text(10, 129 - AF_S_CAP_Y, fs, b, T_TEXT);       /* (inside the panel: it stood at 136, cut at the foot) */
 }
 static __attribute__((noinline)) void bt_prox_input(uint32_t up, uint32_t dn)   /* (V10.6z8: out of the full segment) */

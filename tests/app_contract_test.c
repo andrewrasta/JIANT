@@ -136,12 +136,13 @@ static int32_t v14_at(const uint8_t *r) { return (int32_t)(r[0] | r[1] << 7) - 8
 /* ------------------------------------------------------------------ the frozen tables */
 /* the engine byte: numbers fixed for good, new engines appended. The names INFO sends (the display may differ) */
 static const char *const ENGINE_NAMES[16] = {"ANALOG", "-", "PHASE", "MATH", "-", "VOICE", "-", "WHEEL",
-                                             "STRING", "-", "DRUM", "WEST", "FM6", "ADD", "ANIMAL", "EXT"};
+                                             "STRING", "WAVE", "DRUM", "WEST", "FM6", "ADD", "ANIMAL", "EXT"};
 /* the app's own table (Fm1Link Fm1State.engineName, VisFeed ENG): the number of each engine it names */
 static const struct { uint32_t id; const engine_t *e; const char *app; } APP_ENGINES[] = {
     {0, &ENG_ANALOG, "ANALOG"}, {2, &ENG_PHASE, "PHASE"}, {3, &ENG_LOFI, "LOFI"}, {5, &ENG_FORMANT, "VOICE"},
     {7, &ENG_WHEEL, "WHEEL"}, {10, &ENG_DRUM, "DRUM"}, {11, &ENG_WEST, "WEST"}, {12, &ENG_FM6, "FM6"},
     {14, &ENG_ANIMAL, "ANIMAL"}, {8, &ENG_STRING, "STRING"}, {13, &ENG_ADD, "ADD"}, {15, &ENG_INPUT, "EXT"},
+    {9, &ENG_WAVE, "WAVE"},                              /* (WAVE) the reserved 9 (PHYS, retired before 1.0): the app names it by INFO */
 };
 /* the contract's command numbers (frozen) and the app's parameter ids */
 enum { C_INFO = 1, C_GET = 2, C_SET = 3, C_WATCH = 22, C_CHANGED = 23, C_RELOAD = 24, C_PING = 25, C_TRACK = 27,
@@ -171,7 +172,7 @@ static int contract_constants(void)
        ED_MENU[APP_MO_INDEX][1] == APP_MO_ID && ED_MENU[APP_MO_INDEX][0] == MI_MIDIOUT && MO_ALL == APP_MO_ALL);
     for (i = 0; i < NENGINES; i++)
         same &= !strcmp(ENGINES[i]->name, ENGINE_NAMES[i]);
-    ok("engine id table: 0 ANALOG 2 PHASE 3 MATH 5 VOICE 7 WHEEL 8 STRING 10 DRUM 11 WEST 12 FM6 13 ADD 14 ANIMAL 15 EXT", same);
+    ok("engine id table: 0 ANALOG 2 PHASE 3 MATH 5 VOICE 7 WHEEL 8 STRING 9 WAVE 10 DRUM 11 WEST 12 FM6 13 ADD 14 ANIMAL 15 EXT", same);
     {
         uint32_t pc = 0, k = 0;
         for (i = 0; i < NENG_SHOWN && ENGINE_PC_ORDER[i] != ENGI_WEST; i++)
@@ -188,9 +189,9 @@ static int contract_constants(void)
     ok("every engine the app names is at the number it uses (3 is the LOFI engine, shown as MATH)", same);
     same = 1;
     for (i = 0; i < NENGINES; i++)                       /* the reserved numbers stay reserved */
-        if (i == 1 || i == 4 || i == 6 || i == 9)
+        if (i == 1 || i == 4 || i == 6)                  /* (WAVE: 9 is WAVE's, PHYS's old data gated: upreset.c, project.c) */
             same &= ENGINES[i]->name[0] == '-' && !ENGINES[i]->npresets;
-    ok("reserved engine numbers 1 4 6 9: named '-', no presets", same);
+    ok("reserved engine numbers 1 4 6: named '-', no presets", same);
     return 0;
 }
 
@@ -218,7 +219,9 @@ static void golden_info(void)
     g_b(0x4A, "tag J"); g_b(1, "J"); g_b(1, "JIANT");
     g_b(0x4F, "tag O"); g_b(1, "O"); g_b(LM_N, "lane modes");
     g_b(0x58, "tag X (1.3)"); g_b(1, "X"); g_b(1, "Bluetooth segment: this build's (the host: one image)");
-    g_b(0x43, "tag C (1.0)"); g_b(2, "C"); g_b(1, "protocol major"); g_any("protocol minor");
+    g_b(0x45, "tag E (1.5)"); g_b(2, "E"); g_b(64, "formula bytes"); g_b(12, "formula stack");
+    g_b(0x43, "tag C (1.0)"); g_b(2, "C"); g_b(1, "protocol major"); g_b(7, "protocol minor (1.7)");
+    g_b(0x54, "tag T (1.7, after C: BYTE's order)"); g_b(2, "T"); g_b(6, "wavetable slots"); g_b(32, "frames a table holds at most");
     g_b(0x59, "tag Y (the web editor reads it last)"); g_b(1, "Y"); g_b(LYR_LEN - 1u, "lyric");
 }
 
@@ -239,8 +242,9 @@ static void requests(void)
         neng = r[p]; pe0 = r[p + 4]; p += 5;
         for (k = 0; k < neng; k++) { while (p < n && r[p]) p++; p++; }
         ok("INFO read as Fm1Link does: 16 names, P_E0 115, then bytes it ignores", neng == 16 && pe0 == 115 && p < n);
-        ok("INFO: the protocol version tag 43 02 01 xx sits right before the last tag", n >= 7 && r[n - 7] == 0x43 &&
-           r[n - 6] == 2 && r[n - 5] == ED_PROTO_MAJOR && r[n - 4] == ED_PROTO_MINOR);
+        ok("INFO: the protocol version tag 43 02 01 xx, then 'T' 54 02 06 20 (1.7), then the last tag", n >= 11 &&
+           r[n - 11] == 0x43 && r[n - 10] == 2 && r[n - 9] == ED_PROTO_MAJOR && r[n - 8] == ED_PROTO_MINOR &&
+           r[n - 7] == 0x54 && r[n - 6] == 2 && r[n - 3] == 0x59);
     }
     /* WATCH 3: F0 7D 46 4C 16 03 F7 */
     APP(C_WATCH, 3);
@@ -317,6 +321,65 @@ static void requests(void)
         ok("the editor answers after it", frame(C_PING, &n) != 0);
         ota_frame_done();
     }
+    /* (V10.8.75, 1.5) FORMULA (100): MATH USER's formula of a track, its bytes pack7'd (as BACKUP_PUT's groups) */
+    {
+        const uint8_t *q;
+        enum { C_FORMULA = 100 };
+        ok("FORMULA is command 100; INFO's 'E' 64 bytes, a stack of 12 (MU_MAX, MU_DEPTH); protocol 1.5 at least",
+           ED_FORMULA == C_FORMULA && MU_MAX == 64u && MU_DEPTH == 12u && ED_PROTO_MINOR >= 5u);
+        APP(C_FORMULA, 4, 0);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 0 (query): T5 none (4, rc 0, length 0)", q && n == 3 && q[0] == 4 && !q[1] && !q[2]);
+        /* t * (t >> 8 | t >> 9) & 46: 00  F4  49 08  F4  49 09  06  C2  45 2E; pack7: a group's msb mask, then its 7 */
+        APP(C_FORMULA, 4, 1, 0x12, 0x00, 0x74, 0x49, 0x08, 0x74, 0x49, 0x09, 0x02, 0x06, 0x42, 0x45, 0x2E);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 1 pack7(11 bytes): set, read back (4, 0, 11, the same groups)", q && n == 3 + 13 && q[0] == 4 && !q[1] &&
+           q[2] == 11 && q[3] == 0x12 && q[10] == 0x09 && q[11] == 0x02 && q[13] == 0x42 && mu_c[4][0] == 11 && mu_c[4][2] == 0xF4);
+        APP(C_FORMULA, 4, 1, 0x00, 0x00, 0x34, 0x00);    /* PUSH with no operand: not a formula */
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 1 (a malformed one): rc 1, the track's formula as it was", q && q[1] == 1 && q[2] == 11 && mu_c[4][0] == 11);
+        APP(C_FORMULA, 9, 0);
+        ok("FORMULA 9 (no such track): no reply", !frame(C_FORMULA, &n));
+        APP(C_FORMULA, 4, 2);
+        q = frame(C_FORMULA, &n);
+        ok("FORMULA 4 2 (clear): none", q && n == 3 && !q[1] && !q[2] && !mu_c[4][0]);
+    }
+    /* (V10.8.71, 1.4) a track's special ids P_COUNT + 0 .. 3: FX > OTT's DEPTH TIME UP/DN X-OVER, through TRACK_PARAM and
+     * DESC; INFO's UI caps bit 4 says so; GET / SET keep to the parameters */
+    {
+        const uint8_t *q;
+        APP(C_TRACK_PARAM, 2, K_P_COUNT + 0, (60 + 8192) & 127, (60 + 8192) >> 7);
+        q = frame(C_TRACK_PARAM, &n);
+        ok("TRACK_PARAM 2 P_COUNT+0 60: T3's OTT DEPTH 60 (2, id, v14)", q && n == 4 && q[0] == 2 && q[1] == K_P_COUNT &&
+           v14_at(q + 2) == 60 && ott_v[2][OT_DEPTH] == 60);
+        APP(C_TRACK_PARAM, 2, K_P_COUNT + 3, (500 + 8192) & 127, (500 + 8192) >> 7);
+        q = frame(C_TRACK_PARAM, &n);
+        ok("TRACK_PARAM P_COUNT+3 500: X-OVER clamped to 100", q && v14_at(q + 2) == 100 && ott_v[2][OT_XO] == 100);
+        APP(C_TRACK_PARAM, 2, K_P_COUNT + 1);
+        q = frame(C_TRACK_PARAM, &n);
+        ok("TRACK_PARAM P_COUNT+1 (read): T3's TIME as it is", q && n == 4 && v14_at(q + 2) == ott_v[2][OT_TIME]);
+        APP(C_TRACK_PARAM, 2, K_P_COUNT + 4);
+        ok("TRACK_PARAM P_COUNT+4: no reply (no such id)", !frame(C_TRACK_PARAM, &n));
+        APP(5, 0, K_P_COUNT + 3);
+        q = frame(5, &n);
+        ok("DESC 0 P_COUNT+3: X-OVER (F_CUTOFF 15 .. 100, default 37)", q && n > 10 && q[1] == K_P_COUNT + 3 &&
+           v14_at(q + 3) == 15 && v14_at(q + 5) == 100 && v14_at(q + 7) == 37 && !strcmp((const char *)q + 9, "X-OVER"));
+        APP(C_GET, 0, K_P_COUNT);
+        ok("GET 0 P_COUNT: no reply (GET / SET keep to the parameters)", !frame(C_GET, &n));
+        ok("INFO's UI caps: bit 4, the special ids", (ed_ui_caps() & 16u) != 0);
+        ott_v[2][OT_DEPTH] = 0; ott_v[2][OT_XO] = 37;
+        APP(5, 0, P_DTYPE);                              /* (V10.8.72) DIST TYPE: BYTE's formulas appended, 0 .. 5 kept */
+        q = frame(5, &n);
+        {
+            uint32_t j, at[14], k = 0;
+            for (j = 9; q && j < n && k < 14u; j++)      /* (the label, the unit, then the names, each 0-terminated) */
+                if (!q[j - 1]) at[k++] = j;
+            ok("DESC 0 TYPE (91): DIST's 12 types, SOFT .. AMP at 0 .. 5, RING STEPS XOR WOB SFOLD SAT 6 .. 11 (V10.8.72)",
+               q && v14_at(q + 3) == 0 && v14_at(q + 5) == 11 && k >= 13u && !strcmp((const char *)q + at[1], "SOFT") &&
+               !strcmp((const char *)q + at[4], "CRUSH") && !strcmp((const char *)q + at[6], "AMP") &&
+               !strcmp((const char *)q + at[7], "RING") && !strcmp((const char *)q + at[11], "SFOLD") && !strcmp((const char *)q + at[12], "SAT"));
+        }
+    }
     /* unknown command: no reply */
     APP0(43);
     ok("an unknown command (43) gets no reply", !host_wire_n);
@@ -358,6 +421,32 @@ static void backup(void)
     g_new(); G.tail = 1; g_b(2, "op"); g_any("rc"); g_any("count"); g_any("running"); g_any("row"); g_any("to go");
     g_check("SONG 2: op 2, rc, then the query's bytes", r, n);
     transport_req = 0;
+}
+
+/* (V10.8.54) Studio's project library: PROJ_LIST 95, PROJ_NAME 96, PROJ_OP 97 (editor_backup.c ed_pj_handle) */
+static void projects(void)
+{
+    const uint8_t *r;
+    uint32_t n, i, k;
+    reset();
+    ok("PROJ_LIST / PROJ_NAME / PROJ_OP are 95 96 97", ED_PROJ_LIST == 95 && ED_PROJ_NAME == 96 && ED_PROJ_OP == 97);
+    APP0(ED_PROJ_LIST);
+    r = frame(ED_PROJ_LIST, &n);
+    g_new(); g_b(0, "rc"); g_b(NSONG, "NSONG");
+    for (i = 0; i < NSONG; i++) { g_b(i, "n"); g_any("parts"); g_any("flags"); for (k = 0; k < 12u; k++) g_any("name"); }
+    g_check("PROJ_LIST: rc, NSONG, NSONG x (n, parts, flags, 12 name bytes)", r, n);
+    ok("PROJ_LIST: the open project flagged", r && n >= 5u && (r[2 + song_cur * 15u + 2u] & 1u));
+    APP(ED_PROJ_NAME, 9, 0, 'X');                       /* (no such project) */
+    r = frame(ED_PROJ_NAME, &n);
+    g_new(); g_b(9, "n"); g_b(0, "part"); g_any("rc");
+    ok("PROJ_NAME 9 0 X: n, part, rc (refused: 1, or 2 without flash)", g_check("PROJ_NAME: n, part, rc", r, n) && r[2] && r[2] != 3u);
+    { int a_[4] = {0, 1, (int)song_cur, 0}; app(ED_PROJ_OP, a_, 4); }   /* (a copy over the open project) */
+    r = frame(ED_PROJ_OP, &n);
+    g_new(); g_b(0, "op"); g_b(1, "from"); g_b(song_cur, "to"); g_any("rc");
+    ok("PROJ_OP COPY onto the open project: refused (1, or 2 without flash)", g_check("PROJ_OP: op, from, to, rc", r, n) && r[3] && r[3] != 3u);
+    APP(ED_PROJ_OP, 5, 0, 1, 0);                         /* (no such op) */
+    r = frame(ED_PROJ_OP, &n);
+    ok("PROJ_OP 5: refused", r && n == 4u && r[3]);
 }
 
 /* ------------------------------------------------------------------ the pushes */
@@ -688,7 +777,7 @@ static void md_desc(const param_desc_t *d)
         int32_t i;
         mdp(" | ");
         for (i = 0; i <= d->max - d->min && i < 40; i++)
-            mdp("%s%s", i ? " " : "", d->names[d->min + i]);
+            mdp("%s%s", i ? " " : "", desc_nm(d, d->min + i));
         if (i <= d->max - d->min)
             mdp(" ...");
     } else
@@ -703,7 +792,7 @@ static int md_same(const param_desc_t *a, const param_desc_t *b)
         !a->names != !b->names)
         return 0;
     for (i = 0; a->names && a->fmt == F_ENUM && i <= a->max - a->min; i++)
-        if (strcmp(a->names[a->min + i], b->names[b->min + i])) return 0;
+        if (strcmp(desc_nm(a, a->min + i), desc_nm(b, b->min + i))) return 0;
     return 1;
 }
 static void nrpn_doc(void)
@@ -717,7 +806,7 @@ static void nrpn_doc(void)
             md_d[e][id] = *track_desc(&trk[1], id);
     }
     trk[1] = keep;
-    mdp("# JIANT FM: the NRPN map\n\n"
+    mdp("# JIANT BIO: the NRPN map\n\n"
         "<!-- Generated from firmware/src/params.c by tests/app_contract_test.c (`app-contract --write-nrpn`); the test fails\n"
         "     when this file and the firmware differ. Do not edit by hand. -->\n\n"
         "Editor protocol 1.0 (web/EDITOR_PROTOCOL.md, \"Stability contract\"). Every parameter that automation records\n"
@@ -812,6 +901,7 @@ int main(int argc, char **argv)
     contract_constants();
     requests();
     backup();
+    projects();
     pushes();
     pushes_10();
     push_ui();

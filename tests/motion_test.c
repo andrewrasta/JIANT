@@ -264,13 +264,13 @@ static int arp_new_modes(void)
     track_t *t;
     ui_power_on();
     t = &trk[0];
-    ok = TP[P_AMODE].max == 15 && str_eq(TP[P_AMODE].names[15], "TRNS") && str_eq(TP[P_AMODE].names[6], "REPEAT") && str_eq(TP[P_AMODE].names[7], "DNUP") &&
-         str_eq(TP[P_AMODE].names[8], "UP+8") && str_eq(TP[P_AMODE].names[9], "CONV") &&
-         str_eq(TP[P_AMODE].names[10], "DIVG") && str_eq(TP[P_AMODE].names[11], "PINKY") &&
-         str_eq(TP[P_AMODE].names[12], "THUMB") && str_eq(TP[P_AMODE].names[13], "WALK") &&
-         str_eq(TP[P_AMODE].names[14], "CHORD");
+    ok = TP[P_AMODE].max == 15 && str_eq(desc_nm(&TP[P_AMODE], 15), "TRNS") && str_eq(desc_nm(&TP[P_AMODE], 6), "REPEAT") && str_eq(desc_nm(&TP[P_AMODE], 7), "DNUP") &&
+         str_eq(desc_nm(&TP[P_AMODE], 8), "UP+8") && str_eq(desc_nm(&TP[P_AMODE], 9), "CONV") &&
+         str_eq(desc_nm(&TP[P_AMODE], 10), "DIVG") && str_eq(desc_nm(&TP[P_AMODE], 11), "PINKY") &&
+         str_eq(desc_nm(&TP[P_AMODE], 12), "THUMB") && str_eq(desc_nm(&TP[P_AMODE], 13), "WALK") &&
+         str_eq(desc_nm(&TP[P_AMODE], 14), "CHORD");
     for (i = 0; i <= 15u; i++)
-        ok &= strlen(TP[P_AMODE].names[i]) <= 6u;
+        ok &= strlen(desc_nm(&TP[P_AMODE], i)) <= 6u;
     bad += check("ARP modes: OFF..REPEAT keep their numbers, DNUP UP+8 CONV DIVG PINKY THUMB WALK CHORD TRNS appended (<= 6 chars)", ok);
     /* the modes before 1.2 play as they did */
     arp_fresh(t, AM_UP, 1, CEG, 3);   ok = arp_plays(t, (const uint8_t[]){60, 64, 67, 60}, 4);
@@ -648,9 +648,9 @@ static int lock_ui(void)
     lk_down(k4);
     press(B_EDIT);
     lk_up(k4);
-    bad += check("a step held + [EDIT]: its locks go, the step and the others' locks stay", motion_lock_count(t) == 2u &&
-        !motion_lock_get(t, 4, P_E0, &v) && motion_lock_get(t, 0, P_E3, &v) && (t->step[4].hit & 1u) &&
-        str_eq(ui.msg, "LOCKS CLEARED"));
+    bad += check("(V10.8.50) a step held + [EDIT]: the step cleared (its hits, its locks), the others' locks stay",
+        motion_lock_count(t) == 2u && !motion_lock_get(t, 4, P_E0, &v) && motion_lock_get(t, 0, P_E3, &v) &&
+        !(t->step[4].hit & 1u) && str_eq(ui.msg, "CLEAR 5"));
     bad += check("the steps with a lock (the grid marks them): step 1", motion_lock_steps(3) == 1u);
     open_family(FAM_FX);                                 /* the lock's knobs: the sound page shown last */
     open_family(FAM_SEQ);
@@ -724,11 +724,8 @@ static int lock_undo(void)
     lk_down(k4);
     press(B_EDIT);
     lk_up(k4);
-    bad += check("  a step held + [EDIT] clears it", !motion_lock_count(t) && str_eq(ui.msg, "LOCKS CLEARED"));
-    lk_down(k4);
-    press(B_EDIT);
-    lk_up(k4);
-    bad += check("  again: NO LOCKS", !motion_lock_count(t) && str_eq(ui.msg, "NO LOCKS"));
+    bad += check("  a step held + [EDIT] clears it (V10.8.50: the step with its locks)", !motion_lock_count(t) &&
+        str_eq(ui.msg, "CLEAR 5"));
     return bad;
 }
 /* 1.1.5: SEQ > AUTO LIST (ui_events.c) */

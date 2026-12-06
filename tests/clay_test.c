@@ -62,28 +62,29 @@ int main(void)
         clay_defaults(clay[tr]); clay[tr][CL_ON] = 1; clay[tr][CL_RUN] = 1; clay[tr][CL_RATE] = 0;
     }
 
-    {   /* (V10.8.31, BYTE's keys reduced) KEYS ON (RUN's bit 1 clear): a white strikes a gesture on the pages' MOD, no
-         * note; the last keys the drone's degree on the scale; KEYS OFF (RUN 2/3): the key plays its note as before */
+    {   /* (V10.8.79, the owner: "según el mod que esté seleccionado, las teclas graban en rec las notas y el modificador
+         * en su línea") KEYS ON: a key plays its note and strikes the pages' MOD (its SHAPE); KEYS OFF: its note alone */
         uint32_t i, live = 0;
-        clay_km[tr] = 1; song.octave = 0;               /* MOD 2, OCT 0: the HITS */
+        clay_km[tr] = 1; song.octave = 0;               /* MOD 2 */
+        clay[tr][CL_MF(1u, 1u)] = 0;                    /* its SHAPE: the first, KICK (the HITS first) */
         for (i = 0; i < FORM_G; i++) form_st[tr].g[i].fl = 0;
         key_on(0u, t);
         for (i = 0; i < FORM_G; i++) live |= (form_st[tr].g[i].fl & 8u) && form_st[tr].g[i].mod == 1u;
-        ok = live && !kb_on[0] && (form_lit[tr] & 2u);
+        ok = live && kb_on[0] && (form_lit[tr] & 2u);
+        ui_input();
+        ok &= (clay_key_event & 1023u) == 256u;
         key_off(0u, t);
-        clay_kr[tr] = 0;
-        key_on(22u, t);                                 /* the third of the last seven: degree 2 */
-        ok &= clay_kr[tr] > 0 && clay_kr[tr] < 12 && !kb_on[22];
-        key_off(22u, t); clay_kr[tr] = 0;
-        bad += check("clay KEYS ON: a white strikes a gesture on the MOD (no note), a degree key moves the drone", ok);
+        ok &= !proj_any(clay[tr] + CL_LN, 16u);         /* (not recording: no line) */
+        bad += check("clay KEYS ON: a key plays its note and strikes the pages' MOD (its SHAPE), no line unrecorded", ok);
         clay[tr][CL_RUN] = 3;                           /* FREE, KEYS OFF */
+        for (i = 0; i < FORM_G; i++) form_st[tr].g[i].fl = 0;
+        form_lit[tr] = 0;
         key_on(0u, t);
-        ok = kb_on[0] != 0;
+        ok = kb_on[0] != 0 && !(form_lit[tr] & 2u);
         key_off(0u, t);
         clay[tr][CL_RUN] = 1;
-        bad += check("clay KEYS OFF: the key plays its note", ok);
+        bad += check("clay KEYS OFF: the key plays its note, no strike", ok);
     }
-
     clay[tr][CL_ON] = 0;
     blocks(40);
     ok = !clay_dn[tr] && !clay_nn[tr] && !clay_vk(tr, 0) && !clay_vk(tr, 1) && !clay_vk(tr, 2) && !clay_vk(tr, 3);
@@ -127,6 +128,50 @@ int main(void)
         bad += check("clay MOD 1 on DIST: mod_begin moves it, mod_end restores the stored value", ok);
     }
 
+    {   /* (V10.8.79) a MOD's line: set, it strikes on its steps alone (its EUCLID none), saved and loaded with the project
+         * ('C' 'K'), EUCLID turned: gone */
+        static project_t q, r;
+        static project_store_t st;
+        uint32_t m = 2u, hits = 0, others = 0, s0, j;
+        for (k = 0; k < 4u; k++) clay[tr][CL_MF(k, 3u)] = 0;
+        clay[tr][CL_MF(m, 3u)] = 100; clay[tr][CL_MF(m, 2u)] = 0; clay[tr][CL_MF(m, 5u)] = 2;   /* AMOUNT, EUCLID off, 1/16 */
+        clay[tr][CL_LN + 4u * m] = 0x11;                /* steps 0 and 4 of 32 */
+        for (j = 0; j < 3000u; j++) {
+            s0 = (uint32_t)form_st[tr].lastm[m];
+            form_lit[tr] = 0;
+            blocks(1);
+            if ((uint32_t)form_st[tr].lastm[m] != s0) {
+                if (form_lit[tr] & (1u << m)) { hits++; others += ((uint32_t)form_st[tr].lastm[m] & 31u) % 4u != 0u; }
+            }
+        }
+        ok = hits >= 2u && !others;
+        if (!ok) printf("  (hits %u, off the line %u)\n", hits, others);
+        bad += check("clay MOD 3's line (steps 1 and 5): it strikes there alone, its EUCLID none", ok);
+        project_capture(&q);
+        ok = proj_pack(&st, &q);
+        memset(&r, 0, sizeof r);
+        ok &= proj_unpack_c(&r, st.raw) != 0 && r.cln[tr][4u * m] == 0x11 && !proj_any(r.cln[tr ^ 1u], 16u);
+        clay_put(tr, CL_MF(m, 2u), 0, 3);
+        ok &= !clay[tr][CL_LN + 4u * m];
+        bad += check("clay's line saved and loaded ('C' 'K'); EUCLID turned: the line gone", ok);
+        clay[tr][CL_MF(m, 2u)] = 0;
+    }
+    {   /* (V10.8.79) recording: a key struck while REC plays sets the MOD's line at its step now */
+        uint32_t m = 0u, s;
+        clay_km[tr] = (int16_t)m;
+        memset(clay[tr] + CL_LN, 0, 16u);
+        transport_req = 1;
+        blocks(64);
+        song.rec |= 1u << tr;
+        s = (uint32_t)form_st[tr].lastm[m] & 31u;
+        key_on(3u, t); key_off(3u, t);
+        ok = (clay[tr][CL_LN + 4u * m + s / 8u] >> (s & 7u) & 1) != 0;
+        song.rec &= ~(1u << tr);
+        transport_req = 2;
+        blocks(16);
+        memset(clay[tr] + CL_LN, 0, 16u);
+        bad += check("clay REC: a key sets its MOD's line at the step now", ok);
+    }
     {   /* saved and loaded: the 'C' 'L' block, the track's 30 settings back (PITCH biased) */
         static project_t q, r;
         static project_store_t st;
@@ -152,16 +197,34 @@ int main(void)
         for (k = 0; k < NTRK; k++) ok &= !r.clay[k][CL_ON];
         bad += check("a project without the block (older): DRONE CLAY off on every track", ok);
     }
-    {   /* (V10.8.27) an older project's 'C' 'Y' (V10.8.21 .. 26: 26 settings): ON, RATE 1/16, MOD 1 on DIST, STEP 1 */
-        uint8_t o[26], nb[CLAY_NF];
-        clay_t c[CLAY_NF];
-        memset(o, 0, sizeof o);
-        o[0] = 1; o[1] = 2; o[2] = 7; o[4] = 6; o[7] = 100; o[24] = 1; o[25] = 33;
-        clay_from_v1(o, nb);
-        clay_unpack(nb, c);
-        ok = c[CL_ON] == 1 && c[CL_OCT] == 2 && c[CL_RATE] == 3 && c[CL_PIT] == 0 && c[CL_SEED] == 33 &&
-             c[CL_MF(0u, 0u)] == 6 && c[CL_MF(0u, 3u)] == 100 && c[CL_MF(0u, 5u)] == 3 && !(c[CL_RUN] & 2);   /* (KEYS ON) */
-        bad += check("an older 'C' 'Y' block read: ON, OCT, RATE 1/16, PITCH 0, MOD 1 on DIST, its STEP its RATE", ok);
+    {
+        static project_t q, r;
+        static project_store_t saved;
+        song.sel = tr;
+        track_defaults_steps(t);
+        clay_defaults(clay[tr]);
+        clay[tr][CL_RUN] = 1;
+        blocks(32);
+        key_on(0u, t);
+        rec_clear();
+        blocks(128);
+        ok = !clay_on(tr) && !clay_dn[tr] && !clay_nn[tr] && !form_lit[tr];
+        for (k = 0; k < FORM_G; k++) ok &= !form_st[tr].g[k].fl;
+        project_capture(&q);
+        ok &= proj_pack(&saved, &q) && proj_unpack_c(&r, saved.raw);
+        clay_unpack(r.clay[tr], clay[tr]);
+        clay_put(tr, CL_ON, 0, 1);
+        for (k = 0; k < 4u; k++)
+            ok &= !clay[tr][CL_MF(k, 2)] && !clay[tr][CL_MF(k, 3)] && !clay_vk(tr, k);
+        bad += check("CLEAR on a Clay-only track: no gestures or patterns after reload and re-enable", ok);
+    }
+    {
+        t->p[P_QUANT] = QN_WHITE;
+        clay[tr][CL_ON] = 1;
+        clay[tr][CL_RUN] = 0;
+        bad += check("Clay KEYS ON in QUANT WHITE: a black key plays its own note", kb_map(t, 20u) != KB_SILENT);
+        clay[tr][CL_RUN] = 2;
+        bad += check("QUANT WHITE keeps its normal behavior with Clay keys off", kb_map(t, 20u) == KB_SILENT);
     }
     printf(bad ? "clay: %d FAILED\n" : "clay: all passed\n", bad);
     return bad != 0;

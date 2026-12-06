@@ -1,21 +1,30 @@
-**JIANT FM V10.8.48 for the Akai MPC Sample: preview.** The FM-1's latest public firmware, V10.8.48, as the MPC
-Sample's whole instrument, with the sample engines only a bigger CPU can run. Free and GPL-3.0.
-**Not yet tried on an MPC Sample: testers welcome.**
+**JIANT BIO V10.8.92 for the Akai MPC Sample: preview.** The FM-1's latest public firmware, V10.8.92 "JIANT BIO"
+(JIANT FM until now), as the MPC Sample's whole instrument, with the sample engines only a bigger CPU can run. Free and
+GPL-3.0. **Not yet tried on an MPC Sample: testers welcome.**
 
 | File | What it is |
 | --- | --- |
-| `JIANT-FM-MPC-Sample-V10.8.48-mpc1.zip` | JIANT FM for the **Akai MPC Sample**, started from the microSD card (README inside). |
+| `JIANT-FM-MPC-Sample-V10.8.92-mpc1.zip` | JIANT BIO for the **Akai MPC Sample**, started from the microSD card (README inside). |
 
-**New since the previous MPC preview (v0.9.18):** the whole V10.8 firmware.
+**New since the previous MPC preview (V10.8.48-mpc1):** the firmware up to V10.8.92, **JIANT BIO**.
 
-- **Engines**: STRING (Karplus-Strong), ADD (additive), WEST (west-coast folding), MATH (bytebeat), EXT (the audio
-  input on a track, and SWARM), beside DRUM-X, ANALOG, PHASE, FM6, VOICE and ANIMAL; presets that move by themselves.
-- **Songs**: TIMELINE, CLIPS, ARRANGE, scenes; a whole song or a loop saved in SAVE > PROJECT > PROJECTS; GEN's songs
-  are drafts until saved.
-- **GENE**, the song generator, with many more genres (cumbia, EBM, baile funk, phonk, hip hop, jazz, techno rock ...).
-- **Sequencer**: EUCLID and MODES, RAMP locks, DRONE CLAY, recording that keeps how you play.
-- **Screen**: seven palettes, larger type and values, the ECOSYSTEM and BEING pages.
-- **DRUM-X**: a better kit, the EXTENDED key map with every sound chromatic.
+- **JIANT BIO**: the new name, and a new start, **Mitosis**: a cell born in the middle of the screen splits in two and
+  writes "jiant" and "bio". The engines' beings now **wander** across their picture while they sound.
+- **WAVE**, a new wavetable engine: JIANT BYTE's 16 waves as tables, A / B MIX, POS, WARP, DETUNE, SUB, and six tables of
+  your own (U1..U6) from JIANT Studio.
+- **MATH**: formulas of your own (**USER**), **TIME** (KEY / LOCK / TEMPO), **WAVE SYNC**, and **BYTE MORPH** between two
+  formulas (ALGO B).
+- **SEQ EDIT at your fingertips**: KNOB 4 moves the selection at once (NUDGE, ROTATE, SHIFT, TRANSP, OCTAVE, STRETCH),
+  one UNDO a turn; STRETCH, SQUEEZE, REPEAT, DUP, GENERATE and RANDOM; RAMP as a modulation source.
+- **LIFE** grows up: extreme at 100, a slow memory and a ring that mutates every 4 bars; **LIFE FX** plays the sends
+  (dub throws, tail cuts, space that opens up, send sequences that stretch).
+- **GLO > PADS** (the keys as pads: PLAY, MUTE, RESET), **GLO > ENV** (one GLOBAL ENVELOPE for every track),
+  **FX > OTT** (a two-band compressor on each track), **FX > GATE**, the **DJ FILTER** on FX + KNOB 1, **REPEAT** on the
+  beat, **SAVE LOOP** into one part of a project.
+- **GENE** from JIANT BYTE's generator (song plans, grich, OTT on the electronic genres) and **RADIO ONDA**: the scope
+  as an orbit around the knob, coloured by the loudest track; HOME > **VISUAL**, the screen saver.
+- **DRONE CLAY**'s keys play notes and record its strikes; a new **ROOM** reverb; a quieter, cleaner mix (no bitcrushed
+  tails at any MASTER level).
 
 **Only on the MPC Sample's bigger CPU** (not on the FM-1):
 
@@ -29,12 +38,14 @@ Sample's whole instrument, with the sample engines only a bigger CPU can run. Fr
   `JIANT/Samples` on the card.
 
 A project made on the MPC opens on an FM-1: SAMPLE and GRAIN tracks play as ANALOG there, DRUM-X as its synth kit.
+Projects of V10.8.48-mpc1 open here with their GRAIN tracks as GRAIN.
 
 **Install (microSD card):**
 
 1. MPC Sample on firmware 1.3.0.12 (on another firmware JIANT does not start and the stock app keeps running).
 2. Back up the card. Move away any `autorun` folder at its top.
-3. Unzip and copy the `autorun` folder to the top of the card; do not change anything inside it.
+3. Unzip and copy the `autorun` folder to the top of the card; do not change anything inside it (it replaces the
+   previous preview's; `JIANT/flash.img` and `JIANT/Samples` stay).
 4. Put WAVs in `JIANT/Samples` if you like. Switch the MPC on: the stock app starts, then JIANT takes over the screen.
 5. Push the wheel to go back to the stock app; delete `autorun` to uninstall (`JIANT/flash.img` keeps your music).
 
@@ -44,20 +55,30 @@ Problems and test reports: [Issues](https://github.com/juanjiant-bit/JIANT/issue
 
 ---
 
-**JIANT FM V10.8.48 para la Akai MPC Sample: preview.** El último firmware público de la FM-1, V10.8.48, como el
-instrumento entero de la MPC Sample, con los motores de samples que solo un CPU más grande puede correr. Gratis, GPL-3.0.
-**Todavía no se probó en una MPC Sample: buscamos testers.**
+**JIANT BIO V10.8.92 para la Akai MPC Sample: preview.** El último firmware público de la FM-1, V10.8.92 "JIANT BIO"
+(hasta ahora JIANT FM), como el instrumento entero de la MPC Sample, con los motores de samples que solo un CPU más
+grande puede correr. Gratis, GPL-3.0. **Todavía no se probó en una MPC Sample: buscamos testers.**
 
-**Nuevo desde la preview anterior para la MPC (v0.9.18):** todo el firmware V10.8.
+**Nuevo desde la preview anterior para la MPC (V10.8.48-mpc1):** el firmware hasta V10.8.92, **JIANT BIO**.
 
-- **Motores**: STRING (Karplus-Strong), ADD (aditivo), WEST (plegado west coast), MATH (bytebeat), EXT (la entrada de
-  audio en una pista, y SWARM), junto a DRUM-X, ANALOG, PHASE, FM6, VOICE y ANIMAL; presets que se mueven solos.
-- **Temas**: TIMELINE, CLIPS, ARRANGE, escenas; un tema entero o un loop se guarda en SAVE > PROJECT > PROJECTS; los
-  temas de GEN son borradores hasta que los guardás.
-- **GENE**, el generador de temas, con muchos más géneros (cumbia, EBM, baile funk, phonk, hip hop, jazz, techno rock …).
-- **Secuenciador**: EUCLID y MODES, locks con RAMP, DRONE CLAY, la grabación respeta cómo tocás.
-- **Pantalla**: siete paletas, letras y valores más grandes, las páginas ECOSYSTEM y BEING.
-- **DRUM-X**: un kit mejor, el mapa de teclas EXTENDED con cada sonido cromático.
+- **JIANT BIO**: el nombre nuevo y un arranque nuevo, **Mitosis**: una célula nace en el centro de la pantalla, se parte
+  en dos y escribe "jiant" y "bio". Los seres de los motores ahora **pasean** por su dibujo mientras suenan.
+- **WAVE**, un motor nuevo de wavetables: las 16 ondas de JIANT BYTE como tablas, A / B MIX, POS, WARP, DETUNE, SUB, y
+  seis tablas propias (U1..U6) desde JIANT Studio.
+- **MATH**: fórmulas propias (**USER**), **TIME** (KEY / LOCK / TEMPO), **WAVE SYNC** y **BYTE MORPH** entre dos
+  fórmulas (ALGO B).
+- **SEQ EDIT al toque**: KNOB 4 mueve la selección en el momento (NUDGE, ROTATE, SHIFT, TRANSP, OCTAVE, STRETCH), un
+  UNDO por giro; STRETCH, SQUEEZE, REPEAT, DUP, GENERATE y RANDOM; RAMP como fuente de modulación.
+- **LIFE** crece: extrema en 100, con memoria lenta y un anillo que muta cada 4 compases; **LIFE FX** toca los envíos
+  (tiros dub, cortes de colas, espacio que se abre, secuencias de envíos que se estiran).
+- **GLO > PADS** (las teclas como pads: PLAY, MUTE, RESET), **GLO > ENV** (una ENVOLVENTE GLOBAL para todas las
+  pistas), **FX > OTT** (un compresor de dos bandas en cada pista), **FX > GATE**, el **DJ FILTER** en FX + KNOB 1,
+  **REPEAT** a tiempo, **SAVE LOOP** en una sola parte de un proyecto.
+- **GENE** con el generador de JIANT BYTE (planes de tema, grich, OTT en los géneros electrónicos) y **RADIO ONDA**: el
+  scope como una órbita alrededor de la perilla, del color de la pista que más suena; HOME > **VISUAL**, el protector
+  de pantalla.
+- Las teclas de **DRONE CLAY** tocan notas y graban sus golpes; un **ROOM** nuevo; una mezcla más limpia (sin colas con
+  bitcrush a ningún nivel de MASTER).
 
 **Solo en el CPU más grande de la MPC Sample** (no en la FM-1):
 
@@ -72,13 +93,14 @@ instrumento entero de la MPC Sample, con los motores de samples que solo un CPU 
   `JIANT/Samples` en la tarjeta.
 
 Un proyecto hecho en la MPC abre en una FM-1: las pistas SAMPLE y GRAIN suenan ahí como ANALOG, DRUM-X como su kit
-sintetizado.
+sintetizado. Los proyectos de V10.8.48-mpc1 abren acá con sus pistas GRAIN como GRAIN.
 
 **Instalación (tarjeta microSD):**
 
 1. MPC Sample con el firmware 1.3.0.12 (con otro firmware JIANT no arranca y sigue la app de fábrica).
 2. Hacé un backup de la tarjeta. Si arriba de todo hay una carpeta `autorun`, movela a otro lado.
-3. Descomprimí y copiá la carpeta `autorun` arriba de todo en la tarjeta; no cambies nada adentro.
+3. Descomprimí y copiá la carpeta `autorun` arriba de todo en la tarjeta; no cambies nada adentro (reemplaza la de la
+   preview anterior; `JIANT/flash.img` y `JIANT/Samples` quedan).
 4. Si querés, poné WAVs en `JIANT/Samples`. Prendé la MPC: arranca la app de fábrica y después JIANT toma la pantalla.
 5. Apretá la rueda para volver a la app de fábrica; borrá `autorun` para desinstalar (`JIANT/flash.img` guarda tu música).
 

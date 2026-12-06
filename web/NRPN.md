@@ -1,4 +1,4 @@
-# JIANT FM: the NRPN map
+# JIANT BIO: the NRPN map
 
 <!-- Generated from firmware/src/params.c by tests/app_contract_test.c (`app-contract --write-nrpn`); the test fails
      when this file and the firmware differ. Do not edit by hand. -->
@@ -53,7 +53,7 @@ its own way the engines are named. P_E0..P_E7 (CC98 115..122) are the engine's E
 | 38 | GLIDE | 0..127 | 0 | |
 | 39 | PAN | -64..63 | 0 | |
 | 44 | UNISON | 0..127 | 40 | |
-| 61 | ATK | 0..127 | 0 | (ANALOG PHASE WHEEL STRING WEST FM6 ADD ANIMAL EXT) |
+| 61 | ATK | 0..127 | 0 | (ANALOG PHASE WHEEL STRING WAVE WEST FM6 ADD ANIMAL EXT) |
 | 61 | RESTART | 0..1 | 1 | (MATH) |
 | 61 | LANG | 0..9 | 0 | OFF ES EN JA RU DE FR ZH PT GN (VOICE) |
 | 61 | KEY MAP | 0..9 | 1 | BASIC EXTRA KICK SNARE CLAP HH CL HH OP TOM RIM BELL (DRUM) |
@@ -69,20 +69,22 @@ its own way the engines are named. P_E0..P_E7 (CC98 115..122) are the engine's E
 | 71 | MORPH | 0..127 | 0 | |
 | 72 | C.LEN | 0..64 | 0 | OFF 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 ... |
 | 73 | DRIFT | 0..127 | 127 | |
-| 74 | IMAGE | 0..127 | 0 | (ANALOG PHASE MATH WHEEL STRING DRUM WEST FM6 ADD ANIMAL EXT) |
+| 74 | IMAGE | 0..127 | 0 | (ANALOG PHASE WHEEL STRING WAVE DRUM WEST FM6 ADD ANIMAL EXT) |
+| 74 | TIME | 0..2 | 1 | KEY LOCK TEMPO (MATH) |
 | 74 | LYRIC | 0..25 | 0 | TEXT W1 W2 W3 W4 W5 W6 W7 W8 W9 W10 W11 W12 W13 W14 W15 W16 S1 S2 S3 S4 S5 S6 S7 S8 TEXT FIXED (VOICE) |
 | 75 | DUST | 0..127 | 127 | |
 | 76 | CHORD | 0..16 | 0 | OFF TRIAD 7TH ADD9 SUS2 SUS4 MAJ MIN 7 MAJ7 MIN7 POWER POP JAZZ SOUL DREAM QUART |
 | 77 | VOICING | 0..3 | 0 | CLOSE LEAD OPEN +BASS |
-| 78 | DEPTH | 0..127 | 127 | |
+| 78 | DEPTH | 0..127 | 127 | (ANALOG PHASE VOICE WHEEL STRING WAVE DRUM WEST FM6 ADD ANIMAL EXT) |
+| 78 | ALGO B | 0..127 | 127 | (MATH) |
 | 79 | STRUM | 0..127 | 0 | |
 | 80 | VEL | 0..127 | 127 | |
 | 81 | ROTATE | -32..32 | 0 | |
 | 82 | PITCH | -24..24 | 0 | |
-| 83 | IMAGE | 0..127 | 127 | (ANALOG PHASE MATH VOICE WHEEL STRING WEST FM6 ADD ANIMAL) |
+| 83 | IMAGE | 0..127 | 127 | (ANALOG PHASE MATH VOICE WHEEL STRING WAVE WEST FM6 ADD ANIMAL) |
 | 83 | KICK | 0..127 | 127 | (DRUM) |
 | 83 | - | 0..127 | 127 | (EXT) |
-| 84 | SNARE | 0..127 | 127 | (ANALOG PHASE MATH WHEEL STRING DRUM WEST FM6 ADD ANIMAL EXT) |
+| 84 | SNARE | 0..127 | 127 | (ANALOG PHASE MATH WHEEL STRING WAVE DRUM WEST FM6 ADD ANIMAL EXT) |
 | 84 | CONS | 0..127 | 127 | (VOICE) |
 | 85 | CLAP | 0..127 | 127 | |
 | 86 | HH CL | 0..127 | 127 | |
@@ -134,7 +136,7 @@ Each engine's EDIT values as its preset 1 shows them (a mode may rename one: DES
 | PHASE 2 | 121 | SUB | 0..127 | 0 | |
 | PHASE 2 | 122 | FEEDBK | 0..127 | 0 | |
 | MATH 3 | 115 | CHIP | 0..3 | 2 | 4BIT 4B/2 8BIT 1BIT |
-| MATH 3 | 116 | WAVE | 5..6 | 5 | BYTE FLOAT |
+| MATH 3 | 116 | WAVE | 5..7 | 5 | BYTE FLOAT SYNC |
 | MATH 3 | 117 | ALGO | 0..191 | 64 | |
 | MATH 3 | 118 | VARIANT | 0..127 | 0 | |
 | MATH 3 | 119 | MOTION | 0..255 | 0 | |
@@ -165,6 +167,14 @@ Each engine's EDIT values as its preset 1 shows them (a mode may rename one: DES
 | STRING 8 | 120 | BODY | 0..127 | 40 | |
 | STRING 8 | 121 | SIZE | 0..127 | 40 | |
 | STRING 8 | 122 | BOW | 0..127 | 0 | |
+| WAVE 9 | 115 | A | 0..21 | 0 | SINE FM2 FMR TRISY SAWSQ DRIVE RING FOLD ODD PULSE STEP BITS FORMT NOISE SINTR SATUR U1 U2 U3 U4 U5 U6 |
+| WAVE 9 | 116 | POS | 0..127 | 0 | |
+| WAVE 9 | 117 | WARP | 0..5 | 0 | OFF SYNC BEND MIRROR QUANT FM |
+| WAVE 9 | 118 | AMT | 0..127 | 0 | |
+| WAVE 9 | 119 | B | 0..21 | 0 | SINE FM2 FMR TRISY SAWSQ DRIVE RING FOLD ODD PULSE STEP BITS FORMT NOISE SINTR SATUR U1 U2 U3 U4 U5 U6 |
+| WAVE 9 | 120 | MIX | 0..127 | 0 | |
+| WAVE 9 | 121 | DETUNE | 0..127 | 0 | |
+| WAVE 9 | 122 | SUB | 0..127 | 0 | |
 | DRUM 10 | 115 | MORPH | 0..127 | 64 | |
 | DRUM 10 | 116 | TUNE | 0..127 | 64 | |
 | DRUM 10 | 117 | TONE | 0..127 | 64 | |

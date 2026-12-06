@@ -10,8 +10,7 @@
  * (JIANT 0.4) FB: phase feedback, line 1's output (the mean of its last two samples, as a DX operator's) bends its
  * own phase further, up to a quarter cycle: from a harder edge through growl to noise; the ENV / LFO / matrix move it
  * as E8. */
-static const char *const N_PD_WAVE[] = {"SAW", "SQR", "PLS", "DSIN", "SPLS", "RSAW", "RTRI", "RTRP"};
-static const char *const N_PD_WAVE2[] = {"-", "SAW", "SQR", "PLS", "DSIN", "SPLS", "RSAW", "RTRI", "RTRP"};
+/* (V10.8.73) N_PD_WAVE, N_PD_WAVE2: core.h PNE (packed, str_nth) */
 static const char *const N_PD_LINE[] = {"MIX", "RING"};
 
 static inline int32_t pd_cos(uint32_t ph16)             /* -cos, Q15, from the 16-bit PD phase */

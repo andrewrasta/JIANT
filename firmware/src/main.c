@@ -180,6 +180,7 @@ static void felucca_init(void)
     for (i = 0; i < G_COUNT; i++)
         song.g[i] = GP[i].def;
     mx_defaults();                            /* (V10.7.59) the MACROS' routes */
+    ott_defaults();                           /* (V10.8.71) OTT off */
     sing_init();                              /* (0.9.0) VOICE's English generator words, resolved once (sing.c) */
     load_depth++;                             /* (the power-on loads: one outer load) */
     fm6_init();                               /* every track's FM6 patch: the init voice */
@@ -323,8 +324,10 @@ static void fm1_main(void)
     uint32_t said;
     persist_boot();
 #if FELUCCA_OTA
-    if (flash_ok)
+    if (flash_ok) {
         ota_boot_cleanup();                             /* staging area left by an update */
+        wt_boot();                                      /* (WAVE, 1.7) the user wavetables checked (editor_wt.c) */
+    }
 #endif
     settings_init();
     prefs_update();                                     /* (JIANT 0.6.44) FX LATCH ON by default, once */
@@ -360,6 +363,14 @@ static void fm1_main(void)
     fm1_guard_lock_top();
     fm1_irq_enable_all();
     fm1_delay_ms(30);
+#if BOARD_SMK37
+    if (!(((fm1_in.buttons >> FM1_BTN_OCT_DOWN) & 1u) && ((fm1_in.buttons >> panel.btn[B_SAVE]) & 1u)))   /* (SMK-37:
+                                                 * OCTAVE- + BT, as the FM-1's OCT- + SAVE) */
+#else
+    if (!((fm1_in.buttons & 1u) && ((fm1_in.buttons >> panel.btn[B_SAVE]) & 1u)))   /* (V10.8.63) MENU > PANEL (OCT- + SAVE held
+                                                 * at power-on: A this time, in case B leaves the screen dark) */
+#endif
+        lcd_panel_apply(lcd_panel_is_b(favorites.factory[15][15] & 3u, fl_jedec_id), 1);
 #if BOARD_SMK37
     if ((fm1_in.buttons & FM1_OCT_BOTH) == FM1_OCT_BOTH) {   /* (SMK-37: OCTAVE- 4, OCTAVE+ 5) */
 #else
@@ -412,10 +423,10 @@ static void fm1_main(void)
         } else if (uh.want || uh.on)
             uh_task(fm1_ms);                            /* (V10.41) USB > HOST: the keyboard found, kept, lost */
         if (uh.msg) {
-            static const char *const UHM[8] = {"", "USB HOST: PLUG A MIDI KEYBOARD", "USB HOST OFF", "USB MIDI KEYBOARD READY",
-                                               "NOT USB MIDI OR AUDIO 16BIT 44.1-48K", "LOW SPEED: NOT SUPPORTED", "USB DEVICE LOST",
-                                               "USB AUDIO IN READY: USE INPUT"};   /* (V10.53; V10.56: an INPUT track takes it) */
-            ui_message(UHM[uh.msg % 8u]);
+            static const char UHM[] = "\0" "USB HOST: PLUG A MIDI KEYBOARD\0" "USB HOST OFF\0" "USB MIDI KEYBOARD READY\0"
+                                      "NOT USB MIDI OR AUDIO 16BIT 44.1-48K\0" "LOW SPEED: NOT SUPPORTED\0" "USB DEVICE LOST\0"
+                                      "USB AUDIO IN READY: USE INPUT";   /* (V10.8.71: packed, str_nth) */   /* (V10.53; V10.56: an INPUT track takes it) */
+            ui_message(str_nth(UHM, (unsigned)(uh.msg % 8u)));
             uh.msg = 0;
         }
 #endif

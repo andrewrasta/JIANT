@@ -14,6 +14,8 @@ material in it:
              with the chip key
   ota.bin    Felucca's own update loader (firmware/loader)
   bt.bin     (V10.12, optional) the Bluetooth segment, written by that loader at 0xEA000
+  c2.bin     (seg2, optional) the second code segment, written by that loader at 0xC8000 (all of
+             [0xC8000, 0xD0000): its sectors past the segment erased)
 
 The layout values (offsets, flags, descriptor addresses, header fields) are
 facts of the FM-1 flash layout and the SDK file formats.
@@ -22,12 +24,14 @@ The three SDK files (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin) are Apache-2.0, no
 ship LICENSES/Apache-2.0.txt with every package (LICENSING.md; make_site.py and
 build.py --release do).
 
-  fm1pkg_make.py APP.bin OTA.bin OUT.fwsc [--product FM-1_9XY] [--key 0x980F] [--bt bt.bin] [--board fm1|smk37]
+  fm1pkg_make.py APP.bin OTA.bin OUT.fwsc [--product FM-1_9XY] [--key 0x980F] [--bt bt.bin] [--c2 c2.bin]
+                [--board fm1|smk37]
 
 --board smk37 (the M-VAVE SMK-37, same AC791N, SPL and loader; after Melodee's fm1pkg_make.py) selects the SMK's
 flash layout: flash.bin is the stock PRCT, 0x9D000 bytes, and the app area carries the stock v016 region table (VM,
 PRCT, BTIF, USRTRIM, USRFLASH, USR) byte for byte, so a later return to stock sees the same regions. app.bin's slot
-(APP_SLOT) is the FM-1's: the encrypted region still ends at 0x92FFE.
+(APP_SLOT) is the FM-1's: the encrypted region still ends at 0x92FFE. (V10.8.92) The SMK's second code segment (c2.bin)
+is not an entry: it lies in flash.bin's plain tail, at 0x93000 (SMK_C2), written with the app by any installer.
 """
 import argparse
 import os
@@ -146,7 +150,12 @@ def sdk_file(rel):
         raise SystemExit(f"fm1pkg_make: {path}: {e.strerror}. Set AC79_SDK to a JieLi AC79 SDK checkout.")
 
 
-def flash_image(app, key):
+# (V10.8.92, SMK-37) the second code segment in the SMK's flash.bin: the app area's plain tail [0x93000, 0x9D000) (the
+# enciphered app ends at 0x92FFE; hal/fm1_flash_map.h FL_SEG2_*), read through the plain XIP window from 0x93000
+SMK_C2 = (0x93000, 0x9D000)
+
+
+def flash_image(app, key, c2=None):
     spl = sdk_file("uboot.boot")                         # SDK SPL, BANKCB-encoded as in the SDK
     cfg_tool = sdk_file("cfg_tool.bin")
     eq = sdk_file("cfg/eq_cfg_hw.bin")
@@ -192,6 +201,15 @@ def flash_image(app, key):
         raise SystemExit(f"app region ends at {0x4000 + len(region):#x}, past flash.bin ({FLASH_SIZE:#x})")
     sfc(region, 0, len(region), 0, key)
     f[0x4000:0x4000 + len(region)] = region
+    if c2:                                              # (SMK-37) its second code segment, plain, in flash.bin's tail
+        if BOARD == "fm1":
+            raise SystemExit("flash_image: the FM-1's c2.bin is an entry of its own (ufw), not in flash.bin")
+        lo, hi = SMK_C2
+        if 0x4000 + len(region) > lo or hi > FLASH_SIZE:
+            raise SystemExit(f"c2: [{lo:#x}, {hi:#x}) is not in flash.bin's tail (the app region ends at "
+                             f"{0x4000 + len(region):#x})")
+        bt_check(c2, "c2.bin", lo, hi, C2_MAGIC)
+        f[lo:lo + len(c2)] = c2
     for s in range(0x5000, FLASH_SIZE + 1, 0x1000):     # no 4K-256 slot of the image may read as an update record
         r = f[s - 0x100:s - 0x100 + 80]                  # (what the SPL and ldr_core.c look for: magic + CRC16)
         if r[6] == 0x41 and r[7] == 0x54 and (r[0] | r[1]) and struct.unpack_from("<H", r)[0] == crc16(r[2:80]):
@@ -210,24 +228,39 @@ def FM1_XIP(off):
     return 0x02000000 + off - 0x4000
 
 
-def bt_check(bt):
+# (seg2) the second code segment (src/seg2.c, app.ld C2SEG): a fourth entry, "c2.bin", written by the loader at flash
+# 0xC8000 (FL_SEG2_LO, plain as the Bluetooth segment), the rest of [0xC8000, 0xD0000) erased; never 0xD0000 and up
+C2_TYPE = 201
+C2_BASE, C2_END, C2_MAGIC = 0xC8000, 0xD0000, 0x3243424A
+
+
+def bt_check(bt, name="bt.bin", base=BT_BASE, end=BT_END, magic=BT_MAGIC):
     """the segment as the loader writes it: its header, its size, and no 4K-256 slot that reads as an update record"""
-    if len(bt) <= 32 or struct.unpack_from("<I", bt)[0] != BT_MAGIC or len(bt) > BT_END - BT_BASE:
-        raise SystemExit(f"bt.bin: {len(bt)} B, not a segment for [{BT_BASE:#x}, {BT_END:#x})")
+    if len(bt) <= 32 or struct.unpack_from("<I", bt)[0] != magic or len(bt) > end - base:
+        raise SystemExit(f"{name}: {len(bt)} B, not a segment for [{base:#x}, {end:#x})")
     if struct.unpack_from("<I", bt, 4)[0] != len(bt) - 32:
-        raise SystemExit("bt.bin: the header's length is not the payload's")
+        raise SystemExit(f"{name}: the header's length is not the payload's")
     f = bt + b"\xFF" * (-len(bt) % 0x1000)
     for s in range(0x1000, len(f) + 1, 0x1000):
         r = f[s - 0x100:s - 0x100 + 80]
         if r[6] == 0x41 and r[7] == 0x54 and (r[0] | r[1]) and struct.unpack_from("<H", r)[0] == crc16(r[2:80]):
-            raise SystemExit(f"bt.bin has an update-record look-alike at {BT_BASE + s - 0x100:#x}")
+            raise SystemExit(f"{name} has an update-record look-alike at {base + s - 0x100:#x}")
 
 
-def ufw(flash, ota, product, bt=None):
+def c2_check(c2):
+    bt_check(c2, "c2.bin", C2_BASE, C2_END, C2_MAGIC)
+
+
+def ufw(flash, ota, product, bt=None, c2=None):
     files = [(0, "flash.bin", flash), (100, "ota.bin", ota)]
+    if c2 and BOARD != "fm1":
+        raise SystemExit("ufw: the SMK-37's c2.bin goes inside flash.bin (flash_image), never an entry")
     if bt:
         bt_check(bt)
         files.append((BT_TYPE, "bt.bin", bt))
+    if c2:
+        c2_check(c2)
+        files.append((C2_TYPE, "c2.bin", c2))
     off, ents, data = 0x400, [], bytearray()
     for i, (typ, name, d) in enumerate(files):
         off = (off + 0xFF) & ~0xFF
@@ -275,6 +308,8 @@ def main():
     ap.add_argument("--key", type=lambda s: int(s, 0), default=KEY)
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     ap.add_argument("--bt", type=Path, help="the Bluetooth segment (build/bt.bin), a third entry")
+    ap.add_argument("--c2", type=Path, help="the second code segment (build/c2.bin): the FM-1's a fourth entry, the "
+                    "SMK-37's inside flash.bin")
     ap.add_argument("--board", choices=sorted(BOARDS), default="fm1")
     a = ap.parse_args()
     global SDK
@@ -282,7 +317,12 @@ def main():
     set_board(a.board)
     if a.board != "fm1" and a.bt:
         raise SystemExit("fm1pkg_make: --bt is the FM-1's (the SMK-37 has no Bluetooth segment)")
-    pkg = ufw(flash_image(a.app.read_bytes(), a.key), a.ota.read_bytes(), a.product, a.bt.read_bytes() if a.bt else None)
+    c2 = a.c2.read_bytes() if a.c2 else None
+    if a.board == "fm1":
+        pkg = ufw(flash_image(a.app.read_bytes(), a.key), a.ota.read_bytes(), a.product, a.bt.read_bytes() if a.bt else None,
+                  c2)
+    else:
+        pkg = ufw(flash_image(a.app.read_bytes(), a.key, c2), a.ota.read_bytes(), a.product)
     a.out.write_bytes(pkg)
     print(f"package {a.out}: {len(pkg)} B, identity {a.product}, chip key {a.key:#06x}")
 

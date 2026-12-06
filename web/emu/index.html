@@ -7,9 +7,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JIANT FM</title>
+<title>JIANT BIO</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22/%3E%3Crect x=%224%22 y=%224%22 width=%228%22 height=%228%22 fill=%22%23fff%22/%3E%3C/svg%3E">
-<meta name="description" content="JIANT FM, live firmware for the M-VAVE FM-1, running in your browser: the same code the instrument runs.">
+<meta name="description" content="JIANT BIO, live firmware for the M-VAVE FM-1, running in your browser: the same code the instrument runs.">
 <style>
 /* DotGothic16 (SIL OFL 1.1, fonts/OFL.txt), cut to printable ASCII, for the knob labels */
 @font-face { font-family: "DotGothic16"; src: url("fonts/DotGothic16-subset.woff") format("woff"); font-display: swap; }
@@ -114,7 +114,7 @@ footer small { font-size: 11px; opacity: .8; }
 <p class="kofi" style="border-left:3px solid #ec6e50;padding:4px 0 4px 12px">If you resonate with my work, consider supporting me on <a href="https://ko-fi.com/juanjiant" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Ko-fi</a> (in Argentina: <a href="https://cafecito.app/juanjiant" target="_blank" rel="noopener" style="color:inherit;font-weight:600">Cafecito</a>). Thanks for all the good energy, hope you enjoy this little beast 🫶✨🎹</p>
 <footer>
   <small class="version">@VERSION@@PREVIEW@</small><br>
-  JIANT FM by Juan Jiant · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a> · browser build after charlesvestal's <a href="https://github.com/charlesvestal/fm1-x0x">X0X</a> · DotGothic16 font, <a href="fonts/OFL.txt">SIL OFL 1.1</a><br>
+  JIANT BIO by Juan Jiant · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a> · browser build after charlesvestal's <a href="https://github.com/charlesvestal/fm1-x0x">X0X</a> · DotGothic16 font, <a href="fonts/OFL.txt">SIL OFL 1.1</a><br>
   <nav><a href="../">JIANT home</a> · <a href="devices.html" target="_top">Other devices (SMK-37, MPC Sample)</a> · <a href="https://github.com/juanjiant-bit/JIANT">Source</a> · <a href="../webapp/installer/">Installer (approved version)</a> ·
     <a href="../webapp/editor/">Editor</a></nav>
   <small>M-VAVE and FM-1 are trademarks of their respective owners. JIANT is not affiliated with or endorsed by them, nor with Hügelton Instruments.</small>
@@ -493,7 +493,8 @@ async function midiOn() {
 
 /* (studio) JIANT Studio's editor talks to this emulator as to an FM-1 (web/emu/editor-api.h): a frame in (sysex), the
  * replies and the live pushes out to each listener; on() says whether the emulator runs */
-const sysexListeners = new Set();
+const sysexListeners = new Set(), tapListeners = new Set();
+const genWait = new Map(); let genSeq = 0;
 window.jiantEmu = {
   on: () => !!node,
   midiInputs: () => midiAccess ? [...midiAccess.inputs.values()].filter((p) => p.state !== "disconnected").map((p) => ({ id: p.id, name: p.name || p.id })) : [],
@@ -503,6 +504,22 @@ window.jiantEmu = {
   },
   sysex: (bytes) => { if (node) node.port.postMessage({ type: "sysex", data: Array.from(bytes) }); },
   listen: (f) => { sysexListeners.add(f); return () => sysexListeners.delete(f); },
+  /* (studio) the recorder: f gets { at, planes: [T1..T6, FX L, FX R] (44.1 kHz), midi: [{ at, data }] } about every
+     93 ms while tapped; returns stop. The stems as MENU > USB STEMS sends them, MIDI as MIDI OUT does */
+  /* (studio RADIO) the generator: gen(cmd, arg, genres) -> { ok, info: [radio, genre, seed, mood, energy, form, piece,
+     playing], genres }; cmd null only reads. ok false: this firmware has no web_gen_info */
+  gen: (cmd = null, arg = 0, genres = false) => new Promise((res) => {
+    if (!node) { res({ ok: false }); return; }
+    const id = ++genSeq; genWait.set(id, res);
+    node.port.postMessage({ type: "gen", id, cmd, arg, genres });
+    setTimeout(() => { if (genWait.delete(id)) res({ ok: false }); }, 1500);
+  }),
+  tap: (f) => {
+    if (!node) return null;
+    tapListeners.add(f);
+    if (tapListeners.size === 1) node.port.postMessage({ type: "tap", on: true });
+    return () => { tapListeners.delete(f); if (!tapListeners.size && node) node.port.postMessage({ type: "tap", on: false }); };
+  },
 };
 
 // ------------------------------------------------------------------ switching on
@@ -535,6 +552,8 @@ async function switchOn() {
           rej(new Error(m.message));
         }
         else if (m.type === "sysex") sysexListeners.forEach((f) => m.msgs.forEach(f));
+        else if (m.type === "tap-chunk") tapListeners.forEach((f) => f(m));
+        else if (m.type === "gen") { const r = genWait.get(m.id); if (r) { genWait.delete(m.id); r(m); } }
         else if (m.type === "frame") {
           if (m.sysex) sysexListeners.forEach((f) => m.sysex.forEach(f));
           if (m.fb) drawScreen(m.fb);

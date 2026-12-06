@@ -29,6 +29,22 @@ static void clay_stop(uint32_t tr)
     st->hb.on = 0;
     form_lit[tr] = 0;
 }
+/* Clear the stored pattern on the panel and release its voices on the audio thread. */
+static volatile uint8_t clay_reset_req[NTRK];
+static int clay_has_pattern(uint32_t tr)
+{
+    for (uint32_t f = 0; f < CL_LN + 16u; f++)
+        if (clay[tr][f] && (f != CL_OCT || clay[tr][f] != 1)) return 1;
+    return 0;
+}
+static void clay_clear(uint32_t tr)
+{
+    if (!clay_has_pattern(tr)) return;
+    memset(clay[tr], 0, CL_LN + 16u);                  /* (V10.8.79: its MODs' lines too) */
+    clay[tr][CL_OCT] = 1; /* Clean C1, distinguish it from a never-configured track. */
+    clay_km[tr] = 0;
+    clay_reset_req[tr] = 1;
+}
 /* (BYTE's 1adbf0a6) modulator m strikes its SHAPE: a gesture held for its DECAY, then let go; a HIT on a DRUM track its
  * own pad (its GM note, let go a few blocks on), on a voice that does not sustain (SUS under 3/4: a pluck, any
  * engine's) the drone struck again with it */
@@ -53,12 +69,20 @@ static __attribute__((noinline)) void clay_tick(uint32_t n)
         b = ((clk_n & 0x3FFFFu) << 14) + (clk_pos << 14) / (s16 ? s16 : 1u);
     else
         b = clay_free += (n << 16) / (bps | 1u);
+    deq_beat = b;                                       /* (V10.8.72) DIST's formula types' p (fx.c dist_eq) */
     for (tr = 0; tr < NTRK; tr++) {
         track_t *t = &trk[tr];
         const clay_t *c = clay[tr];
         form_st_t *st = &form_st[tr];
         uint32_t end = b, seed = (uint32_t)clamp(c[CL_SEED], 0, 127) * 977u + 1u, root, dn, drum = drum_track(t), duck = 0;
         clay_out_t o;
+        if (clay_reset_req[tr]) {
+            clay_stop(tr);
+            memset(st, 0, sizeof *st);
+            memset(st->lastm, -1, sizeof st->lastm);
+            clay_b0[tr] = clay_pq[tr] = clay_lr[tr] = 0;
+            clay_reset_req[tr] = 0;
+        }
         if (st->pt && !--st->pt && st->pn) {            /* (a DRUM track's pad let go) */
             seq_note_off(t, st->pn);
             st->pn = 0;
@@ -79,19 +103,20 @@ static __attribute__((noinline)) void clay_tick(uint32_t n)
         }
         st->clk += (n << 18) / (bps ? bps : 1u);
         for (k = 0; k < 4u; k++) {                     /* each modulator on its own RATE's steps: its euclid strikes */
-            uint32_t eu = (uint32_t)clamp(c[CL_MF(k, 2u)], 0, CLAY_NEU - 1), s1 = clay_step(end, (uint32_t)clamp(c[CL_MF(k, 5u)], 0, CLAY_NRES - 1));
-            if (clay_is_hit(c, k) && eu && c[CL_MF(k, 3u)] > (int32_t)duck)
+            uint32_t eu = (uint32_t)clamp(c[CL_MF(k, 2u)], 0, CLAY_NEU - 1), s1 = clay_step(end, (uint32_t)clamp(c[CL_MF(k, 5u)], 0, CLAY_NRES - 1)), ln;
+            memcpy(&ln, c + CL_LN + 4u * k, 4u);       /* (V10.8.79) its line, the keys' (0: none, its EUCLID) */
+            if (clay_is_hit(c, k) && (eu || ln) && c[CL_MF(k, 3u)] > (int32_t)duck)
                 duck = (uint32_t)c[CL_MF(k, 3u)];      /* (a HIT on the beat: the drone ducked by its AMOUNT between) */
             if ((int16_t)s1 == st->lastm[k]) continue;
             st->lastm[k] = (int16_t)s1;
             form_lit[tr] = (uint8_t)(form_lit[tr] & ~(1u << k));
-            if (c[CL_MF(k, 3u)] > 0 && form_hit(eu, k, s1, seed))   /* (V10.8.30, the owner: AMOUNT 0 strikes nothing,
+            if (c[CL_MF(k, 3u)] > 0 && (ln ? ln >> (s1 & 31u) & 1u : form_hit(eu, k, s1, seed)))   /* (V10.8.30, the owner: AMOUNT 0 strikes nothing,
                                                          * the drone left clean) */
                 clay_strike(tr, t, st, k, clay_sh(c[CL_MF(k, 1u)]), (s1 & 3u) ? 90u : 127u);
         }
         clay_eval(st, c, &o, t->at);
         root = (uint32_t)clamp(t->p[P_ROOT], 0, 11);
-        dn = (uint32_t)clamp(12 * (clamp(c[CL_OCT], 0, 3) + 1) + (int32_t)root + clay_kr[tr] + clamp(c[CL_PIT], -24, 36), 1, 127);
+        dn = (uint32_t)clamp(12 * (clamp(c[CL_OCT], 0, 3) + 1) + (int32_t)root + clamp(c[CL_PIT], -24, 36), 1, 127);
                                                          /* the drone: C0 .. C3 on the ROOT, PITCH */
         if (drum)                                       /* (a DRUM track: its pads, no drone) */
             st->hb.on = 0;
@@ -162,7 +187,7 @@ static __attribute__((noinline)) void clay_tick(uint32_t n)
 static const char *const CL_ONN[] = {"OFF", "ON", 0};
 static const char *const CL_RUNN[] = {"SONG", "FREE", "SONG NOKEY", "FREE NOKEY", 0};   /* (V10.8.31: bit 1 the keys' OFF) */
 static const char *const CL_MODN[] = {"1", "2", "3", "4", 0};
-static const char *const CL_NN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+/* (V10.8.71, flash: the notes' names params.c NOTE_NM, one list of them) */
 static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **valp)
 {
     static const char *nm[CLAY_ND + 1], *on[5];   /* (DEST's: the sound's knobs by name) */
@@ -171,8 +196,8 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
     static const char *const BASE[CLAY_ND] = {"OFF", "PITCH", "CUTOFF", "SHAPE", "VOLUME", "PAN", "DIST", "CHORUS", "DELAY",
                                               "REVERB", "LFO RATE", "VIBRATO", 0, 0, 0, 0, 0, 0, 0, 0, "VOICE CUT", "LEVEL"};   /* (FM: no LIFE
                                                          * destination: its own HOME > LIFE) */
-    static const char *const EN[8] = {"E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"};
-    uint32_t tr = (uint32_t)(t - trk) % NTRK, i;
+    static const char EN[] = "E1\0" "E2\0" "E3\0" "E4\0" "E5\0" "E6\0" "E7\0" "E8";   /* (V10.8.71: packed, str_nth) */
+    uint32_t tr = trk_slot(t), i;
     d.def = 0; d.names = 0; d.fmt = F_ENUM; d.min = 0;
     if (f == CL_SEL) {                                   /* (BYTE, the owner: one MOD, scrolled, as the sequences are) */
         *valp = &clay_km[tr];
@@ -186,9 +211,9 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
     else if (f == CL_OCT) {                              /* (the drone's note: its octave on the track's ROOT) */
         uint32_t r = (uint32_t)clamp(t->p[P_ROOT], 0, 11);
         for (i = 0; i < 4u; i++) {
-            str_cpy(octn[i], CL_NN[r], 4);
+            str_cpy(octn[i], NOTE_NM(r), 4);
             octn[i][str_len(octn[i])] = (char)('0' + i);
-            octn[i][str_len(CL_NN[r]) + 1u] = 0;
+            octn[i][str_len(NOTE_NM(r)) + 1u] = 0;
             on[i] = octn[i];
         }
         on[4] = 0;
@@ -203,7 +228,7 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
             for (i = 0; i < (uint32_t)CLAY_ND; i++) nm[i] = BASE[i];
             for (i = 0; i < 8u; i++) {
                 const param_desc_t *pd = track_desc(t, P_E0 + i);
-                nm[12u + i] = pd && pd->label && pd->label[0] && pd->label[0] != '-' ? pd->label : EN[i];
+                nm[12u + i] = pd && pd->label && pd->label[0] && pd->label[0] != '-' ? pd->label : str_nth(EN, (unsigned)(i));
             }
             nm[CLAY_ND] = 0;
             d.label = "DEST"; d.max = CLAY_ND - 1; d.names = nm;
@@ -212,7 +237,7 @@ static const param_desc_t *clay_desc(const track_t *t, uint32_t f, int16_t **val
         } else if (k == 2u) { d.label = "EUCLID"; d.max = CLAY_NEU - 1; d.names = CLAY_EU; }
         else if (k == 3u) { d.label = "AMOUNT"; d.fmt = F_PCT; d.max = 127; d.def = 100; }
         else if (k == 4u) { d.label = "DECAY"; d.fmt = F_PCT; d.max = 127; }
-        else { d.label = "RATE"; d.max = CLAY_NRES - 1; d.def = 2; d.names = CLAY_RESN + 1; }   /* (its own, as FORM's MOD RATE) */
+        else { d.label = "RATE"; d.max = CLAY_NRES - 1; d.def = 2; d.names = (const char *const *)((const char *)CLAY_RESN + 5); }   /* (V10.8.74: past HOLD) */   /* (its own, as FORM's MOD RATE) */
     }
     return &d;
 }
@@ -230,9 +255,11 @@ static void clay_put(uint32_t tr, uint32_t f, int32_t was, int32_t v)
     uint32_t m, any = 0;
     tr %= NTRK; f %= CLAY_NF;
     clay[tr][f] = (clay_t)clamp(v, -128, 127);
+    if (f >= CL_M0 && (f - CL_M0) % 6u == 2u)          /* (V10.8.79) EUCLID turned: its MOD's line gone, the euclid back */
+        memset(clay[tr] + CL_LN + (f - CL_M0) / 6u * 4u, 0, 4u);
     if (f != CL_ON || !v || was)
         return;
-    for (m = 0; m < 4u; m++) any |= clay[tr][CL_MF(m, 3u)] != 0;
+    for (m = 1; m < CLAY_NF; m++) any |= clay[tr][m] != 0;
     if (!any)
         clay_defaults(clay[tr]);
     ui_message("DRONE CLAY ON");
@@ -254,39 +281,30 @@ static void clay_unpack(const uint8_t *b, clay_t *c)
     for (i = 0; i < CLAY_NF; i++) c[i] = (clay_t)((int32_t)(b[i] & 127u) - (i == CL_PIT && (b[CL_ON] | b[CL_PIT]) ? CL_PITB : 0));   /* (an
                                                          * empty block, a track never ON: PITCH 0) */
 }
-static void clay_from_v1(const uint8_t *o, uint8_t *b)
-{
-    static const uint8_t RATE1[8] = {0, 9, 8, 7, 6, 5, 4, 3}, STEP1[4] = {4, 3, 2, 1};
-    uint32_t m;
-    memset(b, 0, CLAY_NF);
-    b[CL_ON] = o[0] & 1u; b[CL_OCT] = (uint8_t)(o[1] & 3u); b[CL_RATE] = RATE1[o[2] & 7u]; b[CL_RUN] = o[3] & 1u;
-    b[CL_PIT] = CL_PITB; b[CL_SEED] = o[25] & 127u;
-    for (m = 0; m < 4u; m++) {
-        b[CL_MF(m, 0u)] = o[4u + 4u * m] & 127u; b[CL_MF(m, 1u)] = o[5u + 4u * m] & 127u;
-        b[CL_MF(m, 2u)] = CLAY_EU_OLD[o[6u + 4u * m] % 25u]; b[CL_MF(m, 3u)] = o[7u + 4u * m] & 127u;
-        b[CL_MF(m, 4u)] = o[20u + m] & 127u; b[CL_MF(m, 5u)] = STEP1[o[24] & 3u];
-    }
-}
 
-/* (V10.8.31, JIANT BYTE's keys, GPL, reduced: no card, no blacks) DRONE CLAY ON and KEYS ON: the keys are its
- * gestures, not notes (seq.c key_on / key_off). A white strikes a shape of the OCT's page (0 the HITS, +1 the TABLES,
- * +2 the GESTURES, -1 the NOTES, -2 FM) on the MOD the pages chose, as its RATE's strikes (held for its DECAY), its
- * velocity the strength; the last seven the drone's degree on the track's scale; the other blacks nothing */
-static const uint8_t CLAY_KMAP[27] = {0, 99, 1, 99, 2, 99, 3, 4, 99, 5, 99, 6, 7, 99, 8, 99, 9, 99, 10, 11, 32, 33, 34, 35, 36, 37, 38};
-static const uint8_t CLAY_KPG[5] = {FPG_FM, FPG_NOTE, FPG_HIT, FPG_TAB, FPG_GES};   /* (OCT -2 .. +2) */
-/* seq.c key_on: 1 if DRONE CLAY took the key (ON, KEYS ON; a DRUM track's: its pads); its kb_on left 0, so key_off
- * lets it go at once (a gesture is struck, held for its MOD's DECAY) */
-static __attribute__((noinline)) int clay_kb(uint32_t k, track_t *t)
+/* (V10.8.79, the owner: "según el mod que esté seleccionado en las páginas, las teclas graban en rec las notas y el
+ * modificador en su línea") DRONE CLAY ON and KEYS ON: a key plays its note as any key (seq.c key_on goes on: REC records
+ * it in the track's steps) and strikes the MOD the pages chose (its SHAPE, the key's velocity its strength); recording
+ * (REC, playing) the strike set on that MOD's line too, at its step now (CL_LN): the line plays instead of its EUCLID
+ * (EUCLID turned: the line gone). No banks of gestures on the OCTs any more, no degree keys: OCT the octave again */
+static int clay_keys(const track_t *t)               /* (seq.c kb_map, the page's card) DRONE CLAY ON, KEYS ON */
 {
-    uint32_t tr = trk_index(t), c = CLAY_KMAP[k];
-    if (!clay[tr][CL_ON] || (clay[tr][CL_RUN] & 2))
-        return 0;
-    kb_on[k] = 0;
-    if (c >= 32u)                                       /* the drone's degree */
-        clay_kr[tr] = (int8_t)(scale_steps(t, t->p[P_ROOT], (int32_t)c - 32) - t->p[P_ROOT]);
-    else if (c < 12u) {                                 /* a white: a gesture of the OCT's page struck on the MOD */
-        uint32_t pg = CLAY_KPG[clamp(song.octave, -2, 2) + 2];
-        clay_strike(tr, t, &form_st[tr], (uint32_t)clay_km[tr] & 3u, pg * 12u + c, KB_VEL(k));   /* (FM: the ratio k % 7) */
+    uint32_t tr = trk_index(t);
+    return clay_on(tr) && !(clay[tr][CL_RUN] & 2);
+}
+/* Latest action, stamped so repeated presses refresh the notice. */
+static volatile uint32_t clay_key_event;
+static __attribute__((noinline)) void clay_kb(uint32_t k, track_t *t)
+{
+    uint32_t tr = trk_index(t), m = (uint32_t)clay_km[tr] & 3u, sh;
+    int32_t s = form_st[tr].lastm[m];
+    if (!clay_keys(t))
+        return;
+    sh = (uint8_t)clay[tr][CL_MF(m, 1u)] & 127u;        /* (the knob's: the HITS first, its name's) */
+    clay_strike(tr, t, &form_st[tr], m, clay_sh(sh), KB_VEL(k));
+    if (rec_on(t) && s != -1) {                         /* (lastm: s1's low 16 bits, -1 none yet) */
+        clay[tr][CL_LN + 4u * m + ((uint32_t)s >> 3 & 3u)] |= (clay_t)(1u << (s & 7));
+        sh |= 128u;                                     /* (the card: recorded) */
     }
-    return 1;
+    clay_key_event = ((clay_key_event + 8192u) & ~8191u) | (tr << 10) | (m << 8) | sh;
 }

@@ -64,11 +64,11 @@ static volatile uint8_t transport_req;   /* 1 start, 2 stop, 3 restart (from the
 static volatile uint8_t panic_req;       /* bit per track: release every sounding note (preset / engine change) */
 static volatile uint8_t midi_hint;       /* MIDI IN played track n - 1, which is not the selected one (the UI says so) */
 
-static uint32_t trk_index(const track_t *t) { return (uint32_t)(t - trk); }
+static __attribute__((noinline)) uint32_t trk_index(const track_t *t) { return (uint32_t)(t - trk); }
 
 static uint32_t trk_midi_ch(uint32_t i) { return i % NTRK; }   /* MIDI channel 0..15 of track i (keys -> MIDI out) */
 
-static int drum_track(const track_t *t) { return ENGINES[eng_idx(t->eng_req)] == &ENG_DRUM; }
+static int drum_track(const track_t *t) { return t->eng_req == ENGI_DRUM; }
 
 /* (JIANT 0.6.72) MENU > CONTROL > MIDI OUT (ui.c midi_out_mode, over USB): KEYS (as ever: the keys' notes), CLOCK (and
  * the clock, 24 a beat, with START / STOP while the tempo is the FM-1's own), ALL (and every note the FM-1 plays: the
@@ -280,8 +280,12 @@ static __attribute__((noinline)) void kx_block(void)
         if (kb_on[k] && vk[k].at > vs.atl[kb_trk[k] % NTRK])
             vs.atl[kb_trk[k] % NTRK] = vk[k].at;
     g = kx_g[0] | kx_g[1];                          /* (V10.7.6) nothing held or recorded, every ramp and pressure at 0 */
-    for (i = 0; i < NTRK; i++)                      /* (as the pass below leaves them then): not run, ~10 % of the tick */
-        g |= vs.atl[i] | ((uint32_t)trk[i].p[P_XPR] ^ 127u) | kx_amt[i][0] | kx_amt[i][1] | vs.at8[i];
+    for (i = 0; i < NTRK; i++) {                    /* (as the pass below leaves them then): not run, ~10 % of the tick */
+        uint32_t xr = 127u - (uint32_t)trk[i].p[P_XPR];   /* (V10.8.60, JIANT BYTE's devcpu2) a recording the pass below
+                                                         * reads: under 32, not a kit's (a GEN song's DRUM part at 110:
+                                                         * the pass, for nothing) */
+        g |= vs.atl[i] | kx_amt[i][0] | kx_amt[i][1] | vs.at8[i] | (xr && xr < 32u && !drum_track(&trk[i]) ? xr : 0u);
+    }
     if (!g)
         return;
     for (i = 0; i < NTRK; i++) {
@@ -361,6 +365,7 @@ static int32_t scale_steps(const track_t *t, int32_t n, int32_t d)
     return n;
 }
 
+static int clay_keys(const track_t *t);
 static uint32_t kb_map(const track_t *t, uint32_t k)
 {
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
@@ -385,7 +390,7 @@ static uint32_t kb_map(const track_t *t, uint32_t k)
         uint32_t mask = scale_mask(t), i;
         int32_t count = 0, degree = DEGREE[n % 12], oct;
         if (degree < 0)
-            return KB_SILENT;
+            return clay_keys(t) ? (uint32_t)n : KB_SILENT;
         /* C4 is the root. Walk scale degrees on successive white keys, including
          * below C4; scales with 5, 6, 8 or 12 notes still have no duplicated degrees. */
         degree += (n / 12 - 5) * 7;
@@ -1629,15 +1634,13 @@ static void key_next(uint32_t k, track_t *t)
     }
     kb_on[k]++;
 }
-static int clay_kb(uint32_t k, track_t *t);   /* (clay.c, V10.8.31: DRONE CLAY ON, KEYS ON: the keys its gestures) */
+static void clay_kb(uint32_t k, track_t *t);   /* (clay.c, V10.8.79: DRONE CLAY ON, KEYS ON: the key strikes its MOD too) */
 static void key_on(uint32_t k, track_t *t)
 {
 #if BOARD_SMK37
-    if (k < 27u && clay_kb(k, t))                   /* (SMK-37: DRONE CLAY has the FM-1's 27 keys) */
-#else
-    if (clay_kb(k, t))
+    if (k < 27u)                                    /* (SMK-37: DRONE CLAY has the FM-1's 27 keys) */
 #endif
-        return;
+    clay_kb(k, t);
     uint32_t n = chord_build(t, kb_note[k], kb_snd[k]), gap = n > 1u ? chord_gap(t) : 0u, i;
     kb_lt = key_latch(t) ? kb_lt | KB_BIT(k) : kb_lt & ~KB_BIT(k);
     if (key_latch(t)) {                             /* LATCH: a new chord lets the last one go */
@@ -2006,12 +2009,7 @@ static uint32_t kb_drum_keys(void)
     return (drum_track(&trk[split_track(1)]) ? c : 0u) | (drum_track(&trk[split_track(0)]) ? ~c : 0u);
 }
 
-/* (V10.6v) RAMP (core.h CV_RAMP_*): a track's one gliding parameter (the RAMP launched last): its id + 1 (0 none), the
- * step that launched it, VALUE, LENGTH - 1; how far, Q24 of the way (past RAMP_ONE: the knob's value coming back, in
- * samples); the lock's value it goes to */
-typedef struct { uint8_t id, st, val, len; uint32_t pos; int16_t to; uint8_t back; } ramp_t;   /* (back: BOUNCE on its
-                                                     * way back, V10.7.62) */
-static ramp_t rmp[NTRK] __attribute__((section(".bss.swarm")));   /* (out of the merged statics, as fx.c's djf) */
+/* (V10.6v) RAMP: ramp_t, rmp[] (mod.c, V10.8.78: its source RAMP reads them) */
 #define RAMP_ONE (1u << 24)
 #define RAMP_BACK 1024u                             /* (~23 ms: the knob's value back without a click) */
 /* -------------------------------------------------------- sequencer --- */
@@ -2498,44 +2496,56 @@ static __attribute__((noinline)) void ramp_run(track_t *t, const step_t *s, uint
     uint32_t ti = trk_index(t) % NTRK, k, id, u, b, st = t->seq_idx % NSTEP, bars;
     ramp_t *r = &rmp[ti];
     const motion_event_t *e;
-    int32_t from, to, v, base;
-    if (!motion_enabled(t)) {                       /* (its records off: so are its locks; motion_restore the values) */
+    int32_t from, to, v, base = 0;
+    int16_t *out;
+    uint32_t mot = (uint32_t)motion_enabled(t), mod = r->id == RAMP_MOD;
+    if (!mot && !mod)                               /* (its records off: so are its locks; motion_restore the values.
+                                                     * V10.8.78: MOD's RAMP goes on) */
         r->id = 0;
-        return;
-    }
     for (k = 0; s && play && k < 2u; k++) {
         uint32_t val = k ? s->carg2 : s->carg, l = s->clen[k];
         if (CO_ACT(k ? s->comp2 : s->comp) != CA_RAMP)
             continue;
-        if (!(e = motion_lock_at(t, st)))           /* (no lock: nothing) */
+        if (!(e = mot ? motion_lock_at(t, st) : 0) && r->id && !mod)   /* (V10.8.78) no lock: MOD's RAMP (mod.c kx_src); a
+                                                     * lock's glide on its way goes on (a project of before the same) */
             break;
-        id = MOTION_ID(e) + 1u;
+        id = e ? MOTION_ID(e) + 1u : RAMP_MOD;
         if (r->id == id && r->st == st &&           /* (running from here, more than half a step to go: on; a BOUNCE */
             (CV_RAMP_END(val) == 2u ||              /* never relaunched, V10.7.62) */
              r->pos + RAMP_ONE / (2u * (val & CV_RAMP_BARS ? (l % 16u + 1u) << 4 : l + 1u)) < RAMP_ONE))
             break;
-        if (r->id && r->id != id)
+        if (r->id && r->id != id && !mod)
             t->p[r->id - 1u] = motion_base[ti][r->id - 1u];   /* (another one: its knob's value back) */
         r->id = (uint8_t)id; r->st = (uint8_t)st; r->val = (uint8_t)val; r->len = (uint8_t)l;
-        r->pos = 0; r->to = MOTION_VAL(e); r->back = 0;
+        r->pos = 0; r->to = e ? MOTION_VAL(e) : 0; r->back = 0;
+        mod = !e;
         break;
     }
     if (!r->id)
         return;
     id = r->id - 1u;
-    motion_active[ti][id / 32u] |= 1u << (id % 32u);   /* (a stop puts the knob's value back; seq_tick runs this after
-                                                     * each step's motion_step: its value over the lock's unlock) */
-    base = motion_base[ti][id];
-    to = r->to;
+    if (mod) {                                      /* (V10.8.78) MOD's RAMP: 0 -> 1 (Q15; OPP 1 -> 0), into r->to */
+        to = CV_RAMP_OPP(r->val) ? 0 : 32767;
+        out = &r->to;
+    } else {
+        motion_active[ti][id / 32u] |= 1u << (id % 32u);   /* (a stop puts the knob's value back; seq_tick runs this
+                                                     * after each step's motion_step: its value over the lock's unlock) */
+        base = motion_base[ti][id];
+        to = r->to;
+        out = &t->p[id];
+    }
     b = r->pos - RAMP_ONE;
     if (r->pos < RAMP_ONE) {                        /* (on its way; the values between its ends: no fit) */
-        const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
         bars = (r->val & CV_RAMP_BARS) != 0u;
         u = div_samples(bars ? 2u : (uint32_t)t->p[P_SDIV]) * (bars ? (r->len % 16u + 1u) << 4 : r->len + 1u);
         r->pos += (n << 16) / ((u >> 8) | 1u);
         if (r->pos > RAMP_ONE)
             r->pos = RAMP_ONE;
-        from = CV_RAMP_OPP(r->val) ? (to >= (d->min + d->max) >> 1 ? d->min : d->max) : base;
+        from = base;
+        if (CV_RAMP_OPP(r->val)) {
+            const param_desc_t *d = mod ? 0 : param_desc_of(eng_idx(t->eng_req), id);
+            from = mod ? 32767 : to >= (d->min + d->max) >> 1 ? d->min : d->max;
+        }
         b = (uint32_t)ramp_curve(CV_RAMP_CURVE(r->val), (int32_t)(r->pos >> 9)) >> 5;
         if (r->back) {                              /* (V10.7.62) BOUNCE: on its way back, the same curve */
             int32_t x = from;
@@ -2547,10 +2557,10 @@ static __attribute__((noinline)) void ramp_run(track_t *t, const step_t *s, uint
         }
     } else if (CV_RAMP_END(r->val) == 1u) {         /* (V10.7.62) HOLD: it stays there (a stop, the next launch: the
                                                      * knob's back) */
-        t->p[id] = (int16_t)to;
+        *out = (int16_t)to;
         return;
     } else if (b >= RAMP_BACK) {                    /* (its end: the knob's) */
-        t->p[id] = (int16_t)base;
+        *out = (int16_t)base;
         r->id = 0;
         return;
     } else {                                        /* (then the knob's value back, RAMP_BACK samples) */
@@ -2559,7 +2569,7 @@ static __attribute__((noinline)) void ramp_run(track_t *t, const step_t *s, uint
         to = base;
     }
     v = from + ((to - from) * (int32_t)b >> 10);
-    t->p[id] = (int16_t)v;
+    *out = (int16_t)v;
 }
 /* (called through a pointer: seq_tick is inlined in RAM code, out of a direct call's reach of the image's end) */
 static void (*const volatile RAMP_RUN)(track_t *, const step_t *, uint32_t, uint32_t) = ramp_run;
@@ -3672,6 +3682,7 @@ static __attribute__((noinline)) void panic_block(void)   /* (mo_block, before e
     }
 }
 #include "seq_preview.c"
+#include "seq_pads.c"                                    /* GLO > PADS: the tracks the pads play while stopped, RESET */
 
 static void events_block(uint32_t n)
 {
@@ -3804,6 +3815,8 @@ static void events_block(uint32_t n)
     }
     chain_tick(seq_n);
     live_q(seq_n);                                  /* (p2) LIVE: what goes in now (seq_live.c; idle: a test) */
+    if (pads_fp)                                    /* GLO > PADS (seq_pads.c; unused: this test alone) */
+        pads_fp(n);
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
     for (i = 0; i < NPART; i++)                       /* (0.8.5) the kit's octaves held: their ratchets */

@@ -183,7 +183,7 @@ async function editorMock() {
   const rq = async (r, o) => link.request(r, o);
   const info = E.parse[E.CMD.INFO](await rq(E.req.info()));
   ok(info.nengines === 16 && info.engines[15] === "EXT" && info.engines[1] === "-" && info.engines[12] === "FM6" && info.engines[13] === "ADD" && info.engines[14] === "ANIMAL"
- && info.engines[5] === "VOICE" && info.engines[6] === "-" && info.engines[7] === "WHEEL" && info.engines[8] === "STRING" && info.engines[9] === "-" && info.engines[10] === "DRUM" && info.engines[11] === "WEST" && info.pcount === 123 && info.pe0 === 115 && info.engines[4] === "-",
+ && info.engines[5] === "VOICE" && info.engines[6] === "-" && info.engines[7] === "WHEEL" && info.engines[8] === "STRING" && info.engines[9] === "WAVE" && info.engines[10] === "DRUM" && info.engines[11] === "WEST" && info.pcount === 123 && info.pe0 === 115 && info.engines[4] === "-",
     "editor: INFO");
   let descs = 0;
   for (let i = 0; i < info.pcount; i++) if (E.parse[E.CMD.DESC](await rq(E.req.desc(0, i))).label) descs++;
@@ -291,8 +291,8 @@ async function editorMock() {
   ok(!prefs.favorites[info.nengines][31] && !E.devicePresetRows(info, names, prefs).some((r) => r.user), "editor: erased slot disappears and loses star");
   {   /* the lists in the device's order (engines.c ENGINE_ORDER, 0.9.9): DRUM VOICE ANIMAL first, "-" never; the numbers stay */
     const shown = E.engineOrder(info.engines).map((i) => info.engines[i]);
-    ok(shown.join() === "DRUM,ANALOG,PHASE,FM6,VOICE,ANIMAL,MATH,WHEEL,WEST,STRING,ADD,EXT" &&
-       E.engineOrder(info.engines).join() === "10,0,2,12,5,14,3,7,11,8,13,15",
+    ok(shown.join() === "DRUM,ANALOG,PHASE,FM6,VOICE,ANIMAL,MATH,WHEEL,WEST,STRING,ADD,WAVE,EXT" &&
+       E.engineOrder(info.engines).join() === "10,0,2,12,5,14,3,7,11,8,13,9,15",
        "editor: engines listed DRUM ANALOG PHASE FM6 VOICE ANIMAL MATH WHEEL WEST (V10.6d; indices kept)");
     ok(E.engineOrder(["ANALOG", "X", "-", "DRUM", "FM6"]).join() === "3,0,4,1", "editor: an unknown engine follows the known ones");
     ok(E.engineOrder(["ANALOG", "DIGITAL", "FM6", "DRUM"]).join() === "3,0,2,1", "editor: DIGITAL (FELUCCA_FM4 builds) after the others");
@@ -300,7 +300,7 @@ async function editorMock() {
     await rq(E.req.uiSet(3, 0));
     prefs = await E.readDevicePreferences(rq, info, names, prefs);
     const rows = E.devicePresetRows(info, names, prefs).filter((r) => !r.user), eng = [...new Set(rows.map((r) => r.engine))];
-    ok(eng.join() === "10,0,2,12,5,14,3,7,11,8,13,15", "editor: device presets in the device's engine order (DRUM first; snd5: STRING ADD last)");
+    ok(eng.join() === "10,0,2,12,5,14,3,7,11,8,13,9,15", "editor: device presets in the device's engine order (DRUM first; snd5: STRING ADD last; WAVE before EXT)");
   }
   const none = await E.readDevicePreferences(() => { throw new Error("unexpected request"); }, { uiCaps: 0 }, []);
   ok(none === null, "editor: old firmware receives no unsupported preference requests");
@@ -399,16 +399,16 @@ async function editorMock() {
 }
 
 async function editorSamplePresets() {
-  /* (JIANT) SAMPLE and PHYS are retired (core.h eng_gone; GRAIN's 8 and SLICE's 13 are STRING and ADD since snd5): their
-   * numbers named "-", no presets; picking one gives ANALOG; SAMPLE's preset 4 (once PERC) still gives DRUM's kit */
+  /* (JIANT) SAMPLE is retired (core.h eng_gone; GRAIN's 8 and SLICE's 13 are STRING and ADD since snd5; PHYS's 9 WAVE's):
+   * its number named "-", no presets; picking it gives ANALOG; SAMPLE's preset 4 (once PERC) still gives DRUM's kit */
   const C = E.CMD;
   const { rq, done } = attachMock();
   const info = E.parse[C.INFO](await rq(E.req.info()));
-  ok([4, 9].every((e) => info.engines[e] === "-"), "JIANT: SAMPLE PHYS retired: their numbers are \"-\"");
+  ok(info.engines[4] === "-" && info.engines[9] === "WAVE", "JIANT: SAMPLE retired: its number is \"-\"; 9 is WAVE (PHYS's, retired in TONIC)");
   const names = E.parse[C.NAMES](await rq(E.req.names(4)));
   const g = E.parse[C.PRESET](await rq(E.req.preset(9, 0)));
   const s = E.parse[C.PRESET](await rq(E.req.preset(4, 1)));
-  ok(!names.names.length && g.engine === 0 && s.engine === 0, "  no presets; a PHYS or SAMPLE preset asked for: ANALOG");
+  ok(!names.names.length && g.engine === 9 && s.engine === 0, "  no presets; a SAMPLE preset asked for: ANALOG; 9's: WAVE's");
   await rq(E.req.preset(10, 0));
   const kitD = E.parse[C.DESC](await rq(E.req.desc(0, info.pe0)));
   ok(kitD.label === "MORPH" && kitD.max === 127 && kitD.def === 64,
@@ -426,8 +426,8 @@ function mockTables() {
   {
     const m0 = E.makeMockDevice({ auto: false }), ph = m0.tables.ENG[9], dr = m0.tables.ENG[10];
     m0.stop();
-    ok(ph.name === "-" && ph.presets.length === 0,
-       "editor: engine 9 reserved (PHYS retired in TONIC), no presets");
+    ok(ph.name === "WAVE" && ph.edit.map((d) => d.label).join() === "A,POS,WARP,AMT,B,MIX,DETUNE,SUB" && ph.presets.length === 26,
+       "editor: engine 9 WAVE (PHYS's number, retired in TONIC): A POS WARP AMT B MIX DETUNE SUB, 26 presets");
     ok(dr.name === "DRUM" && dr.edit.map((d) => d.label).join() === "MORPH,TUNE,TONE,DECAY,NOISE,FM ENV,FOLD,DRIVE" &&
        dr.presets.length === 11 && dr.presets.slice(0, 9).every((p) => p.pat === 12) && dr.presets[1].name === "909 CLUB" &&
        dr.presets[9].name === "HIP HOP" && dr.presets[9].pat === 14 && dr.presets[10].name === "LATIN PERC" && dr.presets[10].pat === 12,

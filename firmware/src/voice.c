@@ -1160,6 +1160,27 @@ static __attribute__((noinline)) uint32_t vel_sound(const track_t *t, const voic
         return v->vel;
     return (nv >= NVOICE ? s * 36u / 100u : nv > 1u ? s / 2u : s) == v->vel ? s : v->mvel;
 }
+/* (V10.8.75) MATH USER (math_user.c): at most MU_VOICES voices sound a formula of one's own at once, every track's
+ * together; a new one past them takes the oldest of them out (faded, voice_kill), the CPU of a long formula bounded */
+static __attribute__((noinline)) void mu_cap(const voice_t *nv)
+{
+    uint32_t p, i, n = 0;
+    voice_t *old = 0;
+    for (p = 0; p < NPART; p++) {
+        if (trk[p].engine != ENGI_LOFI || trk[p].p[P_E2] >= 0)
+            continue;
+        for (i = 0; i < NVOICE; i++) {
+            voice_t *v = &trk[p].v[i];
+            if (v == nv || !v->active || v->stage == 4u)
+                continue;
+            n++;
+            if (!old || v->age < old->age)
+                old = v;
+        }
+    }
+    if (n >= MU_VOICES)
+        voice_kill(old);
+}
 static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int glide, uint32_t age)
 {
     const engine_t *e = ENGINES[t->engine];
@@ -1189,6 +1210,8 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->env_out = 0;
     }                                                   /* sounding: the attack starts from the current level */
     e->note_on(t, v);
+    if (e == &ENG_LOFI && t->p[P_E2] < 0)               /* (V10.8.75) MATH USER: MU_VOICES at most */
+        mu_cap(v);
     if (sounding && !e->sampled) {                     /* retrigger / steal: keep phases and filter */
         v->ph[0] = ph0;                                 /* states (resetting them clicks) */
         v->ph[1] = ph1;

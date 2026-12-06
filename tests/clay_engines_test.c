@@ -25,6 +25,8 @@ static void ce_setup(const ce_eng_t *e, int pluck)
     if (pluck) { trk[0].p[P_SUS] = 0; trk[0].p[P_DEC] = 30; }
     clay_defaults(clay[0]); song.master_q12 = 4096; song.g[G_BPM] = 120; frames(8);
     for (unsigned m = 0; m < 4u; m++) { clay[0][CL_MF(m, 3u)] = 0; clay[0][CL_MF(m, 2u)] = 0; }
+    song.g[G_RSIZE] = 64;   /* (V10.8.81) ROOM's tail about V10.8.80's at its SIZE 90 (the room grows with SIZE now: at 90 its tail filled the gaps between the hits and the zero crossings measured below) */
+    rev_clear(); fx.rm_ph = 0; for (unsigned m = 0; m < 4u; m++) fx.rm_m[m] = fx.rm_t[m] = 0;   /* (its noise: the same render twice the same) */
     rng_state = 0x1234567u; clay_rng = 1u; dx_mot_rng = 0x9E3779B9u; mod_seed = 0x2545F491u;               /* (the same render twice the same) */
 }
 static void ce_play(double *y)

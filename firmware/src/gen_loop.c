@@ -115,7 +115,7 @@ BTAPP_FN static uint32_t gls_hear(uint32_t span, uint16_t (*w)[12], uint16_t (*b
  * them): a quarter of the seeds the heard one (each segment's likeliest), else each segment's drawn by how well it fits
  * (EXPLORE: more often, and chords fitting less well), the genre's own chord there (gen_pick's progression) and a dark
  * loop's minor chords likelier. The verse's (gen_parts' B): the genre's own where the loop's mode takes it (gls.v) */
-static __attribute__((noinline)) void gls_reharm(const uint16_t (*w)[12], const uint16_t (*b)[12], uint32_t ns)
+C2_IN static __attribute__((noinline)) void gls_reharm(const uint16_t (*w)[12], const uint16_t (*b)[12], uint32_t ns)
 {
     uint32_t i, d, l, x = gp.genre == GEN_EXPLORE, way = gr() % 100u, s7[7], best, bd, sum;
     uint8_t pc[14];
@@ -173,7 +173,7 @@ BTAPP_FN static void gls_counter(track_t *t, const track_t *src, uint32_t len)
     }
 }
 /* the build's roll (FROM LOOP): on the lane the loop's backbeat plays (its snare, clap or rim; else its busiest) */
-static uint32_t gls_snare(const track_t *t)
+C2_IN static __attribute__((noinline)) uint32_t gls_snare(const track_t *t)   /* (V10.8.90: gen_make's only, in the second segment) */
 {
     uint32_t i, l, n, best = 1, bn = 0;
     for (l = 1; l < NLANE; l++) {
@@ -210,7 +210,7 @@ BTAPP_FN static uint32_t gls_begin(void)   /* (the segment's: gen_go asked bt_hw
 }
 /* the song from the loop (gen_make, FORM FROM LOOP: its sections and rows then gen_parts'); gls.room 0: a part could
  * not be added for want of an empty track */
-static __attribute__((noinline)) void gls_prep(void)
+C2_IN static __attribute__((noinline)) void gls_prep(void)
 {
     static const uint8_t ROLE[3] = {RL_BASS, RL_PAD, RL_ARP}, AMT[3] = {GP_BASS, GP_CHORDS, GP_ARP};
     uint16_t w[4][12], b[4][12];

@@ -356,7 +356,8 @@ static void job_cpu(const job_t *j)
             click_req = 2;                              /* idle_click: the metronome sounding all the time */
         mix_block(last_out, CTL);
         if (j->e == 0xFE)
-            click_render(last_out, CTL);                /* (audio.c audio_block: after the master) */
+            (click_render)(last_out, CTL);              /* (audio.c audio_block: after the master; the
+                                                         * function itself, not fx.c's macro: dac_block) */
     }
     R.ns = (double)(now_ns() - t0) / (nb * CTL);
     R.ipc = i0 ? (double)(instr_now() - i0) / (nb * CTL) : 0;

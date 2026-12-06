@@ -42,18 +42,15 @@ static const char *const FORM_SHAPE[]={
  "FM x1/2","FM x1","FM x1.5","FM x2","FM x3","FM x5","FM x7",0};
 #define FORM_NSH 55u
 /* (BYTE, RAM) DRONE CLAY's SHAPE knob: the same names, the HITS first (clay_sh), a table in the flash */
-static const char *const CLAY_SHN[]={"KICK","SNARE","HAT","OPEN HAT","CLAP","RIM","TOM","ZAP","BITHAT","NOISE DN","SWELL","CRASH","SINE","S&H","DRIFT","SPRING","STAIRS","BOUNCE","EXP UP","LOG DN","CHAOS","SWEEP","RND GATE","TRIPLET","RAMP UP","RAMP DN","TRI","GATE","ENV UP","ENV DN","RISER","STUTTER","STUT UP","DOWN","UP","REST","ARP UP","ARP DN","ARP UPDN","ARP RND","CHORD m","CHORD M","SUS4","m7","CLUSTER","+OCT","+5TH","GLIDE DN","FM x1/2","FM x1","FM x1.5","FM x2","FM x3","FM x5","FM x7",0};
+/* (V10.8.70) CLAY_SHN: core.h PNE */
 enum{FPG_TAB,FPG_HIT,FPG_GES,FPG_NOTE,FPG_FM};
 enum{FS_ENVDN=29,FS_REST=35};                          /* (BYTE's S_ENVDN, S_REST: its S_* names the USB's registers here) */
 /* (BYTE's 1adbf0a6) DRONE CLAY's EUCLID: the straight ones first (on the bar's grid), then the triplets' 12, then the
  * polyrhythms; "--" none, FUSE two drawn from the SEED and joined, 1/1 every step */
-static const char *const CLAY_EU[]={"--","FUSE","1/1","1/4","2/4","3/4","1/8","2/8","3/8","5/8","7/8","3/16","5/16","7/16","9/16",
- "5/12","7/12","2/5","3/5","3/7","4/7","2/9","4/9","5/9","4/11","5/13",0};
+/* (V10.8.70) CLAY_EU: core.h PNE */
 static const uint8_t CLAY_EUK[26][2]={{0,0},{0,0},{1,1},{1,4},{2,4},{3,4},{1,8},{2,8},{3,8},{5,8},{7,8},{3,16},{5,16},{7,16},{9,16},
  {5,12},{7,12},{2,5},{3,5},{3,7},{4,7},{2,9},{4,9},{5,9},{4,11},{5,13}};
 #define CLAY_NEU 26u
-/* (a first DRONE CLAY's EUCLID: FORM's order, 25) -> this order */
-static const uint8_t CLAY_EU_OLD[25]={0,1,3,4,5,6,7,8,9,10,17,18,19,20,21,22,23,15,16,24,25,11,12,13,14};
 /* (BYTE, the owner: "more resolutions, not polyrhythmic, and faster") DRONE CLAY's resolutions, each a modulator's RATE
  * (its euclid's steps, its shapes' time) and the drone's (struck again each): straight first, then dotted, triplets,
  * the polyrhythms last. num steps a bar in den bars (the bar 4 beats); a step's index is the bar's (never out of
@@ -69,8 +66,7 @@ static const clay_res_t CLAY_RES[25] = {
     CR(5, 1, 5), CR(10, 1, 10), CR(20, 1, 20), CR(7, 1, 7), CR(14, 1, 14), CR(28, 1, 28)};
 #undef CR
 #define CLAY_NRES 25u
-static const char *const CLAY_RESN[]={"HOLD","1/64","1/32","1/16","1/8","1/4","1/2","1BAR","2BAR","4BAR",
- "1/32D","1/16D","1/8D","1/4D","1/2D","1/32T","1/16T","1/8T","1/4T","1/2T","1/5","1/10","1/20","1/7","1/14","1/28",0};
+/* (V10.8.74) CLAY_RESN: core.h PNE (packed, str_nth): HOLD 1/64 .. 4BAR, the dotted, the triplets, 1/5 .. 1/28 */
 /* the step of resolution r at the time e (Q16 beats from the bar's start of PLAY) */
 static uint32_t clay_step(uint32_t e, uint32_t r)
 {
@@ -194,6 +190,10 @@ typedef struct { int32_t sem, esum, hp, ha, hg, hn, hc; } clay_out_t;
  * CLAY_SH), EUCLID (CLAY_EU), AMOUNT, DECAY and its own RATE (CLAY_RES) */
 enum { CL_ON, CL_OCT, CL_RATE, CL_RUN, CL_PIT, CL_SEED, CL_M0, CLAY_NF = CL_M0 + 24 };
 #define CL_MF(m, f) (CL_M0 + 6u * (m) + (f))        /* f: 0 DEST, 1 SHAPE, 2 EUCLID, 3 AMOUNT, 4 DECAY, 5 RATE */
+#define CL_LN 32u                                    /* (V10.8.79, the owner: "según el mod que esté seleccionado, las teclas
+                                                         * graban en rec las notas y el modificador en su línea") MOD m's line,
+                                                         * the row's bytes CL_LN + 4m ..: bit s its step s of 32 (its RATE's),
+                                                         * struck there; a line set plays instead of its EUCLID */
 #define CL_SEL CLAY_NF                               /* (the pages' MOD: which modulator their knobs edit; not stored) */
 #define CL_PITB 24                                   /* (PITCH stored biased in the project: 0 .. 60) */
 typedef int8_t clay_t;                               /* (a setting: -24 .. 127) */
@@ -204,7 +204,7 @@ static int16_t clay_v[NTRK][4] __attribute__((used));   /* (V10.8.21's, kept in 
 int16_t clay_ui[CLAY_NF];                            /* (the pages' knobs: the selected track's, as int16, clay.c clay_desc;
                                                          * not static: after the RAM's others, as the new ones) */
 int16_t clay_km[NTRK];                               /* (the pages' MOD: the modulator CLAY MOD / CLAY RHYTHM edit) */
-int8_t clay_kr[NTRK];                                /* (V10.8.31, BYTE's keys) a degree key's semitones over the ROOT */
+int8_t clay_kr[NTRK];                                /* (V10.8.31 .. 78: a degree key's semitones; kept in place, unused) */
 /* what modulator k of track tr adds now (Q15): mod.c's per-block source, the panel's */
 static int32_t clay_vk(uint32_t tr, uint32_t k) { return clamp(form_st[tr % NTRK].mv[k & 3u] * 256, -32767, 32767); }
 static uint8_t clay_dn[NTRK], clay_nn[NTRK];          /* the drone's note sounding, a NOTE gesture's (0: none) */

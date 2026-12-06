@@ -170,8 +170,10 @@ int main(void)
     check("FL_JEDEC_OK: the SMK's 0xEB6014 only (not the FM-1's 0x856014 / 0xB36014, not 0, not 0xFFFFFF)",
           FL_JEDEC_OK(0xEB6014u) && !FL_JEDEC_OK(0x856014u) && !FL_JEDEC_OK(0xB36014u) && !FL_JEDEC_OK(0u) &&
           !FL_JEDEC_OK(0xFFFFFFu) && !FL_JEDEC_OK(0x1EB6014u));
-    check("FL_PLAIN_LO = the VM start 0x9D000; the region table at 0x4060, 0xC0 bytes",
-          FL_PLAIN_LO == 0x9D000u && FL_RT_OFF == 0x4060u && FL_RT_LEN == 0xC0u);
+    check("(V10.8.92) FL_PLAIN_LO 0x93000: the second code segment 0x93000..0x9CFFF, the app area's tail; table 0x4060",
+          FL_PLAIN_LO == 0x93000u && FL_SEG2_LO == 0x93000u && FL_SEG2_HI == FL_APP_HI && FL_LDR_RANGE_OK(FL_SEG2_LO, 0xA000u) &&
+          !FL_RANGE_OK(FL_SEG2_LO, 0x1000u) && !FL_RANGE_OK(FL_SEG2_HI - 0x1000u, 0x1000u) && !FL_STORE_OK(0x93000u, 1u) &&
+          FL_RT_OFF == 0x4060u && FL_RT_LEN == 0xC0u);
 
     /* ---- storage.c's table ---- */
     {
@@ -198,9 +200,22 @@ int main(void)
         check("storage.c: OBJ_FM6BANK and OBJ_UPFM6 one pair (as the FM-1's); the settings at 0x9D000 / 0x9E000",
               st_sector(OBJ_FM6BANK, 0) == st_sector(OBJ_UPFM6, 0) && st_sector(OBJ_FM6BANK, 1) == st_sector(OBJ_UPFM6, 1) &&
               st_sector(OBJ_SETTINGS, 0) == 0x9D000u && st_sector(OBJ_SETTINGS, 1) == 0x9E000u);
+        for (c = 0; c < 2u; c++) {                     /* (V10.8.92) WAVE's user tables' directory, and its six tables */
+            uint32_t at = st_sector(OBJ_WTDIR, c);
+            outside += !FL_STORE_OK(at, 0x1000u) || (at & 0xFFFu) || FL_PROTECTED(at, 0x1000u) || at == FL_STOCKTAG_LO;
+            if (owner[at >> 12] != 0xFF) overlap++;
+            owner[at >> 12] = 0xF2;
+        }
+        for (s = FL_WT_LO; s < FL_WT_LO + 0x6000u; s += 0x1000u) {
+            outside += !FL_STORE_OK(s, 0x1000u) || FL_PROTECTED(s, 0x1000u);
+            if (owner[s >> 12] != 0xFF) overlap++;
+            owner[s >> 12] = 0xF3;
+        }
+        check("(V10.8.92) WAVE's user tables 0xE2000..0xE7FFF, their directory 0xE8000 / 0xE9000: store B, no overlap",
+              outside == 0 && overlap == 0 && st_sector(OBJ_WTDIR, 0) == 0xE8000u && st_sector(OBJ_WTDIR, 1) == 0xE9000u);
         for (s = 0, k = 0; s < 0x100u; s++) k += owner[s] == 0xFF && FL_STORE_OK(s << 12, 0x1000u);
-        check("storage.c: 15 store sectors spare (0xE2000..0xE9FFF, 0xED000..0xF3FFF); the JAM at 0xEB000 / 0xEC000",
-              k == 15u && owner[0xF3] == 0xFF && owner[0xE2] == 0xFF && owner[0xE1] != 0xFF &&
+        check("storage.c: 7 store sectors spare (0xED000..0xF3FFF); the JAM at 0xEB000 / 0xEC000",
+              k == 7u && owner[0xF3] == 0xFF && owner[0xE2] == 0xF3 && owner[0xE1] != 0xFF &&
               st_sector(OBJ_JAM, 0) == 0xEB000u && st_sector(OBJ_JAM, 1) == 0xEC000u);
     }
 

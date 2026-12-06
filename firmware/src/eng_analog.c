@@ -7,7 +7,7 @@
  * lead's sweep), RING (osc 1's saw times osc 2's sine at that ratio: bells, metal), SAW3 (three saws, osc 2 DTN cents up,
  * osc 3 down: TRIO's fat stack). MIX: osc 1 against the other(s) as before. INT (0.4, once KTR): osc 2 INT semitones
  * from osc 1, as a classic two-oscillator synth (fifths, octaves; SAW3: its osc 2). */
-static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "RING", "SAW3", "PLS3"};
+/* (V10.8.73) N_ANALOG_WAVE: core.h PNE (packed, str_nth) */
 enum { AW_SYNC = 5, AW_RING, AW_SAW3, AW_PLS3 };   /* (V10.22) PLS3: three pulses as SAW3's saws, SHAPE (and MORPH) their width */
 /* (V10.39, the user: each oscillator its own interval) SAW3 / PLS3: NOISE's knob (P_E3) is INT 3, osc 3's interval in
  * semitones (INT stays osc 2's); no noise there (every factory SAW3 has NOISE 0: the same sound). analog_desc */

@@ -31,7 +31,9 @@ static const uint8_t ED_MENU[][2] = {
                                                         * the device's own gesture, is not offered) */
     {MI_OCTBEND, 26},                                  /* (V10.6z4) OCT BEND OFF / 1 .. 12 ST, a row of AUDIO */
     {MI_VEL, 27}, {MI_VELMIN, 28}, {MI_AT, 29}, {MI_VLEARN, 30},
-    {MI_HELP, 31}, {MI_PRSCR, 32},                     /* (V10.7.81) PRESETS SCROLL / MENU, DISPLAY */                                     /* (V10.7.60) HELP OFF / ON, a row of DISPLAY */   /* (V10.6z6) VELOCITY, VEL MIN, AFTERTOUCH, VEL LEARN,
+    {MI_HELP, 31}, {MI_PRSCR, 32},
+    {MI_LCD, 34},                                      /* (V10.8.63) PANEL AUTO / A / B, DISPLAY (lcd.c) */
+    {MI_SAVER, 33},                                    /* (V10.8.56) SAVER OFF / 1 / 3 / 5 / 10 MIN, DISPLAY */                     /* (V10.7.81) PRESETS SCROLL / MENU, DISPLAY */                                     /* (V10.7.60) HELP OFF / ON, a row of DISPLAY */   /* (V10.6z6) VELOCITY, VEL MIN, AFTERTOUCH, VEL LEARN,
                                                         * rows of CONTROL (vel.c) */
 };
 #define ED_MENU_N NELEM(ED_MENU)
@@ -53,7 +55,7 @@ static uint32_t ed_menu_save(void)
 #endif
 }
 
-static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
+C2_IN static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
     uint32_t i, row, k;
     int32_t v;
@@ -79,7 +81,7 @@ static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         ed_v((int32_t)menu_get(row));
         ed_v(0);
         ed_v((int32_t)k - 1);
-        ed_str(MI_NAME[row], 12);
+        ed_str(str_nth(MI_NAME, row), 12);
         for (i = 0; i < k; i++)
             ed_str(menu_vname(row, i), 12);
         ed_b(MI_TAB[row]);                             /* (after the names: an older editor stops before it) */

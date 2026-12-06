@@ -4,7 +4,6 @@ cho/pad 1270
 cho/pad.fast 1289
 dly/full 1301
 dly/full.drive 1314
-dly/full.throw 1465
 dly/half 1463
 dly/half.drive 1473
 dly/quarter 1504

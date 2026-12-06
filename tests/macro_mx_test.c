@@ -107,6 +107,39 @@ int main(void)
         bad += check("PUNCH-IN EDITOR: OCT+ on FX > PUNCH IN opens, a key + KNOB 1 / 2 its effect and how, OCT+ saves, OCT- leaves; LATCH, QUANT play so", ok);
         memset(&favorites.factory[0][5], 0, 27); memset(&favorites.factory[2][5], 0, 27); pk.magic = 0; frame();
     }
+    {   /* (V10.8.86, the owner) a REPEAT key set to QUANT in the editor starts on the same beat as a plain one (HOLD):
+         * the first beat after the press, QUANT adding nothing (it waited for the beat, then REPEAT for the next) */
+        static int32_t o[2 * CTL];
+        uint32_t s0 = key_at(0, 0), m, b, P, at[2] = {0, 0}, pr[2] = {0, 0};
+        ok = 1;
+        for (m = 0; m < 2u; m++) {
+            sine_song();
+            memset(&favorites.factory[0][5], 0, 27); memset(&favorites.factory[2][5], 0, 27);
+            memset(&favorites.factory[7][5], 0, 27);
+            favorites.factory[6][18] = 0;
+            favorites.factory[0][5] = PF_R16 + 1u;      /* (slot A, F3: RPT 1/16, HOLD or QUANT) */
+            favorites.factory[2][5] = (uint8_t)(m ? 2u << 4 : 0u);
+            pk.magic = 0; frame();
+            transport_req = 1;
+            btn_down(B_FX); frames(480);
+            for (b = 0; b < 500u + 37u * m; b++) mix_block(o, CTL);   /* (the transport running: mid-beat, not the same
+                                                         * place twice) */
+            P = div_samples(2);
+            key_down(s0);
+            for (b = 0; b < 1000u && !(perf_act & PF_BIT(PF_R16)); b++) {
+                mix_block(o, CTL);                      /* (clk_pos, clk_n: this block's start) */
+                if (!b) pr[m] = clk_n * P + clk_pos;    /* (the block the key is seen in) */
+                if (perf_act & PF_BIT(PF_R16)) at[m] = clk_n * P + clk_pos + pf.split;
+            }
+            ok &= at[m] && !(at[m] % (4u * P)) && at[m] > pr[m] && at[m] - pr[m] <= 4u * P;
+            key_up(s0); frames(32); btn_up(B_FX); frames(64);
+            transport_req = 2; frames(8);
+        }
+        if (!ok) printf("  quant: HOLD pressed at %u, started %u; QUANT pressed at %u, started %u (a beat %u)\n", pr[0], at[0],
+                        pr[1], at[1], 4u * P);
+        bad += check("PUNCH-IN EDITOR: a REPEAT key on QUANT starts on the first beat after the press, as one on HOLD", ok);
+        memset(&favorites.factory[0][5], 0, 27); memset(&favorites.factory[2][5], 0, 27); pk.magic = 0; frame();
+    }
     {   /* (V10.7.65) MOD: a key moves its macro (TARGET M2, RAMP UP over a beat) while held, as it was when let go;
          * SELECT in the editor picks the slot, OCT+ saves and plays it */
         uint32_t s0 = key_at(0, 0), mv, mx = 0, k;

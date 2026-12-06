@@ -250,7 +250,7 @@ static uint16_t head_title(char *b)
     if (ui.menu) {                                      /* (0.8.5) the menu: "MENU . DISPLAY", "ABOUT / CREDITS" */
         str_cpy(b, ui.menu == 2 ? "ABOUT / CREDITS" : "MENU \xB7 ", 40);
         if ((ui.menu | 2u) == 3u)
-            str_cpy(b + str_len(b), MTAB_NAME[MI_TAB[ui.menu_sel % MI_COUNT]], 16);
+            str_cat(b, MTAB_NAME[MI_TAB[ui.menu_sel % MI_COUNT]], 16);
         return T_MID;
     }
     if (head_trk()) {                                   /* (V10.8.10) "TRACK 3 / DRUM-X" */
@@ -270,8 +270,8 @@ static uint16_t head_title(char *b)
             str_cpy(nm, graph_project_name(0), sizeof nm);        /* library's), else the slot's last loaded / saved */
         else
             project_cur_name(nm);
-        str_cpy(b + str_len(b), " ", 2);
-        str_cpy(b + str_len(b), nm[0] ? nm : "NO NAME", 16);
+        str_cat(b, " ", 2);
+        str_cat(b, nm[0] ? nm : "NO NAME", 16);
         return T_MID;
     }
     str_cpy(b, trk_engp(TSEL)->name, 12);               /* (it began "T1 . ": the track's number stands in its box at
@@ -312,7 +312,7 @@ static int32_t head_group(void)
         x += 12 + 3;
     } else {
         str_cpy(b, song.octave > 0 ? "+" : "", sizeof b);
-        fmt_int(b + str_len(b), song.octave);
+        fmt_cat(b, song.octave);
         x0 = x = HEAD_GRP_R - (text_w(&AF_S, "OCT") + 4 + text_w(&AF_S, b));
         GFX_HOOK_ALIGN(0, 0, 0, HEAD_RULE_Y, AL_V, "header text on its middle");
         x = cv_text(x, HEAD_SY, &AF_S, "OCT", T_MID) + 4;
@@ -506,12 +506,12 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
                   vc == T_ACCENT || vc == T_DIM ? vc : T_KEY, T_INK, T_BG);
     } else if (val[0]) {
         int why = !large_face_has(val) ? 1 : ink_w(vf, val) > COL_W - 6 ? 2 : 0;
-        if (why)                                        /* (a number L cannot hold: V, the same 14 px capitals, narrower) */
-            vf = face_has(&AF_V, val) && ink_w(&AF_V, val) <= COL_W - 6 ? &AF_V : &AF_M;
+        if (why)                                        /* (a number L cannot hold: M; V10.8.53 the V face gone, its room) */
+            vf = &AF_M;
         if (vf == &AF_M && ink_w(vf, val) > COL_W - 6)
             vf = &AF_S, why = 3;
         LARGE_HOOK(val, why);
-        vy = vf == &AF_L ? LG_VB - AF_L_CAP_Y : vf == &AF_V ? LG_VB + HALF_UP(AF_L_CAP_H - AF_V_CAP_H) - AF_V_CAP_Y :
+        vy = vf == &AF_L ? LG_VB - AF_L_CAP_Y :
              vf == &AF_M ? LG_VB + HALF_UP(AF_L_CAP_H - AF_M_CAP_H) - AF_M_CAP_Y
                                                           : LG_VB + HALF_UP(AF_L_CAP_H - AF_S_CAP_H) - AF_S_CAP_Y;
         if (vf == &AF_S && ink_w(vf, val) > COL_W - 2) {   /* (a value always fits: the lint reports one cut) */
@@ -596,7 +596,7 @@ static void djf_format(int32_t v, char *val, const char **unit)
     else
         fmt_int(val, h / 1000);
     if (h >= 1000)
-        str_cpy(val + str_len(val), "k", 2);
+        str_cat(val, "k", 2);
     *unit = v < 0 ? "LP" : "HP";
 }
 /* the response of G_DJF value v drawn w px wide from (x, y): rows rows (5 or 6), 0 dB on the second (the bump above it),
@@ -664,10 +664,10 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         unit = "";                                      /* "BPM 124 BPM", "USB OFF USB": the label says it */
     (void)icon;                                         /* (0.8.5, the mock-up: no icons on the cards) */
     str_cpy(key, label, 12);                            /* cache key: texts + colour + gauge */
-    str_cpy(key + str_len(key), "|", 2);
-    str_cpy(key + str_len(key), val, 14);
-    str_cpy(key + str_len(key), "|", 2);
-    str_cpy(key + str_len(key), unit, 8);
+    str_cat(key, "|", 2);
+    str_cat(key, val, 14);
+    str_cat(key, "|", 2);
+    str_cat(key, unit, 8);
     n = str_len(key);
     /* every RGB565 bit: status colours can change with identical text */
     key[n] = (char)('A' + (vc & 15u));
@@ -688,10 +688,8 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     key[n + 12] = (char)(curve == DJF_NOCURVE ? '#' : 0x80 | ((curve + 64) & 127));   /* (0.9.1) the DJ FILTER's curve */
     key[n + 13] = 0;
     uw = unit[0] ? text_w(&AF_S, unit) + 3 : 0;
-    if (face_has(&AF_V, val) && val[0] && text_w(&AF_V, val) + uw <= room)   /* a number: in V (capitals 14 px) where it and
-                                                         * its unit fit the card; else M (11), else S (9) */
-        vf = &AF_V;
-    else if (text_w(vf, val) + uw > room)
+    if (text_w(vf, val) + uw > room)                  /* M (11) where it and its unit fit the card, else S (9); (V10.8.53)
+                                                         * the V face (14 px numbers) gone, its room */
         vf = &AF_S;
     sig = (uint8_t)str_hash(str_hash(song.sel + TSEL->eng_req * 4u + ux.gen * 64u + lz_on() * 16u, label), unit);
     snap = ui.force || sig != ui.roll[c].sig;           /* what the value is of: label, unit, track, engine, palette */
@@ -750,17 +748,16 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         cv_scroll = 0;
         if (kid >= 0)                                   /* "[OCT+]": the keycap (accent: it would act; DIM: it would not) */
             x = cv_keycap(5, ry + 2, (uint32_t)kid, vc == T_ACCENT || vc == T_DIM ? vc : T_KEY, T_INK, cb);
-        else if (vf != &AF_S) {                         /* (M: its capitals rows ry + 3 .. 13; V: its figures ry .. ry + 15,
-                                                         * inside the strip that rolls; its unit a row lower, on its line) */
+        else if (vf != &AF_S) {                         /* (M: its capitals rows ry + 3 .. 13, inside the strip that rolls) */
             if (!ui.roll[c].from[0] && val[0] && vf == &AF_M)
                 GFX_HOOK_ALIGN(0, ry, COL_W, ry + ROLL_H, AL_V, "card value in its roll window");
-            x = roll_text(c, 5, vf == &AF_V ? ry - AF_V_CAP_Y + 1 : ry - 1, val, vc, vf);
+            x = roll_text(c, 5, ry - 1, val, vc, vf);
         } else if (free)                                /* (a name: ellipsised where it must be) */
             x = cv_free_text(5, ry + 2, vf, val, vc, cb, room - uw);
         else
             x = cv_text_fit(5, ry + 2, vf, val, vc, cb, room - uw);
         if (unit[0]) {
-            int32_t uy = vf == &AF_V ? ry - AF_V_CAP_Y + 1 + AF_V.asc - AF_S.asc : ry + 2;
+            int32_t uy = ry + 2;
             GFX_HOOK_ALIGN(0, 0, 0, uy + AF_S.asc, AL_B, "card unit on its value's baseline");
             cv_text_on(x + 3, uy, &AF_S, unit, T_MID, cb);   /* on the value's baseline (S) */
         }
@@ -938,8 +935,8 @@ static void draw_tabs(void)
 /* (0.9.2, rule 6) the footer's breadcrumb, as the mock-up's: small, DIM, from x 6, its parts apart by " . ": SECTION .
  * GROUP . page ("FX . DELAY . DLY 2"; the menu "MENU . DISPLAY . COLOR", a layer "FX . MAP"), the group THEME, the page
  * TEXT (`last`: a flash TEXT; the DRUM grid with ACC held: ACCENT, "ACCENT"); its place n/N in the chain at the right */
-static const char *const FAM_CRUMB[FAM_COUNT] = {"HOME", "ENV", "LFO", "FX", "SCL", "EDIT", "GLO", "SAVE", "ARP", "SEQ",
-                                                 "GLO"};
+static const char FAM_CRUMB[] =   /* (V10.8.69: packed, str_nth) */
+    "HOME\0" "ENV\0" "LFO\0" "FX\0" "SCL\0" "EDIT\0" "GLO\0" "SAVE\0" "ARP\0" "SEQ\0" "GLO";
 static __attribute__((noinline)) void foot_crumbs(char *b, uint32_t n)   /* b holds n (48) */
 {
     char ti[24];
@@ -950,38 +947,38 @@ static __attribute__((noinline)) void foot_crumbs(char *b, uint32_t n)   /* b ho
     }
     if (!lz_on()) {
         page_title(ti);
-        str_cpy(b, FAM_CRUMB[cur_page()->fam % FAM_COUNT], n);
-        str_cpy(b + str_len(b), " \xB7 ", 4);
-        str_cpy(b + str_len(b), ti, 20);
+        str_cpy(b, str_nth(FAM_CRUMB, cur_page()->fam % FAM_COUNT), n);
+        str_cat(b, " \xB7 ", 4);
+        str_cat(b, ti, 20);
         return;
     }
     f = lz_fam();
     if (f == LZ_MENU) {
         str_cpy(b, "MENU \xB7 ", n);
-        str_cpy(b + str_len(b), MTAB_NAME[menu_tab()], 12);
-        str_cpy(b + str_len(b), " \xB7 ", 4);
-        str_cpy(b + str_len(b), MI_NAME[ui.menu_sel % MI_COUNT], 16);
+        str_cat(b, MTAB_NAME[menu_tab()], 12);
+        str_cat(b, " \xB7 ", 4);
+        str_cat(b, str_nth(MI_NAME, ui.menu_sel % MI_COUNT), 16);
         return;
     }
     if (f == LZ_LAYER) {
-        static const char *const LN[LAYER_N] = {"", "FX", "GLO", "SCL", "EDIT", "SEQ", "REC", "SAVE", "LFO"};
-        str_cpy(b, LN[ui.layer % LAYER_N], n);
-        str_cpy(b + str_len(b), " \xB7 MAP", 8);
+        static const char LN[] = "\0" "FX\0" "GLO\0" "SCL\0" "EDIT\0" "SEQ\0" "REC\0" "SAVE\0" "LFO";   /* (V10.8.71: packed, str_nth) */
+        str_cpy(b, str_nth(LN, (unsigned)(ui.layer % LAYER_N)), n);
+        str_cat(b, " \xB7 MAP", 8);
         return;
     }
     {
         uint8_t cnt[8], gi[8];
         uint32_t g, p, i, m;
         (void)nav_groups(cnt, gi, &g, &p, &i, &m);
-        str_cpy(b, SEC_NAME[nav_sec()], n);
-        str_cpy(b + str_len(b), " \xB7 ", 4);
-        str_cpy(b + str_len(b), nav_group_name(gi[g]), 16);
-        str_cpy(b + str_len(b), " \xB7 ", 4);
+        str_cpy(b, str_nth(SEC_NAME, nav_sec()), n);
+        str_cat(b, " \xB7 ", 4);
+        str_cat(b, nav_group_name(gi[g]), 16);
+        str_cat(b, " \xB7 ", 4);
         if (grid_on() && black_held(GK_ACC))
             str_cpy(ti, "ACCENT", sizeof ti);
         else
             str_cpy(ti, nav_page_name(), sizeof ti);
-        str_cpy(b + str_len(b), ti, n - str_len(b));
+        str_cat(b, ti, n - str_len(b));
     }
 }
 #define CRUMB_Y 3                                       /* (0.8.5) a lens footer's breadcrumb (AF_X): capitals rows 4..12 */
@@ -1063,12 +1060,12 @@ static int clip_tag(char *b)
         return 0;
     b[0] = '[';
     fmt_int(b + 1, clip.n);
-    str_cpy(b + str_len(b), "]", 2);
+    str_cat(b, "]", 2);
     return 1;
 }
 static __attribute__((noinline)) void draw_crumbs(int32_t y, uint16_t fg, uint16_t last)
 {
-    char cnt[8], ct[8];
+    char cnt[8], ct[12];
     int32_t cw = crumb_count(cnt), mx = cw ? 234 - cw - 8 : 234;
     char b[48];
     uint32_t i, k = 0;
@@ -1106,9 +1103,63 @@ static __attribute__((noinline)) void draw_crumbs(int32_t y, uint16_t fg, uint16
         cv_free_text(x, y, f, b + k, last, T_BG, mx - x);
     }
 }
+/* (V10.8.54, the owner: "que cada función diga lo que hace") a lens page with OCT+ gestures: its footer says them, 1.5 s
+ * on entering the page and while OCT+ is held, in place of the breadcrumb. Its page's title, then what OCT+ does */
+static const char LZ_HINT[] =   /* (V10.8.69: packed, str_nth; was a table of pointers) */
+                                 /* (V10.8.74: REVERB's and DLY's "HOLD: K4 GATE" gone: FX > GATE shows them, the
+                                  * gesture still turns them) */
+    "EDIT 1\0" "HOLD: K4 GAIN\0" "FILTER\0" "HOLD: K2 KEY TRK\0" "EUCLID\0" "MUTATE \xB7 HOLD: K4 EVERY\0" "PRESETS\0" "KEEP\0" "SCENE\0" "DICE\0"
+    "PUNCH IN\0" "EDITOR\0" "TRACK GEN\0" "MAKE\0" "ARRANGE\0" "ADD ROW\0" "TAKE\0" "GO\0" "SYSTEM\0" "OPEN";
+static const char *lz_hint(void)
+{
+    uint32_t i;
+    if (fm1_ms - lz_hint_ms > 1500u && !((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u))
+        return 0;
+    if (ui.home)                                       /* (V10.8.56) HOME > VISUAL: OCT+ a new figure */
+        return home_vis() ? "NEW FIGURE" : 0;
+    for (i = 0; i < 20u; i += 2u)
+        if (str_eq(cur_page()->title, str_nth(LZ_HINT, i))) return str_nth(LZ_HINT, i + 1u);
+    return 0;
+}
+/* (V10.8.65, the owner: "LIFE tiene PAN y no se ve que dice LIFE, la gente no va a entender que está paneando") the knob
+ * just turned said whole on the footer a moment, its page's name first: "LIFE PAN 40", "LFO RATE 1/8" (the cards keep
+ * their short labels); 0: none */
+static __attribute__((noinline)) int knob_line(char *s)
+{
+    const param_desc_t *d;
+    int16_t *vp = 0;
+    const char *u = "";
+    uint32_t n;
+    if (!ui.hot_t || ui.menu || ui.confirm || lock_held())
+        return 0;
+    if (ui.home) {
+        if (!home_life())
+            return 0;
+        d = home_param(ui.hot_col & 3u, &vp);
+        str_cpy(s, "LIFE", 20);
+    } else {
+        d = page_desc(cur_page(), ui.hot_col & 3u, &vp);
+        str_cpy(s, cur_page()->title, 20);
+    }
+    if (!d || !vp || !d->label)
+        return 0;
+    n = str_len(s);
+    s[n++] = ' ';
+    str_cpy(s + n, d->label, 12);
+    n = str_len(s);
+    s[n++] = ' ';
+    param_format(d, *vp, s + n, &u);
+    n = str_len(s);
+    if (u && u[0] && n + str_len(u) + 2u < 40u) {
+        s[n++] = ' ';
+        str_cpy(s + n, u, 8);
+    }
+    return 1;
+}
 static void draw_foot(void)
 {
-    char s[48], ti[20];
+    char s[48], ti[20], kl[48];
+    int kon = knob_line(kl);
     const track_t *t = TSEL;
     uint32_t sig;
     int lz = (int)lz_on(), accw = grid_on() && black_held(GK_ACC);
@@ -1125,6 +1176,8 @@ static void draw_foot(void)
         sig += str_hash(str_hash(act_ready() ? 7u : 3u, ha), hb);
     }
     sig += (uint32_t)accw * 977u + (uint32_t)clip.n * 7919u;   /* (seq2h) the clipboard's [n] */
+    sig += lz && lz_hint() ? 31337u : 0u;
+    sig += kon ? str_hash(0x4B4Eu, kl) : 0u;
     if (!ui.force && sig == ui.foot_sig)
         return;
     ui.foot_sig = sig;
@@ -1143,6 +1196,12 @@ static void draw_foot(void)
             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS | AL_N(16), "footer step bars centred");
         (void)foot_strip(12, 1, 0);
     }
+    if (kon)                                          /* (V10.8.65) the knob just turned, with its page's name */
+        cv_free_text(8, ry, &AF_X, kl, T_TEXT, T_BG, 226);
+    else if (lz && lz_hint()) {                       /* (V10.8.54) OCT+'s gestures said */
+        khint_t kh = {KC_OCTUP, lz_hint()};
+        cv_key_row(8, 232, ry - 2, &kh, 1, 3u, T_BG);
+    } else
     draw_crumbs(ry, T_DIM, accw ? T_ACCENT : T_DIM);   /* (0.8.5) row 2: the breadcrumb (the track's engine and sound:
                                                          * the header's centre) */
     cv_blit(0, foot_y());
@@ -1180,7 +1239,7 @@ static __attribute__((noinline)) void comp_columns(void)
         const step_t *cs = &TSEL->step[ui.cursor];
         uint32_t a = comp_view(), k = comp_slot(), c = CO_COND(k ? cs->comp2 : cs->comp), l = cs->clen[k & 1u];
         char lb[10], un[8];
-        text_column(0, k ? "ACTION 2" : "ACTION", CA_NAMES[a], a ? VAL(0u) : T_DIM);
+        text_column(0, k ? "ACTION 2" : "ACTION", str_nth(CA_NAMES, a), a ? VAL(0u) : T_DIM);
         if (a) {
             fmt_int(val, (int32_t)(l < CL_MAX ? l + 1u : 1u));
             hot_unit_column(1, "LENGTH", val, a == CA_RAMP && (comp_arg(cs) & CV_RAMP_BARS) ? "BAR" : "ST");
@@ -1202,17 +1261,16 @@ static __attribute__((noinline)) void comp_columns(void)
 }
 /* (V10.30, flash) a parameter's card: its value formatted, its gauge (d's ratio of v) */
 /* (V10.7.66, the owner) M1..M4 as cards: "M1 CUT", by its first route's destination; 0 OFF */
-static __attribute__((noinline)) void macro_cards(void)
+static __attribute__((noinline)) void macro_cards(uint32_t c)   /* (from card c: the FX layer's KNOB 1 the DJ FILTER) */
 {
     char val[12];
-    uint32_t c;
-    for (c = 0; c < 4u; c++) {
+    for (; c < 4u; c++) {
         uint32_t r, d = 0;
         char nm[10] = {'M', (char)('1' + c), 0};
         for (r = 0; r < MX_N && !d; r++)
             if ((mx_r[r].m & 3u) == c && mx_r[r].d && mx_r[r].a)
                 d = mx_r[r].d;
-        if (d && d < NELEM(N_MDST)) { nm[2] = ' '; str_cpy(nm + 3, N_MDST[d], 6); }
+        if (d && d < N_MDST_N) { nm[2] = ' '; str_cpy(nm + 3, PN_AT(N_MDST, d), 6); }
         fmt_int(val, macro_v[c] * 100 / 127);
         draw_column(c, nm, macro_v[c] ? val : "OFF", macro_v[c] ? "%" : "", macro_v[c] ? VAL(c) : T_DIM,
                     macro_v[c] * 1000 / 127, ICON_MIX);
@@ -1234,7 +1292,7 @@ static void jam_card(void)
     char v[4] = "A", u[8];
     v[0] = (char)('A' + jam_cur(k));
     if (g - 1u < 4u) { u[0] = '>'; u[1] = (char)('A' + g - 1u); u[2] = 0; }
-    else { fmt_int(u, (int32_t)ui.cursor + 1); str_cpy(u + str_len(u), "/", 2); fmt_int(u + str_len(u), TSEL->p[P_SLEN]); }
+    else { fmt_int(u, (int32_t)ui.cursor + 1); str_cat(u, "/", 2); fmt_cat(u, TSEL->p[P_SLEN]); }
     hot_unit_column(0, "SEQ", v, u);
 }
 static void draw_columns(void)
@@ -1245,7 +1303,7 @@ static void draw_columns(void)
     (void)motion_mask(song.sel, card_mot_mask);       /* (PLAY OFF: no scan) */
     if (home_macros() || (!ui.home && cur_page()->graph == GR_PUNCH && cur_page()->id[0] == 0xFF)) {   /* (0.8.5) HOME's
                                                          * MACROS / ROUTES, (V10.7.66) FX > PUNCH IN: M1..M4, 0..100 % */
-        macro_cards();
+        macro_cards(0);
         return;
     }
     if (ui.home) {
@@ -1272,7 +1330,7 @@ static void draw_columns(void)
         hot_gauge_column(0, "PARAM", d->label, (int32_t)k * 1000 / 7);
         card_mot_of(vp);
         draw_column(1, d->label, val, unit, VAL(1u), RATIO(d, enum_rank(d, *vp)), ICON_NONE);
-        text_column(2, "SRC", j < 0 ? "OFF" : N_MSRC[clamp(TSEL->p[P_M1SRC + 3u * (uint32_t)j], 0, MS_N - 1)], j < 0 ? T_DIM : VAL(2u));
+        text_column(2, "SRC", j < 0 ? "OFF" : PN_AT(N_MSRC, clamp(TSEL->p[P_M1SRC + 3u * (uint32_t)j], 0, MS_N - 1)), j < 0 ? T_DIM : VAL(2u));
         if (j < 0)
             text_column(3, "AMT", "--", T_DIM);
         else {
@@ -1345,7 +1403,7 @@ static void draw_columns(void)
         text_column(2, "BARS", val, VAL(2u));
         v = row_var(row, song.sel % NTRK);
         val[0] = 'T'; val[1] = (char)('1' + song.sel % NTRK); str_cpy(val + 2, " VAR", 5);
-        text_column(3, val, RV_NAME[v < RV_N ? v : 0], v ? VAL(3u) : T_DIM);
+        text_column(3, val, str_nth(RV_NAME, v < RV_N ? v : 0), v ? VAL(3u) : T_DIM);
         return;
     }
     if (cur_page()->graph == GR_SONG) {
@@ -1380,8 +1438,8 @@ static void draw_columns(void)
         const fg_set_t *f = &fg_set[song.sel % NTRK][fg_ui % FG_HEADS];
         fmt_int(val, (int32_t)(fg_ui % FG_HEADS) + 2);
         hot_gauge_column(0, "HEAD", val, (int32_t)(fg_ui % FG_HEADS) * 500);
-        gauge_column(1, "RATE", N_FGRATE[f->rate % FG_NRATE], f->rate ? VAL(1u) : T_DIM, (int32_t)f->rate * 1000 / (FG_NRATE - 1));
-        gauge_column(2, "DIR", N_FGDIR[f->dir & 3u], f->rate ? VAL(2u) : T_DIM, (int32_t)(f->dir & 3u) * 333);
+        gauge_column(1, "RATE", str_nth(N_FGRATE, f->rate % FG_NRATE), f->rate ? VAL(1u) : T_DIM, (int32_t)f->rate * 1000 / (FG_NRATE - 1));
+        gauge_column(2, "DIR", str_nth(N_FGDIR, f->dir & 3u), f->rate ? VAL(2u) : T_DIM, (int32_t)(f->dir & 3u) * 333);
         val[0] = f->ivl > 0 ? '+' : 0;
         fmt_int(val + (f->ivl > 0), f->ivl);
         draw_column(3, "INTVL", val, "DEG", f->rate ? VAL(3u) : T_DIM, (int32_t)(f->ivl + 14) * 1000 / 28, ICON_PITCH);
@@ -1496,13 +1554,18 @@ static void draw_columns(void)
         return;
     }
     if(cur_page()->graph==GR_TRACKGEN) {trackgen_cards();return;}
+    if (cur_page()->graph == GR_LIVE) {                 /* GLO > PADS (ui_pads.c) */
+        pads_cards();
+        return;
+    }
     if (SPLIT_PAGE(cur_page())) {
-        static const char *const labels[8] = {"SPLIT", "LOW TRK", "HIGH TRK", "KEY CUT", "LOW OCT", "HIGH OCT", "MIDI CH", "MIDI CUT"};
+        static const char labels[] = "SPLIT\0" "LOW TRK\0" "HIGH TRK\0" "KEY CUT\0" "LOW OCT\0" "HIGH OCT\0" "MIDI CH\0" "MIDI CUT";   /* (byte-morph,
+                                                         * flash: packed, str_nth) */
         for (uint32_t c = 0; c < 4; c++) {
             uint32_t x = (cur_page()->graph == GR_SPLIT2 ? 4u : 0u) + c, f = split_field(c);
             int32_t v = split_value(f) + (f == 1u || f == 2u || f == 3u || f == 6u);
             fmt_int(val, v);
-            hot_text_column(c, labels[x], f ? val : split_cfg[0] ? "ON" : "OFF");
+            hot_text_column(c, str_nth(labels, x), f ? val : split_cfg[0] ? "ON" : "OFF");
         }
         return;
     }
@@ -1582,7 +1645,7 @@ static void draw_columns(void)
         int32_t s = t->p[id], d = t->p[id + 1u], a = t->p[id + 2u];
         fmt_int(val, (int32_t)mod_ui_slot + 1);
         draw_column(0, "SLOT", val, "/4", VAL(0u), (int32_t)mod_ui_slot * 1000 / 3, mod_src_icon(MS_OFF));   /* (the mod icon) */
-        text_column(1, "SRC", N_MSRC[clamp(s, 0, MS_N - 1)], s ? VAL(1u) : T_DIM);
+        text_column(1, "SRC", PN_AT(N_MSRC, clamp(s, 0, MS_N - 1)), s ? VAL(1u) : T_DIM);
         text_column(2, mod_dst_scope(t, d) == 'M' ? "MASTER" : mod_dst_scope(t, d) == 'V' ? "VOICE" : "TRACK", mod_dst_name(t, d), d ? VAL(2u) : T_DIM);
         pf_column(3, "AMT", &TP[id + 2u], a, a ? VAL(3u) : T_DIM, mod_src_icon(MS_OFF));
         return;
@@ -1619,7 +1682,7 @@ static void draw_columns(void)
         fmt_int(sl + 1, TSEL->p[P_SLEN]);
         jam_card();
         hot_text_column(1, "LANE", drum_lane_name(TSEL, ui.lane));
-        text_column(2, "HIT", GRID_HIT[grid_hit_of(st, ui.lane)], on ? VAL(2u) : T_DIM);   /* (0.8.5: its mode) */
+        text_column(2, "HIT", str_nth(GRID_HIT, grid_hit_of(st, ui.lane)), on ? VAL(2u) : T_DIM);   /* (0.8.5: its mode) */
         text_column(3, "ACC", ac ? "ON" : "--", ac ? VAL(3u) : T_DIM);
         return;
     }
@@ -1635,7 +1698,7 @@ static void draw_columns(void)
         if (on && !kit) note_name(pn, st->note[f ? f - 1u : 0u]); else str_cpy(pn, "--", 8);
         fmt_int(sn, (int32_t)ui.cursor + 1);
         if (!m) str_cpy(mo, on ? "GRID" : "--", sizeof mo);
-        else { mo[0] = m < 0 ? '-' : '+'; fmt_int(mo + 1, m < 0 ? -m : m); str_cpy(mo + str_len(mo), "/64", 4); }   /* (0.9.1) */
+        else { mo[0] = m < 0 ? '-' : '+'; fmt_int(mo + 1, m < 0 ? -m : m); str_cat(mo, "/64", 4); }   /* (0.9.1) */
         if (kit) hot_text_column(0, "STEP", sn);
         else text_column(0, "FOCUS", fo, on ? VAL(0u) : T_DIM);
         text_column(1, "PITCH", pn, on && !kit ? VAL(1u) : T_DIM);
@@ -1726,23 +1789,28 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo ("jiant fm" in the owner's pen,
- * ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.18, the owner's pick
- * "Seis hilos") 0 .. SPL_IN ms: the six tracks' threads (TRK_COL) come in from the screen's edges, curving, easing out,
- * onto the logo's first point; then the logo writes itself in the thermal scale (SPL_LOGO ms, the pen's tip white),
- * a white flash at its start fading (300 ms); then six dots in the tracks' colours one by one under it; the version and
- * "by Juan Jiant" under them from the first frame (V10.8.20). MENU > ANIM OFF: the last picture at once. The strokes are drawn smooth: each a
- * line through its points, an antialiased round pen ~4 px wide stamped along it a pixel apart (spl_seg, spl_disc:
- * the joins round; nothing new stored: the same points). In the saved palette (settings_init before it) */
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo ("jiant bio" in the owner's pen,
+ * ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.92, the owner's pick
+ * "A · Mitosis") 0 .. SPL_SPLIT ms: a cell drawn as HOME's beings are (nested isotherms, the membrane cold, the core hot,
+ * rippling) is born at the centre, stretches, pinches and splits in two (a Cassini oval, spl_cell), a white flash at the
+ * cut; .. SPL_GO the daughters glide to the logo's two starts ("jiant"'s and "bio"'s); then both write at once (SPL_LOGO
+ * ms), each cell spent into its stroke, the stroke left in the thermal scale; then six dots in the tracks' colours bud
+ * under it one by one, each with its membrane; the version and "by Juan Jiant" under them from the first frame
+ * (V10.8.20). MENU > ANIM OFF: the last picture at once. The strokes are drawn smooth: each a line through its points,
+ * an antialiased round pen ~4 px wide stamped along it a pixel apart (spl_seg, spl_disc: the joins round; nothing new
+ * stored: the same points). All in the logo's band (and the dots'). In the saved palette (settings_init before it) */
 #include "ui_signature.h"
-#define SPL_IN 550u                                 /* ms: the threads come in */
-#define SPL_LOGO 800u                               /* .. the logo written */
-#define SPL_WRITE 1750u                             /* .. the dots and the lines in: the animation */
+#define SPL_SPLIT 700u                              /* ms: the cell born and split */
+#define SPL_GO 950u                                 /* .. the daughters at the two starts */
+#define SPL_LOGO 700u                               /* .. + this: the logo written */
+#define SPL_WRITE 1750u                             /* .. the dots in: the animation */
 #define SPL_HOLD 150u                               /* .. then still, before the UI (all: ~1.9 s) */
 #define SPL_SY 40                                   /* the logo's canvas on the screen (240 x SIG_H + 12) */
 #define SPL_TY 198                                  /* the two lines under it (the dots at 188) */
+#define SPL_CX (120 * 16)                           /* the first cell's centre (Q4) */
+#define SPL_CY (108 * 16)
 static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "by Juan Jiant"};
-static uint8_t spl_anim, spl_clr;                   /* main.c: 1 = the splash animated (splash_write) */
+static uint8_t spl_anim, spl_end;                   /* main.c: 1 = the splash animated (splash_write); 1 = its last picture drawn */
 /* an antialiased disc: centre (cx, cy) and radius r in Q4 (1/16 px), c over the canvas at strength a (0..256) */
 static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c, int32_t a)
 {
@@ -1770,64 +1838,80 @@ static __attribute__((noinline)) void spl_seg(int32_t x0, int32_t y0, int32_t x1
     for (s = 1; s <= n; s++)
         spl_disc(x0 + dx * s / n, y0 + dy * s / n, r, c, 256);
 }
-/* the six threads' edges (px; the screen's centre + 170 px at k * 60 + 23 degrees) */
-BTAPP_RO static const int16_t SPL_E[12] = {277, 186, 141, 289, -16, 222, -37, 54, 99, -49, 256, 18};
-/* the threads at ms (< SPL_IN; the screen in two bands): quadratics from the edges bowed 30 px aside, eased out onto
- * the logo's start (V10.8.35: in the image again, its edges still the Bluetooth segment's: without it, the screen dark that while) */
-static __attribute__((noinline)) void spl_threads(uint32_t ms)
+/* 1 - (1 - u)^3, u clamped (Q8) */
+static int32_t spl_ease(int32_t u)
 {
-    int32_t k, j, sx = 34 * 16, sy = (SPL_SY + 6 + 101) * 16, u = 256 - (int32_t)(ms * 256u / SPL_IN), e = 256 - u * u / 256 * u / 256;
-    for (j = 0; j < 2; j++) {
-        cv_begin(240, 120, T_BG);
-        cv_oy = -120 * j;
-        for (k = 0; k < 6; k++) {
-            int32_t ex = SPL_E[2 * k] * 16, ey = SPL_E[2 * k + 1] * 16, mx = ex + (sx - ex) * e / 256, my = ey + (sy - ey) * e / 256;
-            int32_t cx = (ex + mx) / 2 + (ey - 1920) * 3 / 17, cy = (ey + my) / 2 - (ex - 1920) * 3 / 17, t, x0 = ex, y0 = ey;
-            for (t = 0; t <= 16; t++) {
-                int32_t x = ((16 - t) * (16 - t) * ex + 2 * t * (16 - t) * cx + t * t * mx) / 256,
-                        y = ((16 - t) * (16 - t) * ey + 2 * t * (16 - t) * cy + t * t * my) / 256;
-                spl_seg(x0, y0, x, y, 13, TRK_COL[k]);
-                x0 = x; y0 = y;
-            }
+    u = 256 - clamp(u, 0, 256);
+    return 256 - ((u * u >> 8) * u >> 8);
+}
+/* a cell about (cx, cy) (Q4): isotherms 0 .. 4 (c given: 0 only), each a Cassini oval along SIG_ROT (half-separation a,
+ * size b, px Q2; the j-th 20% smaller, the 5th the nucleus; a 0: a circle, a > b: two, each closed through the centre as
+ * the lemniscate is), rippled at phase ph, in heat_col's colour hot * (40 + 60 j) / 256 (or all c). (form_isqrt:
+ * clay_form.c's, out of line already) */
+static __attribute__((noinline)) void spl_cell(int32_t cx, int32_t cy, int32_t a, int32_t b, int32_t hot, uint32_t ph, uint16_t c)
+{
+    int32_t j, k, x0 = 0, y0 = 0;
+    for (j = 0; j <= (c ? 0 : 4); j++) {
+        int32_t s = 256 - j * 51, A2 = (a * s >> 8) * (a * s >> 8), B2 = (b * s >> 8) * (b * s >> 8);
+        uint16_t col = c ? c : heat_col(hot * (40 + 60 * j) >> 8);
+        for (k = 0; k <= 64; k++) {
+            uint32_t th = SIG_ROT + (uint32_t)k * 1024u, t = (uint32_t)k * 2048u;   /* (t: twice the angle off the axis) */
+            int32_t as = A2 * og_sin(t) >> 15, q = B2 * B2 - as * as, r = (A2 * og_cos(t) >> 15) + (int32_t)form_isqrt((uint32_t)(q < 0 ? 0 : q)), x, y;
+            r = (int32_t)form_isqrt((uint32_t)(r < 0 ? 0 : r)) * (256 + (og_sin(th * 6u + ph + (uint32_t)j * 10430u) * 13 >> 15)) >> 6;
+            x = cx + (r * og_cos(th) >> 15);
+            y = cy + (r * og_sin(th) >> 15);
+            if (k)
+                og_line(x0, y0, x, y, col);
+            x0 = x; y0 = y;
         }
-        cv_oy = 0;
-        if (j)
-            spl_lines(SPL_TY - 120);
-        cv_blit(0, (uint32_t)(120 * j));
     }
+}
+/* the logo's point i (Q4): x, y in *y */
+static __attribute__((noinline)) int32_t spl_pt(int32_t i, int32_t *y)
+{
+    *y = (SPL_SY + 6 + (SIG_PTS[2 * i + 1] & 127)) * 16;
+    return ((240 - SIG_W) / 2 + SIG_PTS[2 * i]) * 16;
 }
 /* the splash at ms (>= SPL_WRITE: whole) */
 static void splash_at(uint32_t ms)
 {
-    int32_t i, k, x0 = 0, y0 = 0, sx = 34 * 16, sy = (SPL_SY + 6 + 101) * 16;
-    if (ms < SPL_IN) {
-        if (bt_hw_seg())
-            spl_threads(ms);
-        return;
-    }
-    ms -= SPL_IN;
-    if (!spl_clr) {                                     /* (the threads' last picture away) */
-        spl_clr = 1;
-        lcd_fill(0, 0, 240, 240, T_BG);
-    }
-    cv_begin(240, SIG_H + 12, T_BG);                    /* the logo up to point n: the pen along its strokes */
+    int32_t i, k, x, y, x0 = 0, y0 = 0, m = (int32_t)ms, u = clamp((m - (int32_t)SPL_GO) * 94 >> 8, 0, 256),   /* (/ SPL_LOGO) */
+            w = spl_ease((m - (int32_t)SPL_SPLIT) * 262 >> 8);                                                  /* (/ 250 ms) */
+    cv_begin(240, SIG_H + 12, T_BG);                    /* the cell, the logo */
     cv_oy = -SPL_SY;
-    k = ms >= SPL_LOGO ? SIG_N : SIG_N * (int32_t)ms / (int32_t)SPL_LOGO;
-    for (i = 0; i < k; i++) {
-        int32_t x = ((240 - SIG_W) / 2 + SIG_PTS[2 * i]) * 16, y = (SPL_SY + 6 + (SIG_PTS[2 * i + 1] & 127)) * 16;
+    for (i = 0; i < SIG_N; i++) {                       /* both written at once: "jiant" up to its u, "bio" up to its */
+        x = spl_pt(i, &y);
         if (SIG_PTS[2 * i + 1] & 128) { x0 = x; y0 = y; }   /* (a stroke's start) */
-        spl_seg(x0, y0, x, y, 30, heat_col(24 + i * 220 / SIG_N));
+        if (i < SIG_J * u >> 8 || (i >= SIG_J && i < SIG_J + ((SIG_N - SIG_J) * u >> 8)))
+            spl_seg(x0, y0, x, y, 30, heat_col(24 + i * 220 / SIG_N));
         x0 = x; y0 = y;
     }
-    if (k < SIG_N && k)                                 /* the pen's tip */
-        spl_disc(x0, y0, 36, T_TEXT, 256);
-    if (ms < 300u)                                      /* the flash at its start */
-        spl_disc(sx, sy, 128 - (int32_t)ms * 2 / 5, 0xFFFFu, 256 - (int32_t)ms * 256 / 300);
+    for (k = -1; k <= 1 && u < 256; k += 2) {           /* the cell, born, stretched, split; then its daughters: to the two
+                                                         * starts, then at the pens' tips, spent */
+        int32_t ox = SPL_CX + k * (538 * SIG_EX >> 15), oy = SPL_CY + k * (538 * SIG_EY >> 15), a = 0, b, hot = 240;
+        if (m < (int32_t)SPL_SPLIT) {
+            b = 120 * spl_ease(m * 252 >> 8) >> 8;      /* (b: 30 px in 260 ms; a: 1.12 b, from 300 ms, in 400) */
+            a = (b * 287 >> 8) * spl_ease((m - 300) * 164 >> 8) >> 8;
+            x = SPL_CX; y = SPL_CY; hot = 160 + (m >> 3); k = 1;   /* (warming; one) */
+        } else {
+            x = spl_pt(k < 0 ? SIG_J * u >> 8 : SIG_J + ((SIG_N - SIG_J) * u >> 8), &y);   /* (u < 256: inside its word) */
+            x = ox + ((x - ox) * w >> 8);
+            y = oy + ((y - oy) * w >> 8);
+            b = 64 - ((24 * w + 28 * u) >> 8);
+        }
+        spl_cell(x, y, a, b, hot, ms * 116u, 0);
+    }
+    if ((uint32_t)(ms - 560u) < 200u)                   /* the flash at the cut */
+        spl_disc(SPL_CX, SPL_CY, 16 + ((760 - m) * 123 >> 8), 0xFFFFu, (760 - m) * 328 >> 8);
     cv_oy = 0;
     cv_blit(0, SPL_SY);
-    cv_begin(240, 52, T_BG);                            /* the six dots, the lines */
-    for (k = 0; k < 6; k++)
-        spl_disc((70 + 20 * k) * 16 + 8, 8 * 16 + 8, clamp((int32_t)ms - 700 - k * 60, 0, 200) * 48 / 200, TRK_COL[k], 256);
+    cv_begin(240, 52, T_BG);                            /* the six dots budding, each in its membrane; the lines */
+    for (k = 0; k < 6; k++) {
+        u = clamp((m - 1250 - k * 60) * 328 >> 8, 0, 256);   /* (each in 200 ms) */
+        if (u && u < 256)
+            spl_cell((70 + 20 * k) * 16 + 8, 8 * 16 + 8, 0, 12 + ((256 - u) >> 5), 0, 0, TRK_COL[k]);
+        spl_disc((70 + 20 * k) * 16 + 8, 8 * 16 + 8, u * 3 >> 4, TRK_COL[k], 256);
+    }
     spl_lines(SPL_TY - 180);
     cv_blit(0, 180);
 }
@@ -1845,6 +1929,11 @@ static void splash_write(uint32_t ms)
     if ((int32_t)ms < 0)                                /* (V10.8.20: the emulator's first 30 ms came in below 0, as the
                                                          * end: its last picture, without the lines, and no more) */
         ms = 0;
+    if (ms >= SPL_WRITE) {                              /* (the hold: its picture once) */
+        if (spl_end)
+            return;
+        spl_end = 1;
+    }
     splash_at(ms);
     lcd_sync();
 }
@@ -1888,52 +1977,31 @@ static void seg_screen(uint32_t full)
 }
 
 /* the count-in (seq.c, MENU > COUNT-IN; 1.1, Discussion #131): over the page until the sequencer starts. Its bar's four
- * beats counted down, 4 3 2 1, in four cells (the beat now filled THEME, those gone dim), with 2 BARS which bar it is;
- * PLAY stops it. Drawn again on each beat (seq.c's state; the header stays live) */
-#define CI_Y 88                                       /* the cells: 4 x 48 px, 8 px apart, 72 tall */
-#define CI_H 72
+ * beats counted down, "4 3 2 1" on one line (the beat now THEME, those gone dim), with 2 BARS which bar it is; PLAY
+ * stops it. Drawn again on each beat (seq.c's state; the header stays live). (V10.8.53) one line of figures (were four
+ * cells): its room */
 static __attribute__((noinline)) void draw_countin(void)
 {
     static uint32_t shown;
     uint32_t total = cin_total, e = total - cin_left, j, sig = total * 64u + e + 1u;
     char sub[16];
-    int full = ui.force || shown / 64u != total;       /* (0.9.0) a beat: its cells and the bar only (was the whole screen) */
     if (!ui.force && shown == sig)
         return;
     shown = sig;
-    if (full) {                                       /* (round what it draws, not under it too) */
-        const int16_t R[5][4] = {{0, 44, 240, AF_M.h}, {0, 66, 240, AF_S.h}, {12, CI_Y, 216, CI_H},
-                                 {0, CI_Y + CI_H + 14, 240, AF_S.h}, {0, 206, 240, KC_H + 2}};
-        fill_around(R, 5);
-        ui.head_sig = ~0u;
-        draw_text_box(0, 44, 240, &AF_M, "COUNT-IN", T_TEXT, 1);
-    }
-    if (total > 4u) {
-        str_cpy(sub, "BAR 1 OF 2", sizeof sub);
-        sub[4] = (char)('1' + e / 4u % 9u);
-        sub[9] = (char)('0' + total / 4u % 10u);
-    } else
-        str_cpy(sub, "1 BAR", sizeof sub);
-    draw_text_box(0, 66, 240, &AF_S, sub, T_MID, 1);
-    cv_begin(216, CI_H, T_BG);
+    lcd_fill(0, H_HEAD, 240, 240u - H_HEAD, T_BG);
+    ui.head_sig = ~0u;
+    draw_text_box(0, 44, 240, &AF_M, "COUNT-IN", T_TEXT, 1);
+    str_cpy(sub, "BAR 1 OF 2", sizeof sub);
+    sub[4] = (char)('1' + e / 4u % 9u);
+    sub[9] = (char)('0' + total / 4u % 10u);
+    draw_text_box(0, 66, 240, &AF_S, total > 4u ? sub : "1 BAR", T_MID, 1);
     for (j = 0; j < 4u; j++) {
-        int32_t x = (int32_t)j * 56;
         char d[2] = {(char)('4' - j), 0};
-        int now = j == e % 4u, gone = j < e % 4u;
-        uint16_t fill = now ? T_THEME : T_SURF;
-        cv_rrect(x, 0, 48, CI_H, 8, fill, T_BG);
-        GFX_HOOK_ALIGN(x, 0, x + 48, CI_H, AL_HV, "count-in beat centred in its cell");
-        cv_text_in(x, CAP_IN(L, CI_H), 48, &AF_L, d, now ? T_INK : gone ? T_DIM : T_TEXT, fill);
-    }
-    cv_blit(12, CI_Y);
-    if (!full) {
-        ui.force = 0;
-        return;
+        draw_text_box(36 + (int32_t)j * 44, 110, 36, &AF_L, d, j == e % 4u ? T_THEME : j < e % 4u ? T_DIM : T_TEXT, 1);
     }
     {   /* PLAY stops it */
         int32_t x = HALF_UP(240 - kh_ink(KC_PLAY, "STOP"));
         cv_begin(240, KC_H + 2, T_BG);
-        GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_N(2), "count-in key centred");
         cv_key_hint(x, 1, KC_PLAY, "STOP", 1, T_BG);
         cv_blit(0, 206);
         lcd_sync();
@@ -1955,10 +2023,15 @@ static void confirm_text(char *a, char *b)
         str_cpy(a, "CLEAR TRACK 1?", 24);
         a[12] = (char)('1' + k % NTRK);
         break;
-    case CF_OVR_SONG:
-        str_cpy(a, "OVERWRITE PROJECT ", 24);
-        fmt_int(a + str_len(a), (int32_t)k + 1);
-        str_cpy(a + str_len(a), "?", 2);
+    case CF_OVR_SONG:                                /* (loop save) | 0x80: a LOOP into part B of 3: "LOOP TO PROJECT 3B" */
+        str_cpy(a, k & 0x80u ? "LOOP TO PROJECT " : "OVERWRITE PROJECT ", 24);
+        fmt_cat(a, (int32_t)(k & 0x7Fu) + 1);
+        if (k & 0x80u) {
+            char p[2] = {(char)('A' + SSL_PART(song_save_loop) % 4u), 0};
+            str_cat(a, p, 2);
+            str_cpy(b, "THE REST: KEEP OR CLEAR", 24);
+        } else
+            str_cat(a, "?", 2);
         break;
     case CF_OVR_PROJ:
         str_cpy(a, "OVERWRITE PROJECT A?", 24);
@@ -2004,12 +2077,17 @@ static void confirm_text(char *a, char *b)
     case CF_OVR_USER:
         str_cpy(a, "OVERWRITE ", 24);
         up_slot_label(a + str_len(a), k);
-        str_cpy(a + str_len(a), "?", 2);
+        str_cat(a, "?", 2);
         up_name(k, b);                               /* the sound stored there */
         break;
     case CF_ERASE_SONG:
-        str_cpy(a, "ERASE PROJECT ", 24); fmt_int(a + str_len(a), (int32_t)k + 1); str_cpy(a + str_len(a), "?", 2);
+        str_cpy(a, "ERASE PROJECT ", 24); fmt_cat(a, (int32_t)k + 1); str_cat(a, "?", 2);
         str_cpy(b, "ALL A-D + ARRANGEMENT", 24);
+        break;
+    case CF_STORE_SECT:                              /* (V10.8.52) SAVE + C4..F4 / OCT+ over music */
+        str_cpy(a, "OVERWRITE A?", 24);
+        a[10] = (char)('A' + (k & 3u));
+        str_cpy(b, "UNDO: GLO + G4", 24);
         break;
     case CF_ERASE_SECT:                              /* (V10.17) SAVE > PART SLOTS > ERASE */
         str_cpy(a, "ERASE PART A?", 24);
@@ -2019,7 +2097,7 @@ static void confirm_text(char *a, char *b)
     case CF_ERASE_USER:
         str_cpy(a, "ERASE ", 24);
         up_slot_label(a + str_len(a), k);
-        str_cpy(a + str_len(a), "?", 2);
+        str_cat(a, "?", 2);
         up_name(k, b);
         break;
     default:
@@ -2076,7 +2154,7 @@ static void dlg_crumb(const char *a, const char *b)     /* "SAVE . NOTICE . CONF
 {
     int32_t x;
     cv_begin(240, LZ_FOOT_H, T_BG);
-    x = cv_text(6, CRUMB_Y, &AF_X, SEC_NAME[nav_sec()], T_DIM);
+    x = cv_text(6, CRUMB_Y, &AF_X, str_nth(SEC_NAME, nav_sec()), T_DIM);
     x = cv_text(x, CRUMB_Y, &AF_X, " \xB7 ", T_DIM);
     x = cv_text(x, CRUMB_Y, &AF_X, a, T_THEME);
     x = cv_text(x, CRUMB_Y, &AF_X, " \xB7 ", T_DIM);
@@ -2141,11 +2219,14 @@ static void draw_confirm(void)
         GFX_HOOK_ALIGN(0, 0, 212, 0, AL_H, "dialog detail centred");
         cv_text_flags(ink_in(&AF_S, f, 212), 60, &AF_S, f, T_MID, cb, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
     }
-    dlg_button(12, 92, 90, "OCT -", ui.confirm == CF_DICE_ALL ? "CANCEL" : "NO", 0, cb);
-    dlg_button(110, 92, 90, "OCT +", "YES", 1, cb);
+    {
+        int lp = ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u);   /* (loop save) LOOP TO PROJECT nB */
+        dlg_button(12, 92, 90, "OCT -", lp ? "CLEAR" : ui.confirm == CF_DICE_ALL ? "CANCEL" : "NO", 0, cb);
+        dlg_button(110, 92, 90, "OCT +", lp ? "KEEP" : "YES", 1, cb);
+    }
     }
     cv_blit(14, 66);
-    dlg_crumb("NOTICE", "CONFIRM");
+    dlg_crumb("NOTICE", ui.confirm == CF_OVR_SONG && (ui.confirm_trk & 0x80u) ? "OTHER KEY CANCELS" : "CONFIRM");
 }
 
 
@@ -2181,6 +2262,37 @@ static void ui_draw(void)
     }
     if (!scr_frame())                                   /* MENU > SCREEN OFF: dark (or waking), nothing drawn */
         return;
+    if (scrn.st == SCR_VIS || home_vis()) {             /* (V10.8.56) MENU > SAVER: HOME > VISUAL's figure, the whole screen;
+                                                         * (V10.8.57) HOME > VISUAL too: a knob turned or OCT+'s banner a
+                                                         * line at the foot a moment */
+        uint32_t s, v = scrn.st == SCR_VIS;
+        if (vq.fr == anim_fr && !ui.force && !ui.hot_t && !ui.msg_t)   /* (V10.8.72) the animation still (FREEZE, ANIM
+                                                         * OFF: its clock stopped): the picture as it is, not drawn again. The
+                                                         * sound busy: every frame (the UI's own pace, ui.c UI_PACE), each
+                                                         * with less in it (vis_fig: its points, copies, layers), never a
+                                                         * frame left out (V10.8.67's: every other or third, by the
+                                                         * animation's ticks: uneven, choppy) */
+            return;
+        for (s = 0; s < 2u; s++) {
+            cv_begin(240, 120, T_BG);
+            if (bt_hw_seg())
+                vis_fig(120 * 16, (120 - (int32_t)s * 120) * 16, 104 * 16, vis_song() + (v ? fm1_ms / 30000u : 0u));   /* (the saver: another every 30 s) */
+            if (s && !v && (ui.hot_t || ui.msg_t)) {   /* (the knob: its name and value) */
+                char b[24];
+                const char *u;
+                int16_t *vp;
+                const param_desc_t *d = home_param(ui.hot_col & 3u, &vp);
+                str_cpy(b, d->label, 12);
+                b[str_len(b) + 1u] = 0;
+                b[str_len(b)] = ' ';
+                param_format(d, *vp, b + str_len(b), &u);
+                cv_text(6, 104, &AF_X, ui.msg_t ? ui.msg : b, 0xFFFF);
+            }
+            cv_blit(0, s * 120u);
+        }
+        ui.force = 0;                                   /* (V10.8.72: drawn whole; was left set, the still check never met) */
+        return;
+    }
     anim_st.non = 1;                                     /* (codex/anim: the lens's entries worked out once, ui_lens.c) */
     anim_st.nkey = 0;
     ui_draw_page(counting);
@@ -2196,6 +2308,18 @@ static int dlg_notice(void)
     return dlg_on() && !(ui.confirm >= CF_DICE_SOUND && ui.confirm <= CF_DICE_FX) && !ui.uboot && !ui.menu && !name_on();
 }
 static void ui_draw_body(uint32_t counting);
+static __attribute__((noinline)) void ui_timers(void)   /* (V10.8.71, flash: one for the page's and a layer's) a frame's */
+{                                                       /* messages and pop-ups: the second message (ui_notices) */
+    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
+        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+        ui.msg2[0] = 0;
+        ui.msg_t = 60;
+    }
+    if (ui.bpm_t)
+        ui.bpm_t--;
+    if (ui.hot_t)
+        ui.hot_t--;
+}
 static void ui_draw_page(uint32_t counting)
 {
     if (dlg_notice()) {
@@ -2221,7 +2345,7 @@ static void ui_draw_body(uint32_t counting)
         draw_head();
         return;
     }
-    if (ui.segbox) {                                    /* (V10.7.22) the power-on's BLUETOOTH PART MISSING */
+    if (ui.segbox) {                                    /* (V10.7.22) the power-on's FLASH PART MISSING */
         if (ui.force)
             seg_screen(1);
         ui.force = 0;
@@ -2264,15 +2388,7 @@ static void ui_draw_body(uint32_t counting)
         draw_layer();
         if (hm)
             ui.layer = 0;
-        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
-            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-            ui.msg2[0] = 0;
-            ui.msg_t = 60;
-        }
-        if (ui.hot_t)
-            ui.hot_t--;
-        if (ui.bpm_t)
-            ui.bpm_t--;
+        ui_timers();
         ui.force = 0;
         return;
     }
@@ -2307,15 +2423,7 @@ static void ui_draw_body(uint32_t counting)
     draw_columns();
     felucca_dbg.stage = 5;
     draw_graph();
-    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {     /* the second message (ui_notices) */
-        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-        ui.msg2[0] = 0;
-        ui.msg_t = 60;
-    }
-    if (ui.bpm_t)
-        ui.bpm_t--;
-    if (ui.hot_t)
-        ui.hot_t--;
+    ui_timers();
     felucca_dbg.stage = 6;
     if (pf_on)                                          /* (0.6.61) the page's name for a moment; (0.6.64) over the
                                                          * footer, which says the same: the header, the cards and

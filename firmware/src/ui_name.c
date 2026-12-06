@@ -30,8 +30,8 @@ enum { NK_NONE, NK_USER_SAVE, NK_USER_RENAME, NK_PROJ_SAVE, NK_PROJ_RENAME, NK_L
 #define NM_REP_MS 450u                                 /* a held arrow / DELETE repeats after this, */
 #define NM_RATE_MS 90u                                 /* .. every this */
 enum { NB_LEFT, NB_SPACE, NB_RIGHT, NB_DEL, NB_MODE, NB_NONE };
-static const char *const NM_ABC[16] = {"AB", "CD", "EF", "GH", "IJK", "LM", "NO", "PQ", "RS", "TU", "VW", "XYZ",
-                                       "123", "456", "789", "0-."};
+static const char NM_ABC[] = "AB\0" "CD\0" "EF\0" "GH\0" "IJK\0" "LM\0" "NO\0" "PQ\0" "RS\0" "TU\0" "VW\0" "XYZ\0"
+                             "123\0" "456\0" "789\0" "0-."; /* (V10.8.71: packed, str_nth; was a table of pointers) */
 static const char NM_NUM[17] = "1234567890-._/#+";
 static const char NM_SET[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/#+";   /* KNOB 2 */
 static struct {
@@ -58,13 +58,13 @@ static void name_close(void)
     nm.kind = NK_NONE;
 }
 /* the keys: 2 = NAME's (silent), 1 = the DRUM grid, 0 = notes (seq.c keyboard_block reads song.grid) */
-static uint32_t keys_mode(void) { return name_on() || ckeys_on() || skeys_on() ? 2u : (uint32_t)grid_on(); }   /* (seq2f: COMPS, silent; seq2g: COMP too) */
+static uint32_t keys_mode(void) { return name_on() || ckeys_on() || skeys_on() || pads_on() ? 2u : (uint32_t)grid_on(); }   /* (seq2f: COMPS, silent; seq2g: COMP too) */
 
 static const char *nm_group(uint32_t p)                /* white key place p's characters */
 {
     static char one[2];
     if (!nm.num)
-        return NM_ABC[p & 15u];
+        return str_nth(NM_ABC, p & 15u);
     one[0] = NM_NUM[p & 15u];
     return one;
 }
@@ -227,8 +227,35 @@ static void nm_knob(uint32_t k, int32_t s)             /* KNOB 1 the cursor, KNO
     nm.s[nm.cur] = NM_SET[((i + s) % n + n) % n];
 }
 
-/* OCT+: the name (spaces at its ends dropped) is written; the screen stays while that is refused (playing) */
-static void name_ok(void)
+/* (loop save) KNOB 3 on a song save, the SCOPE: SONG, then LOOP into part A..D of the destination. From SONG: its next
+ * free part (none free: the open project's part picked, else A; OCT+ then asks, name_ok) */
+static uint32_t nm_scope(int32_t s)
+{
+    char t[13];                                  /* (lib_scan: PROJ_NAME_LEN + 1) */
+    uint32_t m, k;
+    if (song_save_loop)
+        return (uint32_t)clamp((int32_t)song_save_loop + (s > 0 ? 1 : -1), 0, 4);
+    if (s < 0)
+        return 0;
+    m = lib_scan(nm.slot, t);
+    for (k = 0; k < 4u && ((m >> k) & 1u); k++)
+        ;
+    if (k < 4u)
+        return k + 1u;
+    return nm.slot == song_cur && !song_draft && song.g[G_SLOT] >= 1 && song.g[G_SLOT] <= 4 ? (uint32_t)song.g[G_SLOT] : 1u;
+}
+
+/* (loop save) a song save's destination holds music (its parts or its rows) */
+static int song_dest_used(uint32_t n)
+{
+    char t[13];                                  /* (lib_scan: PROJ_NAME_LEN + 1) */
+    return lib_scan(n, t) || ((!song_draft || n != song_cur) && song_idx.rows[n].count);
+}
+
+/* OCT+: the name (spaces at its ends dropped) is written; the screen stays while that is refused (playing). A song save
+ * over music asks first (CF_OVR_SONG; a LOOP: | 0x80, LOOP TO PROJECT nB): sure 1 its OCT+ (SONG: overwrite; LOOP: keep
+ * the rest), 2 a LOOP's OCT- (the rest cleared, SSL_CLEAR) (ui_input.c) */
+static void name_ok(uint32_t sure)
 {
     char b[NM_MAX + 1u];
     uint32_t a = 0, z;
@@ -251,7 +278,14 @@ static void name_ok(void)
     }
     switch (nm.kind) {
     case NK_SONG_SAVE:
-        if (song_save_as(nm.slot, b)) return;     /* keep the name and destination on a failed save */
+        if (!sure && song_dest_used(nm.slot)) {   /* (loop save) over music: asked here, NAME kept (was: before NAME) */
+            confirm_open(CF_OVR_SONG, nm.slot | (song_save_loop ? 0x80u : 0u));
+            return;
+        }
+        if (sure == 2u) song_save_loop |= SSL_CLEAR;
+        z = (uint32_t)song_save_as(nm.slot, b);
+        song_save_loop &= 7u;                     /* (CLEAR: this save's alone) */
+        if (z) return;                            /* keep the name and destination on a failed save */
         break;
     case NK_USER_SAVE:
         up_ui_named(2, nm.slot, b);
@@ -299,14 +333,15 @@ static void name_input(uint32_t notes, uint32_t oct)
     for (k = 0; k < (nm.kind == NK_LYRIC ? 3u : 2u); k++)
         if ((s = panel_enc(EN_K1 + k)) != 0)
             nm_knob(k, s);
-    if (nm.kind == NK_SONG_SAVE && (s = panel_enc(EN_K3)) != 0) {   /* (V10.7.20) KNOB 3: the whole SONG, or the LOOP alone */
-        song_save_loop = s > 0;
+    if (nm.kind == NK_SONG_SAVE && (s = panel_enc(EN_K3)) != 0) {   /* (V10.7.20) KNOB 3: the whole SONG, or the LOOP alone
+                                                                      * (loop save: into one part, nm_scope) */
+        song_save_loop = (uint8_t)nm_scope(s);
         str_cpy(nm.ph, song_save_loop ? "LOOP" : "SONG", sizeof nm.ph);
         ui.force = 1;
     }
     enc_drop();                                        /* the other knobs do nothing here */
     if (oct & 2u)
-        name_ok();
+        name_ok(0);
     else if (oct & 1u)
         name_close();                                  /* cancel: nothing written, back to the page */
 }
@@ -334,7 +369,8 @@ static void nm_title(char *b)
 {
     if (nm.kind == NK_SONG_SAVE) {
         str_cpy(b, song_save_loop ? "SAVE LOOP TO PROJECT " : "SAVE SONG TO PROJECT ", 24);
-        fmt_int(b + str_len(b), (int32_t)nm.slot + 1);
+        fmt_cat(b, (int32_t)nm.slot + 1);
+        if (song_save_loop) { uint32_t k = str_len(b); b[k] = (char)('A' + (song_save_loop - 1u) % 4u); b[k + 1u] = 0; }   /* "..3B" */
         return;
     }
     str_cpy(b, nm.kind == NK_USER_SAVE || nm.kind == NK_PROJ_SAVE ? "SAVE " : "NAME ", 8);
@@ -367,15 +403,19 @@ static void nm_draw_field(void)
     nm_card(1, "CHAR", c[0] == ' ' ? "_" : c, T_TEXT);
     fmt_int(b, nm.len);
     if (nm.kind == NK_LYRIC)                           /* (0.8.5) a lyric: of 63 */
-        str_cpy(b + str_len(b), "/63", 4);
-    if (nm.kind == NK_SONG_SAVE) nm_card(2, "SCOPE", song_save_loop ? "LOOP" : "SONG", T_THEME);
+        str_cat(b, "/63", 4);
+    if (nm.kind == NK_SONG_SAVE) {                      /* (loop save) LOOP: its part, "LOOP B" */
+        str_cpy(b, song_save_loop ? "LOOP A" : "SONG", sizeof b);
+        if (song_save_loop) b[5] = (char)('A' + (song_save_loop - 1u) % 4u);
+        nm_card(2, "SCOPE", b, T_THEME);
+    }
     else nm_card(2, "LEN", b, nm.len >= nm_len_max() ? T_ACCENT : T_TEXT);
     nm_card(3, "OCT +", nm.kind == NK_LYRIC ? "SET" : nm.kind == NK_USER_SAVE || nm.kind == NK_PROJ_SAVE || nm.kind == NK_SONG_SAVE ? "SAVE" : "WRITE",
             T_ACCENT);                                 /* (WRITE: the new name; SET: the lyric) */
 }
 static __attribute__((noinline)) void nm_draw_panel(void)
 {
-    static const char *const FN[5] = {"F#", "G#", "A#", "C#", "D#"};
+    static const char FN[] = "F#\0" "G#\0" "A#\0" "C#\0" "D#";   /* (V10.8.71: packed, str_nth) */
     uint32_t i, empty = nm.len == 0u, w0 = nm.cur > NM_LEN - 1u ? nm.cur - (NM_LEN - 1u) : 0u;   /* (a lyric: the window) */
     char b[24];
     cv_begin(240, LZ_GRAPH_H, T_BG);
@@ -430,7 +470,7 @@ static __attribute__((noinline)) void nm_draw_panel(void)
             GFX_HOOK_ALIGN(4, 0, 236, 0, AL_H | AL_CELLS | AL_N(5), "name keys' row in the panel");
         cv_rect(x, y, 42, 28, T_KEY);
         GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
-        cv_text_in(x, y + 4 - AF_X_CAP_Y, 42, &AF_X, FN[i], T_INK, T_KEY);
+        cv_text_in(x, y + 4 - AF_X_CAP_Y, 42, &AF_X, str_nth(FN, (unsigned)(i)), T_INK, T_KEY);
         GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
         cv_text_in(x, y + 16 - AF_X_CAP_Y, 42, &AF_X, i == NB_LEFT ? "<" : i == NB_RIGHT ? ">" : i == NB_SPACE ? "SPACE" :
                    i == NB_DEL ? "DEL" : nm.num ? "ABC" : "123", T_INK, T_KEY);

@@ -3,7 +3,13 @@
 /* The firmware side of storage.c (FELUCCA_FLASH): flash reads in short IRQ-off windows so the
  * audio keeps up, erases and writes only inside the storage areas, the audio buffer silenced
  * first. The host tests (storage_test.c) provide their own st_* on a simulated NOR. */
+#if BOARD_SMK37 && !FELUCCA_SMK_FLASH
+/* (SMK-37, V10.8.92) the RAM-only build: flash_ok is never 1 there (persist_boot), so a constant, and the compiler drops
+ * what only a store could do (its saves, GEN's song drafts, the user wavetables' uploads ...): the image's room */
+#define flash_ok 0
+#else
 static uint8_t flash_ok;                 /* JEDEC id matched at boot (persist_boot) */
+#endif
 #if BOARD_SMK37
 /* (SMK-37, docs/SMK37.md) the flash is written only by a FELUCCA_SMK_FLASH=1 build, and only once persist_boot found
  * the SMK's own part (flash_ok): the default build refuses every erase and write here at compile time (as does ota_hw.c),

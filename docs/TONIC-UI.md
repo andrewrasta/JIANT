@@ -1,4 +1,4 @@
-# FELUCCA TONIC — Interfaz JIANT FM
+# FELUCCA TONIC — Interfaz JIANT BIO
 
 El concepto ([jiant-fm-ui-concept.jpg](jiant-fm-ui-concept.jpg)) tiene 20 paneles. Cada uno corresponde a una
 página o capa del firmware. Las ilustraciones son el fondo; los valores (BPM, sección, MORPH, pasos, niveles)

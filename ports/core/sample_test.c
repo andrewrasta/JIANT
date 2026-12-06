@@ -47,6 +47,20 @@ static uint32_t zc(const float *x, uint32_t a, uint32_t b)   /* zero crossings, 
         n += x[i - 1u] <= 0.0f && x[i] > 0.0f;
     return n;
 }
+static uint32_t ac_hz(const float *x, uint32_t a, uint32_t b)   /* the pitch by autocorrelation, 110 .. 735 Hz (a quiet
+                                                         * cloud's zero crossings count its faint partials too) */
+{
+    uint32_t lag, best = 60u, i;
+    double bv = -1e300;
+    for (lag = 60u; lag <= 400u; lag++) {
+        double s = 0;
+        for (i = a; i < b; i++)
+            s += (double)x[i] * x[i + lag];
+        if (s > bv)
+            bv = s, best = lag;
+    }
+    return (44100u + best / 2u) / best;
+}
 static void note(uint32_t k, uint32_t vel) { jiant_midi(0x90, (uint8_t)k, (uint8_t)vel); }
 static void off(uint32_t k) { jiant_midi(0x80, (uint8_t)k, 0); }
 static uint32_t sounding(const track_t *t)
@@ -462,7 +476,8 @@ int main(int argc, char **argv)
     note(60, 110);
     ren(44100);
     {
-        uint32_t c = zc(ol, 11025, 33075) * 2u;
+        uint32_t c = ac_hz(ol, 11025, 33075);           /* (V10.8.92: by autocorrelation; BIO's mix moved the
+                                                         * quiet cloud's zero crossings, not its pitch) */
         double ph = gr_v[0][t->m_vi].ph;
         CHECK(wrms(ol, 11025, 44100) > 0.002, "it sounds (%.4f: frozen, unsprayed grains of one place partly cancel)", wrms(ol, 11025, 44100));
         CHECK(c > 200u && c < 240u, "C4: the source's pitch (%u Hz, 220)", c);
@@ -768,6 +783,16 @@ int main(int argc, char **argv)
               trk[2].engine == ENGI_GRAIN_HP, "a project with SAMPLE, GRAIN and DRUM-X's samples saved for the FM-1 (%zu bytes)", n);
         if (f)
             fclose(f);
+        {   /* (V10.8.92) .. and back on the big CPU: SAMPLE and GRAIN again (stored as ANALOG for the FM-1, their own
+             * engine in the block 'H' 'P'), their values as saved */
+            int16_t p1 = trk[1].p[P_E0], p2 = trk[2].p[P_E3];
+            set_engine_of(&trk[1], ENGI_ANALOG);
+            set_engine_of(&trk[2], ENGI_ANALOG);
+            ren(2048);
+            CHECK(st && jiant_state_load(st, n) == 0 && (ren(2048), 1) && trk[1].engine == ENGI_SAMPLE &&
+                      trk[2].engine == ENGI_GRAIN_HP && trk[1].p[P_E0] == p1 && trk[2].p[P_E3] == p2,
+                  "that state loaded here again: SAMPLE and GRAIN back (engines %u %u)", trk[1].engine, trk[2].engine);
+        }
         free(st);
     }
     return fails != 0;

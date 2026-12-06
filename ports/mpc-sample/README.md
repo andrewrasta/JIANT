@@ -1,6 +1,7 @@
 # JIANT FM on the Akai MPC Sample
 
-JIANT FM **V10.8.48** (the FM-1's public firmware of that number, its engines, pages and songs) as the MPC Sample's
+JIANT BIO **V10.8.92** (the FM-1's public firmware of that number, "JIANT BIO", JIANT FM until then: its engines, pages
+and songs) as the MPC Sample's
 whole instrument, independent of any other app: the firmware's core
 ([`ports/core`](../core)) at the MPC's 44.1 kHz in 128-frame blocks (the FM-1's own block), JIANT's 240 x 240 screen in
 the middle of the MPC's 320 x 240, the MPC's pads, buttons and knobs as the FM-1's panel, MIDI in from the DIN and USB
@@ -17,12 +18,12 @@ threads, the SD boot and the way back to the stock app).
 | [`src/main.cpp`](src/main.cpp) | the runtime, and the tools: `--self-test`, `--preview`, `--persist-write` / `--persist-read`, `--samples-write` / `--samples-read` |
 | [`release/README.txt`](release/README.txt) | what the user reads: install, the controls, where the music is kept |
 
-## The controls on V10.8.48
+## The controls on V10.8.92
 
-The FM-1's panel has the same 14 buttons and 7 encoders on V10.8.48 as before, so the map is the same (the table at the
-top of `panel_map.h`): the new pages (EDIT's LEVEL, SWARM, MORE, PLAY; SEQ's EUCLID, MODES, DRONE CLAY; HOME's
-ECOSYSTEM, SONG, GENERATOR) are reached as on the FM-1, with SELECT (the wheel) and the section buttons. The
-[manual](../../docs/MANUAL.md) is the FM-1's.
+The FM-1's panel has the same 14 buttons and 7 encoders on V10.8.92 as before, so the map is the same (the table at the
+top of `panel_map.h`): the pages new since V10.8.48 (WAVE's, MATH's MORE with TIME, ALGO B and MORPH, FX > OTT and
+GATE, GLO > PADS and GLOBAL ENVELOPE, HOME's LIFE, SEQ EDIT ...) are reached as on the FM-1, with SELECT (the wheel)
+and the section buttons. The [manual](../../docs/MANUAL.md) is the FM-1's.
 
 ## Build
 
@@ -48,9 +49,10 @@ On a big CPU (this app: `FELUCCA_HOST_POWER`, [`ports/core`](../core)) JIANT has
 no voices shared out, GEN's songs not made lighter), the load measured on the MPC's own CPU in real time (the firmware's
 guard gives way only if that CPU runs short; CPU on the screen), and 16 sample slots of up to 60 s each (mono or stereo, 44.1 kHz) and plays them three ways: the **SAMPLE** engine (one shot,
 experimental), the **GRAIN** engine (granular) and a sample layer on every sound of **DRUM-X**. On the FM-1 none of this
-exists: a project made here opens there with SAMPLE and GRAIN tracks as ANALOG (the retired engines' way: SAMPLE is
-engine 4, GRAIN engine 9, both numbers retired on the FM-1) and DRUM-X as its synthesized kit (the layer's values sit in
-slots a DRUM track never reads there). The extra values of SAMPLE and GRAIN sit in the slots SWARM keeps its own in.
+exists: a project made here opens there with SAMPLE and GRAIN tracks as ANALOG (SAMPLE is engine 4, GRAIN engine 6,
+both numbers retired on the FM-1; since V10.8.92 they are stored as ANALOG tracks, which the FM-1 loads, their own
+engine in a last block it never reads; GRAIN was engine 9 in V10.8.48-mpc1, WAVE's now: such a project still loads
+its GRAIN here) and DRUM-X as its synthesized kit (the layer's values sit in slots a DRUM track never reads there). The extra values of SAMPLE and GRAIN sit in the slots SWARM keeps its own in.
 
 ### The card
 
@@ -181,7 +183,7 @@ packets, which needs checking that its output queue keeps a SysEx split that way
 ## Release
 
 ```sh
-python3 ports/mpc-sample/tools/make_release.py V10.8.48-mpc1 --binary <the ARM64 build>
+python3 ports/mpc-sample/tools/make_release.py V10.8.92-mpc1 --binary <the ARM64 build>
 ```
 
 writes `ports/mpc-sample/dist/JIANT-FM-MPC-Sample-<version>.zip`: an `autorun` folder for the top of the card (signed as

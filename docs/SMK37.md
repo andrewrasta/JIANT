@@ -1,13 +1,15 @@
-# JIANT FM on the M-VAVE SMK-37 Pro / Elite
+# JIANT BIO on the M-VAVE SMK-37 Pro / Elite
 
 **Status: experimental.** The previous SMK-37 build (main, v0.9.18 line) has run on one owner's unit. This one is
-the port of that support to the public firmware **V10.8.48**, with **Rhythmer's control layout** (below). Everything
-new here was built and checked on the host only: every item marked *untested on hardware* must be checked on a unit.
+the port of that support to the public firmware **V10.8.92 "JIANT BIO"** (first made on V10.8.48, JIANT FM), with
+**Rhythmer's control layout** (below). Everything new here was built and checked on the host only: every item marked
+*untested on hardware* must be checked on a unit.
 
 The SMK-37 has the same JieLi AC791N chip as the FM-1. It also has the same SPL and the same chip key (0x980F)
 in the stock v016 packages. Its board differs: the keybed, buttons, knobs, faders, wheels, pedal, LEDs, LCD pins,
 flash layout and factory data. The port is a build-time board option. The FM-1 build gets no new flag and is byte for
-byte what it was (`cmp build/felucca.bin`, `.fwsc`, `loader/ota.bin`, `bt.bin` against the unmodified V10.8.48 build).
+byte what it was (`cmp build/felucca.bin`, `.fwsc`, `loader/ota.bin`, `bt.bin`, `c2.bin` against the unmodified
+V10.8.92 build).
 
 The port follows Melodee's `BOARD_SMK37` (GPL-3.0-only; its SMK-37 port is by M. Geisler (genkigenki/makkuro),
 with hardware notes at https://github.com/genkigenki/fm1-to-smk37). `hal/smk_input.h` and
@@ -48,8 +50,11 @@ What the SMK build changes:
 | update record's identity | `ota-FM-1_015` | `ota-SMK-37 Pro_016` / `ota-SMK-37 Elite_016` |
 | USB product | `FM-1` / `FM-1 Update` | `JIANT SMK-37` / `JIANT SMK Update` |
 | flash.bin (PRCT) | 0x93000 | 0x9D000, with the stock v016 region table |
-| package entries | flash.bin, ota.bin, bt.bin | flash.bin, ota.bin (no Bluetooth segment) |
-| Bluetooth (`FELUCCA_BT`) | on: the segment at 0xEA000-0xFBFFF | **off** (`#error` if on): those sectors are the SMK's USRFLASH marker, store C and USR. GEN, the lyrics dictionary and the other code the FM-1 keeps in the segment are in the app image instead |
+| package entries | flash.bin, ota.bin, bt.bin, c2.bin | flash.bin, ota.bin (no Bluetooth segment; the second code segment inside flash.bin) |
+| the second code segment (V10.8.82's seg2) | flash 0xC8000-0xCFFFF, its own entry `c2.bin` | flash 0x93000-0x9CFFF: the app area's plain tail, inside flash.bin (any installer writes it with the app); it holds C2's code and the code the FM-1 keeps in its Bluetooth segment (`.btapp`), checked at power-on (`seg2.c` bt_hw_seg) |
+| WAVE's user tables U1..U6 (V10.8.84) | flash 0xD0000-0xD7FFF | flash 0xE2000-0xE9FFF (store B's spare; `core.h` WV_UBASE) |
+| the generator (GEN, RADIO, TRACK GEN, SEQ EDIT's GENERATE) | on | **off** (`FELUCCA_GEN` 0: "NO GENERATOR ON THE SMK-37"): ~23 KB the SMK needs for BIO (below) |
+| Bluetooth (`FELUCCA_BT`) | on: the segment at 0xEA000-0xFBFFF | **off** (`#error` if on): those sectors are the SMK's USRFLASH marker, store C and USR. The other code the FM-1 keeps in the segment (`.btapp`) is in the SMK's second code segment instead (V10.8.48: in the app image) |
 | USB HOST (`FELUCCA_USB_HOST`) | on | off (the keybed is the keyboard; its flash is needed) |
 | TRS MIDI IN (UART1, PH8) | on | off: PH8 is a key-matrix row on the SMK (`#error` if turned on) |
 | TRS MIDI OUT (`FELUCCA_SMK_TRS`) | none | on: UART1 TX on PC7, following MENU > CONTROL > MIDI OUT |
@@ -59,20 +64,34 @@ What the SMK build changes:
 | the sound's pinned flash layout | `tools/audio_layout.txt` | `tools/audio_layout_smk37.txt` (its own, both models; `FELUCCA_REPIN=1` records it anew) |
 
 The app slot (0x8EA90 bytes) is the FM-1's. The encrypted region still ends at 0x92FFE inside the SMK's
-0x9D000 app area. The SMK image (V10.8.48 + SMK, Rhythmer's layout, TRS MIDI OUT) is **580664 B of the 584336 B
-slot: 3672 B free** (Elite: 580668 B, 3668 B free; the TRS jack costs ~1.2 KB); RAM .data+.bss 92828 B of 98304; the
-pool's spare 11552 B; RAM code 32184 B of 34816. Everything SMK-only is compiled for the SMK board only
-(`firmware/src/smk.c`, `smk_kb.c`, `smk_map.h`, `smk_midi_out.h`, `hal/smk_uart_tx.h`, `#if BOARD_SMK37`).
+0x9D000 app area; its plain tail, 0x93000-0x9CFFF (40 KiB), holds the SMK's second code segment, run in place
+through the plain XIP window from 0x93000 (as the FM-1's segments are). The SMK image (V10.8.92 + SMK, Rhythmer's
+layout, TRS MIDI OUT) is **578652 B of the 584336 B slot: 5684 B free** (Elite: 578656 B, 5680 B free); the second
+segment **34444 B of 40960: 6516 B free**; RAM .data+.bss 94068 B of 98304; the pool's spare 11296 B; RAM code
+38888 B of 42496. Everything SMK-only is compiled for the SMK board only (`firmware/src/smk.c`, `smk_kb.c`,
+`smk_map.h`, `smk_midi_out.h`, `hal/smk_uart_tx.h`, `#if BOARD_SMK37`).
+
+**What BIO cost on the SMK (V10.8.92).** BIO's code no longer fits one slot even on the FM-1, which moved 32 KB of it
+out (the second code segment) and keeps ~36 KB more in its Bluetooth segment. The SMK has neither flash for that: its
+plain tail is 40 KiB. So, on the SMK only:
+- the second segment holds C2's code and the FM-1's `.btapp` code (minus what an interrupt could reach or a pointer
+  calls: SWARM's radio hooks, VISUAL's map, in the image);
+- in the RAM-only build `flash_ok` is the constant 0 (it never was 1 there): what only a store can do is compiled out,
+  the same behaviour;
+- **the generator is left out** (`FELUCCA_GEN` 0): GEN and RADIO (which need the flash store anyway), TRACK GEN and SEQ
+  EDIT's GENERATE say "NO GENERATOR ON THE SMK-37". That is ~23 KB; without it the build is ~10 KB over.
+- `FELUCCA_SMK_FLASH=1` does **not** fit at V10.8.92 (the image ~10 KB over the slot, with FELUCCA_REPIN=1 for its
+  own layout): the flash build needs more left out before it can be made again.
 
 ## The control mapping (Rhythmer's layout)
 
 The layout is **Rhythmer's** SMK-37 Pro layout (Rhythmer OS 0.1.2-smk3, a GPL-3.0 fork of JIANT for the FM-1 by
-Jazzy Rhythmer), adapted to V10.8.48. The keybed goes through the FM-1's own key path, the pads are the FM-1's white
+Jazzy Rhythmer), adapted to V10.8.48 and kept on V10.8.92. The keybed goes through the FM-1's own key path, the pads are the FM-1's white
 keys or the page's steps, the faders have four banks. The code: `firmware/src/smk.c` (UI side), `firmware/src/smk_kb.c`
 (the keys' block's SMK step: the outer keys, the pedal, the wheels), `firmware/src/smk_map.h` (the rules, host-tested),
 `firmware/src/seq.c` (the FM-1's key path, holding 37 keys on the SMK), `firmware/src/panel.c` (the buttons and knobs).
 
-| SMK-37 (printed) | JIANT V10.8.48 |
+| SMK-37 (printed) | JIANT V10.8.92 |
 |---|---|
 | K1 | **MASTER** (a virtual pot: 24 steps a detent, 724 at power-on) |
 | K2 | **SELECT** (the section's pages) |
@@ -200,12 +219,12 @@ The SMK's flash map (`firmware/hal/fm1_flash_map.h`, the store table in `firmwar
 | range | what | JIANT |
 |---|---|---|
 | 0x00000-0x03FFF | head (SPL, isd_config) | never written |
-| 0x04000-0x9CFFF | app area (stock PRCT) | the update loader only |
+| 0x04000-0x9CFFF | app area (stock PRCT) | the update loader only; (V10.8.92) 0x93000-0x9CFFF, its plain tail, the second code segment (in flash.bin) |
 | 0x9D000-0xBAFFF | VM | store A: settings, 4 projects (song 1), FM6 patches, autosave, voice bank, song index, presets, song 2; the owner tag `SMK37DATAJIANT` at 0xAF000 |
 | 0xBB000-0xBFFFF | VM | OTA staging; the update record at 0xBFF00 |
 | 0xC0000-0xC0FFF | BTIF (Bluetooth pairing) | **never** |
 | 0xC1000-0xC1FFF | USRTRIM (factory calibration) | **never** |
-| 0xC2000-0xE9FFF | USRFLASH (the stock key mapping) | store B: songs 3..6 (V10.8 has six songs) at 0xC2000-0xE1FFF, only after the marker release; 0xE2000-0xE9FFF spare |
+| 0xC2000-0xE9FFF | USRFLASH (the stock key mapping) | store B: songs 3..6 (V10.8 has six songs) at 0xC2000-0xE1FFF, only after the marker release; (V10.8.92) WAVE's user tables U1..U6 at 0xE2000-0xE7FFF and their directory (OBJ_WTDIR) at 0xE8000 / 0xE9000 |
 | 0xEA000-0xEAFFF | USRFLASH's end marker `usrdata` at 0xEAFF8 | erased once, as a whole sector, before the first write into store B, so that stock rebuilds its mapping |
 | 0xEB000-0xF3FFF | unlisted | store C: V10.8's JAM takes (OBJ_JAM) at 0xEB000 / 0xEC000; 0xED000-0xF3FFF spare |
 | 0xF4000-0xFDFFF | USR (stock resources, for a return to stock) | **never** |
@@ -227,7 +246,8 @@ The guards:
    - an official package with USR anywhere other than 0xF4000 (-17).
 5. JIANT's update loader writes only the app area 0x4000-0x9CFFF. It erases update records only in the OTA area. It
    refuses an FM-1 package (-3), a package whose region table differs from the device's (-14) and (V10.8) any package
-   with a Bluetooth segment entry (`bt.bin`: it would land at 0xEA000.., -14).
+   with a Bluetooth segment entry (`bt.bin`: it would land at 0xEA000.., -14) or (V10.8.92) a second code segment
+   entry (`c2.bin`: the SMK's is inside flash.bin, -14).
 6. The package carries the stock v016 region table byte for byte, and no `bt.bin`. This was checked against M-VAVE's
    stock Pro and Elite v016 packages (for the table).
 
@@ -238,8 +258,9 @@ byte-identical), and it does not know the SMK's map.
 
 `tests/run_tests.sh` runs these. The package checks run once the SMK packages are built. Set `SMK_STOCK=dir`
 (holding `SMK37-Pro-V16.fwsc` and `SMK37-Elite-V16.fwsc`) to compare the region table with the stock packages too.
-(V10.8.48's tree: some of run_tests.sh's FM-1 tests are stale against its firmware and stop the script before the SMK
-steps, as they do on the unmodified V10.8.48 tree; the SMK steps pass when run alone.)
+(V10.8.92's tree, as V10.8.48's: some of run_tests.sh's FM-1 tests are stale against its firmware (motion_test does
+not compile) and stop the script before the SMK steps, as they do on the unmodified V10.8.92 tree; the SMK steps pass
+when run alone.)
 
 - `tests/smk_flash_test.c` checks the map and its guards:
   - every protected sector, page and byte against every allow-list and the driver's net;
@@ -275,8 +296,9 @@ Everything that touches the SMK. In particular, new in this layout:
   with no pedal plugged it must read steady) and its sustain.
 - **TRS MIDI OUT**: the jack's signal on PC7, the adapter's wiring (type A in a spec sheet, not measured), the timing,
   USB MIDI beside it.
-- The image without the Bluetooth segment: GEN, the lyrics dictionary and the rest of the segment's code now run from
-  the app image (never on an FM-1 that way).
+- The image without the Bluetooth segment: the segment's app code now runs from the SMK's second code segment at
+  0x93000, in flash.bin's plain tail (the FM-1 runs the same code the same way from 0xEA000 / 0xC8000, never from
+  there); the stock updater writing that tail, and FLASH PART MISSING never showing after an install.
 - From before: the SMK SPL booting this app (as the previous build did on the owner's unit), the stock updater
   accepting the package, chip key 0x980F on every unit, UBOOT, LCD orientation / SPI speed, the ADC timing
   (`adc_miss`), the pads' thresholds, the audio codec, the battery reading (mux C address 7), the Pro vs the Elite.

@@ -41,7 +41,7 @@ import size_fns  # noqa: E402
 APP_XIP = 0x02000120                # app.bin offset 0 in the XIP map; the SPL jumps here
 APP_SLOT = fm1pkg_make.APP_SLOT
 LOADER_LOAD = 0x01C0A800
-POOL_END = 0x01C6D800            # (JIANT 0.6.78) app.ld: POOL's end, RAMTEXT's start (0.6.97, 0.7.0: up 4 KiB each; 0.9.9-beta4: 9 KiB lower;
+POOL_END = 0x01C6BA00            # (V10.8.60: 7.5 KiB lower, usb.c rs_tab halved) (JIANT 0.6.78) app.ld: POOL's end, RAMTEXT's start (0.6.97, 0.7.0: up 4 KiB each; 0.9.9-beta4: 9 KiB lower;
                                  # 0.9.9-stab: 1 KiB lower, the 320 MHz switch's RAM code)
 RAMTEXT_END = 0x01C76000         # .. RAMTEXT's end (the user stack's guard band)
 LOADER_NAME = b"usb_hid_ota.bin"    # the file name the SPL looks for
@@ -200,9 +200,25 @@ def build_loader():
 HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "perf_block", "perf_master", "slicer_bus",
            "dly_lo", "dly_grain", "dly_grain_adv", "dly_wow_adv", "dly_line_clear", "dly_rate", "fx_rest",
            "rev_run", "rev_idle", "rev_room", "rev_spring", "rev_cloud", "rev_shimmer",   # (V10.7.56: rev_spring_side, SPRING's WIDE, and rev_room_mod, ROOM's MOD / WIDE, from flash: the room)
-           "rev_reso", "cho_admit", "dist_shape", "dist_amp",
-           "track_dist")   # (V10.8.36: one copy, with its NOISE; was inlined twice. pk_step and perf_kpress, V10.7.65's, back
+           "rev_reso", "cho_admit", "dist_shape", "dist_sclip", "dist_amp",   # (V10.8.72: dist_sclip, the shaper's one soft clip)
+           "track_dist",   # (V10.8.36: one copy, with its NOISE; was inlined twice. pk_step and perf_kpress, V10.7.65's, back
                            # in the flash for its room: both are called through a pointer, a key or a beat at a time)   # (V10.7.65: the punch-in keys, packed)
+           "dac_block")    # (V10.8.87) the click and the DAC's 24-bit words, the master's Q17 in them (fx.c)
+
+
+# (V10.8.60, technique from JIANT BYTE byte-cpu-light) more of the sound's per-block code in RAM, in the room the USB
+# resampler's halved table gave (usb.c rs_tab, app.ld RAMTEXT 7.5 KiB lower): the FM-1's time a block goes by the 32-byte
+# lines of the flash the sound reads (~1.25 us each, the I-cache shared by both cores and the UI), not its instructions
+# (tests/cpu_lines_test.py, the lines model, tools/audio_map.txt). Placed first in .hot_text (app.ld .hot_text.lo.*),
+# the lowest of the RAM code, so what was there stays where it was
+HOT_LO = (
+    # a voice's block, every engine's (its envelopes, glide, pitch, the matrix's call, the render's), both cores
+    "voice_block",
+    # the matrix's block and a voice's routes, every part's; a part's FILTER (tf_run); the parts' split (mc_split) and
+    # core 1's join; the DRUM parts' sides (DRUM-X's every block); the macros' master; the buses' tone; the leveler
+    "mod_begin", "mod_voice", "tf_run", "mc_split", "mc_join", "drum_side_begin", "macro_master", "tone_set",
+    "lev_block")
+HOT_FNS = HOT_FNS + HOT_LO
 
 
 def share_strings(ir, keep=()):
@@ -308,7 +324,7 @@ def hot_sections(ir):
     def put(m):
         nonlocal found
         found += 1
-        return f'{m.group(1)} section ".hot_text.{m.group(2)}" {{'
+        return f'{m.group(1)} section ".hot_text.{"lo." if m.group(2) in HOT_LO else ""}{m.group(2)}" {{'
     ir = re.sub(r"^(define [^\n]*?@(" + "|".join(HOT_FNS) + r")\([^\n]*?)\s*\{$", put, ir, flags=re.M)
     return ir, found
 
@@ -325,6 +341,8 @@ def hot_sections(ir):
 # (after a change to the sound's code, which moves what follows it in its run)
 LAYOUT = SRC / "tools" / "audio_layout.txt"
 LAYOUT_LD = OUT / "layout.ld"
+LAYOUT_CST = OUT / "layout_cst.ld"      # (seg2) app.ld: the place of the sound's merged constants ('c' rows), see layout_ld
+CST_BASE = {}                           # (FM) each merged pool's start as compile_hot laid it out (size: offset), see layout_ld
 
 
 def map_inputs(text):
@@ -400,24 +418,34 @@ LATE_SRC = ("gen.c", "favorites.c", "gen_track.c")   # movable main-loop generat
 
 
 def late_fns():
-    # REC arming is UI-only; keep its undo checkpoint out of the pinned DSP gaps.
+    # REC arming is UI-only; keep its undo checkpoint out of the pinned DSP gaps. (WAVE, 1.7: param_format, a stored
+    # U7 / U8 shown SINE: its gap overflowed; wv_span, mod.c's
+    # range of WAVE's POS for a user table's grid: new, past the recorded sound)
     names = {"rec_tap", "ly_keyname", "ag", "text_w", "gls_prep",
              # Only the overflowing UI gaps move: keep all audio addresses pinned without wasting large holes.
              "fm1_irq_on", "large_kind", "draw_confirm", "vx_analog", "toast_clear", "draw_text_box", "as_mix",
              "ed_bk_r32", "set_engine", "step_lanes", "song_copy_section", "palette_from_stored",
              "proj_steps", "splash_sig", "up_name_ok", "song_idx_touch", "song_end_row",
              "scr_rows", "vx_swarm", "gen_make", "bt_hw_status",
-             "gen_radio", "gen_tick", "gen_draw_sig", "bt_get", "hold_banner"}   # (V10.8.39) GEN's radio: UI, past the tables   # (V10.8.26) the screen mirror's row check: past the tables
+             "gen_radio", "gen_tick", "gen_draw_sig", "bt_get", "hold_banner",
+             "tl_do", "tl_stretch", "tl_repeat", "tl_motion_map", "seq_overlay", "tl_nudge", "nudge_key", "home_life", "up_value", "sel_poll", "tl_shape", "song_save_as", "undo_ui", "section_store", "param_format",
+             "wv_span", "wv_span_add", "vx_draw", "vx_gchain",
+             "pk_load", "splash_at"}   # (V10.8.92) the Mitosis splash: its gap before form_fexp overflowed   # (V10.8.86) vx_draw: ADD's and WAVE's figures, its gap overflowed   # (V10.8.86) a REPEAT key's QUANT played as HOLD: its gap before perf_slot overflowed   # (V10.8.52) the save confirm and its undo   # (V10.8.49) SEQ TOOLS STRETCH SQUEEZE REPEAT   # (V10.8.39) GEN's radio: UI, past the tables   # (V10.8.26) the screen mirror's row check: past the tables
     for f in LATE_SRC:
         names |= set(re.findall(r"^static [^;=()]*?\b(\w+)\((?![^)]*\)\s*;)", (FW / "src" / f).read_text(), flags=re.M))
     return names
 
 
-def late_tables():
+# (WAVE) the files whose tables' compound literals (a preset's MODS) go out of .rodata with them: an engine added since
+# the layout was recorded (the older ones' literals sit among the sound's recorded tables, where they stay)
+LATE_LIT_FILES = ("eng_wave.c",)
+
+
+def late_tables(files=None):
     """the generator's own constant tables (gen.c, gen_tables.c): out of .rodata like the UI's recorded ones ('n'), so a
     new one never moves the sound's merged constants after .rodata"""
     names = set()
-    for f in ("gen.c", "gen_tables.c", "eng_string.c", "eng_add.c", "ui_engvis.c"):   # (0.9.9-snd5: the two engines' own
+    for f in files or ("gen.c", "gen_tables.c", "eng_string.c", "eng_add.c", "eng_wave.c", "wave_tables.h", "editor_wt.c", "ui_engvis.c", "ui_tools.c"):   # (V10.8.52: SEQ EDIT's)   # (0.9.9-snd5: the two engines' own
         # tables and descriptors, the creatures' new ones: out of .rodata too, the sound's tables where they were)
         txt = (FW / "src" / f).read_text()
         names |= set(re.findall(r"^static const [^=;(]*?\b(\w+)\s*\[", txt, flags=re.M))
@@ -438,6 +466,14 @@ def layout_ld(rows, fills=None):
         if flag in "@a" or (flag == "-" and name not in late):
             out.append(f"*(.text.{name})")
     LAYOUT_LD.write_text("\n".join(out) + "\n")
+    # (seg2) the merged constants (.rodata.cst*, the sound's 'c' rows) start no lower than where they were recorded:
+    # main-loop code leaving the slot (the second code segment) can shrink .rodata before them (a switch's lookup table
+    # gone with its function), which would move them down; the bytes left become a hole. .rodata grown past it: the
+    # layout check fails as before (FELUCCA_REPIN)
+    # (FM) the floor is the first pool's start as compile_hot laid it out (CST_BASE): FM's pools can hold UI constants
+    # before the sound's first one, so the lowest 'c' row is not where the pool begins
+    cst = [off for off, flag, _ in rows if flag == "c"] + list(CST_BASE.values())
+    LAYOUT_CST.write_text(f". = MAX(., {min(cst):#x});\n" if cst else "\n")   # (as layout.ld's: from .text's start)
 
 
 def layout_fills(rows, symt, ins, aligns, reach=()):
@@ -505,7 +541,7 @@ def build_app():
     flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC", "FELUCCA_CONSOLE_VERBOSE",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
-                 "FELUCCA_CDC_DEFAULT", "FELUCCA_BT"):
+                 "FELUCCA_CDC_DEFAULT", "FELUCCA_BT", "FELUCCA_SEG2"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")
@@ -554,20 +590,32 @@ def build_app():
         fill them, in an XIP region 1 MiB larger (the image would not fit with the holes still empty)"""
         ld = FW / "app.ld"
         script = ld.read_text()
-        if BOARD != "fm1":          # (SMK-37) its own layout.ld, in its own folder
+        if BOARD != "fm1":          # (SMK-37) its own layout.ld, in its own folder; (V10.8.92) its second code
+            # segment in the app area's plain tail (fm1pkg_make.SMK_C2: inside flash.bin), not at the FM-1's 0xC8000
             script = script.replace("INCLUDE build/layout.ld", f"INCLUDE {LAYOUT_LD.relative_to(SRC)}")
+            script = script.replace("INCLUDE build/layout_cst.ld", f"INCLUDE {LAYOUT_CST.relative_to(SRC)}")
+            c2 = re.subn(r"(C2SEG\s+\(rx\)\s*:\s*ORIGIN = )0x[0-9A-Fa-f]+(, LENGTH = )0x[0-9A-Fa-f]+",
+                         lambda m: f"{m[1]}{fm1pkg_make.FM1_XIP(C2_BASE):#x}{m[2]}{C2_END - C2_BASE:#x}", script)
+            if c2[1] != 1 or "*(.c2.text) *(.c2.rodata)" not in c2[0]:
+                raise SystemExit("app.ld: no C2SEG region to move for the SMK-37")
+            script = c2[0].replace("*(.c2.text) *(.c2.rodata)",   # (core.h BTAPP_FN on the SMK: the FM-1's .btapp)
+                                   "*(.c2.text) *(.c2.rodata) *(.c2.btapp.text) *(.c2.btapp.rodata)")
             ld = OUT / "app.ld"
             ld.write_text(script)
         if probe:
             ld = OUT / "app_probe.ld"
-            ld.write_text(re.sub(r"(XIP\s+\(rx\)\s*:\s*ORIGIN = 0x[0-9A-Fa-f]+, LENGTH = )(0x[0-9A-Fa-f]+)",
-                                 lambda m: m[1] + hex(int(m[2], 16) + 0x100000), script))
+            probe_ld = re.sub(r"(XIP\s+\(rx\)\s*:\s*ORIGIN = 0x[0-9A-Fa-f]+, LENGTH = )(0x[0-9A-Fa-f]+)",
+                              lambda m: m[1] + hex(int(m[2], 16) + 0x100000), script)
+            if BOARD != "fm1":      # (SMK-37) its second segment right after the slot: past the larger region here
+                probe_ld = re.sub(r"(C2SEG\s+\(rx\)\s*:\s*ORIGIN = )0x[0-9A-Fa-f]+", lambda m: m[1] + "0x02300000", probe_ld)
+            ld.write_text(probe_ld)
         tc("pi32v2/bin/ld", "-T", ld, *objs, "-o", elf, "-Map", OUT / "felucca.map")
         return (OUT / "felucca.map").read_text(), tc("common/bin/objdump", "-t", elf)
 
     def compile_hot(rows):
         """the hot IR, the UI's tables of the layout ('n') in sections of their own; {table: alignment}"""
         tables, aligns = {name for _, flag, name in rows if flag == "n"}, {}
+        CST_BASE.clear()
         late = late_tables() - tables
 
         def ir_bytes(ty):
@@ -597,6 +645,10 @@ def build_app():
             aligns[m.group(2)] = int(m.group(4))
             return f'{m.group(1)}, section ".rodata.n.{m.group(2)}"{m.group(3)}'
         ir, n, saved = share_strings(hot_ir)
+        owners = late_tables(LATE_LIT_FILES) - tables      # (WAVE) their compound literals late with them
+        for m in re.finditer(r'^@"?([\w.]+)"? = [^\n]*$', ir, flags=re.M):
+            if m[1] in owners:
+                late.update(re.findall(r'@"?(\.compoundliteral[\w.]*)', m[0]))
         if os.environ.get("FELUCCA_CONSTDIV") != "0":
             ir, nd = const_divs(ir)
             print(f"divisions: {nd} by a constant turned into multiplies (DIV_FNS)", flush=True)
@@ -628,6 +680,7 @@ def build_app():
             if len(set(slot.values())) != len(mine) or min(slot.values()) < 0 or max(slot.values()) >= len(pool) or \
                any((rec[n] - base) % size for n in mine):
                 continue
+            CST_BASE[size] = base
             out, ui_c = [None] * len(pool), [n for _, n in pool if n not in rec]
             for n, k in slot.items():
                 out[k] = n
@@ -643,6 +696,7 @@ def build_app():
         return aligns
     if not hot:
         LAYOUT_LD.write_text("*(.text*)\n")            # (FELUCCA_SIZE=0 / FELUCCA_HOTRAM=0: the compiler's order)
+        LAYOUT_CST.write_text("\n")
         link()
     else:
         reach = size_fns.isr_reach((OUT / "felucca_size.ll").read_text(), True)
@@ -668,6 +722,7 @@ def build_app():
                 keep[at:at] = ck
             compile_hot([])
             LAYOUT_LD.write_text("".join(f"*(.text.{n})\n" for n in keep) + "*(.text*)\n")
+            LAYOUT_CST.write_text("\n")                 # (the constants recorded anew below)
             # This preliminary link has not packed UI tables into the audio
             # layout's holes yet. Use the same enlarged probe as below; the
             # final link and package budgets still enforce the real app slot.
@@ -701,9 +756,10 @@ def build_app():
                              "after a change to the sound itself): " + "; ".join(moved[:6]) + (" ..." if len(moved) > 6 else ""))
         if new:
             print(f"  note  sound functions not in the layout (placed after the tables; FELUCCA_REPIN=1): {sorted(new)[:6]}")
-    for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin", "hottext.bin", "bt.bin"):
+    for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin", "hottext.bin", "bt.bin", "c2.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".bt", elf, OUT / "bt.bin"),
+                               ("common/bin/objcopy", "-O", "binary", "-j", ".c2", elf, OUT / "c2.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".data", elf, OUT / "data.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".ram_text", elf, OUT / "ramtext.bin"),
@@ -746,6 +802,7 @@ def build_app():
         bt_segment(img, symv)
     elif (OUT / "bt.bin").exists() and (OUT / "bt.bin").stat().st_size:
         raise SystemExit("bt: a Bluetooth segment in an SMK-37 build (FELUCCA_BT must be 0 there)")
+    c2_segment(img, symv)
     (OUT / "felucca.bin").write_bytes(img)
     return bytes(img), syms, dis, rt
 
@@ -779,6 +836,152 @@ def bt_segment(img, symv):
     (OUT / "bt.bin").write_bytes(seg)
     print(f"bt: segment {len(seg)} B at {BT_BASE:#x} ({-(-len(seg) // 4096)} of {(BT_END - BT_BASE) // 4096} sectors), "
           f"crc {crc:08x} -> build/bt.bin")
+
+
+# (seg2) the second code segment (src/seg2.c, app.ld C2SEG): what the update loader writes at 0xC8000 (the rest of
+# [0xC8000, 0xD0000) erased by it); 0xD0000 and up are never written (user wavetables, later)
+C2_BASE, C2_END, C2_HEAD, C2_MAGIC, C2_WANT = 0xC8000, 0xD0000, 32, 0x3243424A, 0x544E5743
+
+
+def c2_board():
+    """(SMK-37) the board's second code segment: the FM-1's at 0xC8000 (its own package entry), the SMK's in its app
+    area's plain tail (inside flash.bin: fm1pkg_make.SMK_C2)"""
+    global C2_BASE, C2_END
+    C2_BASE, C2_END = (0xC8000, 0xD0000) if BOARD == "fm1" else fm1pkg_make.SMK_C2
+
+
+def c2_segment(img, symv):
+    """build/c2.bin = the header (magic, payload length, CRC-32) + the payload as linked; the same length and CRC-32
+    patched into the app's c2_want (src/seg2.c). No segment (FELUCCA_SEG2=0, or nothing in it): no c2.bin"""
+    import zlib
+    path = OUT / "c2.bin"
+    seg = bytearray(path.read_bytes()) if path.exists() else bytearray()
+    if not seg:                                 # (FELUCCA_SEG2=0: no .c2 section)
+        path.unlink(missing_ok=True)
+        return
+    if len(seg) <= C2_HEAD or struct.unpack_from("<I", seg)[0] != C2_MAGIC:
+        raise SystemExit("c2: the segment's header (seg2.c c2_head) is not first in it, or nothing follows it "
+                         "(FELUCCA_SEG2=0 for a build without the segment)")
+    if symv("_c2_start") != fm1pkg_make.FM1_XIP(C2_BASE) or len(seg) > C2_END - C2_BASE:
+        raise SystemExit(f"c2: the segment at {symv('_c2_start'):#x}, {len(seg)} B: not at flash {C2_BASE:#x} or too big")
+    payload = bytes(seg[C2_HEAD:])
+    crc = zlib.crc32(payload) & 0xFFFFFFFF
+    struct.pack_into("<II", seg, 4, len(payload), crc)
+    at = symv("c2_want") - APP_XIP
+    if struct.unpack_from("<I", img, at)[0] != C2_WANT:
+        raise SystemExit("c2_want: no CWNT marker in the image")
+    struct.pack_into("<II", img, at + 4, len(payload), crc)
+    if BOARD == "fm1":
+        fm1pkg_make.c2_check(bytes(seg))
+    path.write_bytes(seg)
+    print(f"c2: segment {len(seg)} B at {C2_BASE:#x} ({-(-len(seg) // 4096)} of {(C2_END - C2_BASE) // 4096} sectors, "
+          f"{C2_END - C2_BASE - len(seg)} B free), crc {crc:08x} -> {path.relative_to(SRC)}" +
+          (" (inside flash.bin)" if BOARD != "fm1" else ""))
+
+
+# (seg2) the app's functions that call into the second code segment (core.h C2_FN), each checked by hand: it runs
+# the segment's code only once bt_hw_seg() said both segments are this build's (bt_hw.c). A new caller fails the build
+# until it is checked and listed here. Code in the Bluetooth segment's app part (.btapp) may call it freely: all of it
+# runs only behind bt_hw_seg() already
+C2_GATES = {
+    "ed_handle": "editor.c: INFO and the backup in the slot, every other command (ed_command) after bt_hw_seg()",
+    "ed_service": "editor.c: the pushes (ed_sync) after bt_hw_seg()",
+    "trackgen_make": "gen_track.c: TRACK GEN (trackgen_run) after bt_hw_seg(), else seg_missing()",
+    "gen_go": "gen.c: GEN (gen_make, gcpu_fit) after bt_hw_seg(), else seg_missing()",
+    "vx_draw": "ui_engvis.c: WAVE's figure (vx_wave) after bt_hw_seg(), else the being",
+}
+
+
+def c2_check(syms, dis):
+    """the second code segment's rules: nothing an interrupt, core 1 or RAM code can reach is in it (from the
+    unoptimised IR, a superset that follows function pointers in tables, and from the disassembly), and every call
+    or address taken into it from the app slot is in a function of C2_GATES. (errors, notes)"""
+    errors, notes = [], []
+    sect = {}
+    for ln in syms.splitlines():
+        p = ln.split()
+        if len(p) >= 5 and " F " in ln:
+            sect[p[-1]] = p[-3]
+    c2 = {n for n, s in sect.items() if s == ".c2"}
+    if not c2:
+        return errors, notes
+    ir_path = OUT / "felucca_size.ll"
+    btapp = set()
+    if ir_path.exists():
+        ir = ir_path.read_text()
+        if BOARD != "fm1":          # (SMK-37) the FM-1's .btapp code, in this segment (core.h BTAPP_FN: .c2.btapp)
+            btapp = set(re.findall(r'^define [^\n]*?@"?([\w.]+)"?\([^\n]*section "\.c2\.btapp\.text"', ir, re.M))
+        roots = set(size_fns.ISR_ROOTS) | {"mc_job"} | {m for m in re.findall(r"^define [^\n]*?@\"?([\w.]+)\"?\(", ir, re.M)
+                                                       if m.endswith(("_irq", "_isr"))}
+        hit = sorted(size_fns.isr_reach(ir, roots=roots) & c2)
+        if hit:
+            errors.append(f"c2: an interrupt or core 1 reaches code in the second segment (IR): {hit[:8]}")
+    # every reference a function makes: annotated calls, jumps and addresses (`<name : addr>`, which objdump puts on
+    # the next line after a conditional block's brace), and calls / jumps it does not annotate (their target from the
+    # instruction's end, as audio_map)
+    starts = sorted((int(ln.split()[0], 16), int(ln.split()[-2], 16), ln.split()[-1]) for ln in syms.splitlines()
+                    if " F " in ln and len(ln.split()) >= 5)
+    import bisect
+    at = [a for a, _, _ in starts]
+
+    def owner(addr):
+        i = bisect.bisect_right(at, addr) - 1
+        return starts[i][2] if i >= 0 and addr < starts[i][0] + max(starts[i][1], 1) else None
+    graph, cur = {}, None
+    for ln in dis.splitlines():
+        m = re.match(r"^([A-Za-z_$][\w.$]*):$", ln.strip())
+        if m:
+            cur = m.group(1)
+            graph.setdefault(cur, set())
+            continue
+        if cur is None:
+            continue
+        for c in re.finditer(r"<([\w.]+)\s*:\s*([0-9a-f]+)\s*>", ln):
+            graph[cur].add(c.group(1).split("+")[0])
+        m = re.match(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s+.*\b(?:call|goto)\s+(-?\d+)\b", ln)
+        if m:
+            o = owner(int(m.group(1), 16) + len(m.group(2).split()) + int(m.group(3)))
+            if o and o != cur:
+                graph[cur].add(o)
+    # a segment function's address stored as data (a table the app calls through: no gate can be checked there)
+    c2_addr = {a: n for a, _, n in starts if n in c2}
+    for blob in ("text.bin", "data.bin", "bt.bin"):
+        b = (OUT / blob).read_bytes() if (OUT / blob).exists() else b""
+        for o in range(0, len(b) - 3, 2):
+            w = int.from_bytes(b[o:o + 4], "little")
+            if w in c2_addr:
+                errors.append(f"c2: {c2_addr[w]}'s address is stored in {blob} (a table the app calls through: the "
+                              "segment's code is called directly, behind bt_hw_seg())")
+    roots = [f for f in graph if f in size_fns.ISR_ROOTS or f == "mc_job" or f.endswith(("_irq", "_isr"))
+             or f.startswith("isr_") or sect.get(f) in (".ram_text", ".c1_text", ".hot_text")]
+    seen, todo = set(), list(roots)
+    while todo:
+        f = todo.pop()
+        if f not in seen:
+            seen.add(f)
+            todo.extend(graph.get(f, ()))
+    hit = sorted(seen & c2)
+    if hit:
+        errors.append(f"c2: an interrupt, core 1 or RAM code reaches code in the second segment: {hit[:8]}")
+    gates, bad = set(), []
+    for f, callees in graph.items():
+        into = callees & (c2 - btapp)                   # (SMK-37: its .btapp code, called as the FM-1 calls its own)
+        if not into or sect.get(f) in (".c2", ".bt"):   # (.bt: only the app's .btapp code can name the segment's
+            continue                                     # static functions; bt_seg.o is a unit of its own)
+        if f in C2_GATES:
+            gates.add(f)
+        else:
+            bad.append(f"{f} -> {sorted(into)[0]}")
+    if bad:
+        errors.append("c2: calls into the second segment from functions not checked for bt_hw_seg() (tools/build.py "
+                      "C2_GATES): " + "; ".join(sorted(bad)[:8]))
+    stale = sorted(set(C2_GATES) - gates)
+    if stale:
+        notes.append(f"c2: C2_GATES entries that no longer call into the segment: {stale}")
+    size = sum(int(ln.split()[-2], 16) for ln in syms.splitlines() if " F " in ln and ln.split()[-3] == ".c2")
+    notes.append(f"c2: {len(c2)} functions ({size} B) in the second segment, none reached by an interrupt, core 1 or "
+                 f"RAM code ({len(seen)} functions reached); {len(gates)} gates into it from the slot")
+    return errors, notes
 
 
 # (0.9.9-stab) felucca-bsp docs/CPU.md: on the AC79 a 32 x 32 -> 64-bit multiply inlined beside loads (most of all 16-bit
@@ -834,6 +1037,54 @@ def mul64_near_loads(dis, window=4):
 
 SOFT_DOUBLE = ("__adddf3", "__subdf3", "__muldf3", "__divdf3", "__floatsidf", "__floatunsidf", "__fixdfsi",
                "__fixunsdfsi", "__extendsfdf2", "__truncdfsf2", "__eqdf2", "__nedf2", "__gtdf2", "__gedf2", "__ltdf2", "__ledf2")
+
+
+# (V10.8.60, technique from JIANT BYTE byte-cpu-light) the device's functions as the lines model needs them (tests/cpu_lines_test.py, a host check): each one's
+# size, section (RAM code or the flash), whether its address is taken (*) or it calls through a register (!), and what it
+# calls directly (call / goto, annotated or not). Written by every build, the same from the same source
+AUDIO_MAP = SRC / "tools" / "audio_map.txt"
+
+
+def audio_map(syms, dis):
+    fa, size, sec = {}, {}, {}
+    for ln in syms.splitlines():
+        p = ln.split()
+        if len(p) >= 5 and " F " in ln and int(p[-2], 16):
+            fa[int(p[0], 16)] = p[-1]
+            size[p[-1]] = int(p[-2], 16)
+            sec[p[-1]] = p[-3].lstrip(".")
+    calls, taken, ind, cur = {}, set(), set(), None
+    for ln in dis.splitlines():
+        m = re.match(r"^([A-Za-z_][\w.]*):$", ln.rstrip())
+        if m:
+            cur = m.group(1)
+            continue
+        if cur is None:
+            continue
+        if re.search(r"\bcall\s+r\d", ln):
+            ind.add(cur)
+        for c in re.finditer(r"\bcall\b\s+-?\d+\s*<([\w.]+)\s*:", ln):
+            calls.setdefault(cur, set()).add(c.group(1).split("+")[0])
+        for c in re.finditer(r"=\s*-?\d+\s*<([\w.]+)\s*:\s*[0-9a-f]+\s*>", ln):
+            if "+" not in c.group(1):
+                taken.add(c.group(1))
+        m = re.match(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s+(?:call|goto)\s+(-?\d+)\s*$", ln)
+        if m:                                       # (not annotated: the target, from the instruction's end)
+            to = int(m.group(1), 16) + len(m.group(2).split()) + int(m.group(3))
+            if fa.get(to, cur) != cur:
+                calls.setdefault(cur, set()).add(fa[to])
+    img = (OUT / "felucca.bin").read_bytes() if (OUT / "felucca.bin").exists() else b""
+    for o in range(0, len(img) - 3, 4):             # (a function's address among the image's words: the engines' tables ..)
+        w = int.from_bytes(img[o:o + 4], "little")
+        if w in fa:
+            taken.add(fa[w])
+    out = ["# tools/build.py: the device's functions for tests/cpu_lines_test.py: name size section [*: address taken]"
+           " [!: calls through a register] callees"]
+    for n in sorted(size):
+        fl = ("*" if n in taken else "") + ("!" if n in ind else "")
+        cs = sorted(c for c in calls.get(n, ()) if c in size)
+        out.append(" ".join([n, str(size[n]), sec[n]] + ([fl] if fl else []) + cs))
+    AUDIO_MAP.write_text("\n".join(out) + "\n")
 
 
 def check(img, syms, dis, rt):
@@ -904,10 +1155,12 @@ def check(img, syms, dis, rt):
             continue
         if sect in (".ram_text", ".c1_text", ".hot_text"):
             mm = re.search(r"\bcall\b[^<]*<([\w.]+)\s*:\s*([0-9a-f]+)\s*>", ln)
-            if mm and int(mm.group(2), 16) >= APP_XIP:
-                targets.append((int(mm.group(2), 16), mm.group(1)))
-    far = max(targets) if targets else (APP_XIP, "-")
-    reach = sym("_rt_start") + 0x400000 - far[0]
+            at = LINE.match(ln)
+            if mm and at and int(mm.group(2), 16) >= APP_XIP:   # (V10.8.60, JIANT BYTE's devcpu3: each call's reach from its
+                # own address, the RAM code no longer all within reach of the farthest callee from its bottom)
+                targets.append((int(mm.group(2), 16) - int(at.group(1), 16), mm.group(1)))
+    far = max(targets) if targets else (APP_XIP - sym("_rt_start"), "-")
+    reach = 0x400000 - far[0]
     ramcode = sym("_hot_end") - sym("_rt_start")
     notes.append(f"RAM code {ramcode} B of {RAMTEXT_END - sym('_rt_start')}; {len(targets)} calls into the image, the farthest "
                  f"{far[1]} with {reach} B of reach to spare (the image's end: {sym('_rt_start') + 0x400000 - sym('_etext')} B)")
@@ -967,7 +1220,7 @@ def mmio_check():
 
 def set_board(board, model):
     """(SMK-37) the board's flags, output folder, package layout and identity"""
-    global BOARD, MODEL, OUT, LDR, PRODUCT, LAYOUT, LAYOUT_LD
+    global BOARD, MODEL, OUT, LDR, PRODUCT, LAYOUT, LAYOUT_LD, LAYOUT_CST, AUDIO_MAP
     BOARD = (board or "fm1").lower().replace("-", "")
     if BOARD not in BOARD_DEFS:
         raise SystemExit(f"BOARD={BOARD}: use fm1 or smk37")
@@ -984,10 +1237,13 @@ def set_board(board, model):
         OUT = SRC / "build" / f"smk37-{MODEL}"
         LDR = OUT / "loader"
         LAYOUT_LD = OUT / "layout.ld"
+        LAYOUT_CST = OUT / "layout_cst.ld"
+        AUDIO_MAP = OUT / "audio_map.txt"      # (V10.8.92) the FM-1's tools/audio_map.txt is the FM-1's image's
         # the sound's pinned layout is the FM-1's image's (tools/audio_layout.txt): the SMK's UI differs, so its
         # image keeps a layout of its own (recorded by its first build, FELUCCA_REPIN=1 anew; both models share it)
         LAYOUT = SRC / "tools" / "audio_layout_smk37.txt"
         PRODUCT = name + PRODUCT[PRODUCT.index("_"):]
+    c2_board()
 
 
 def main():
@@ -1021,6 +1277,10 @@ def main():
         ota = ldr.result()
     img, syms, dis, rt = build_app()
     errors, notes = check(img, syms, dis, rt)
+    c2_err, c2_notes = c2_check(syms, dis)
+    errors += c2_err
+    notes += c2_notes
+    audio_map(syms, dis)
     hal_err = mmio_check()
     errors += hal_err
     if not hal_err:
@@ -1031,8 +1291,11 @@ def main():
         print("  FAIL ", e)
     if errors:
         raise SystemExit("build: checks failed")
-    pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT,
-                          (OUT / "bt.bin").read_bytes() if BOARD == "fm1" else None)
+    c2 = (OUT / "c2.bin").read_bytes() if (OUT / "c2.bin").exists() else None
+    if BOARD == "fm1":
+        pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT, (OUT / "bt.bin").read_bytes(), c2)
+    else:                           # (SMK-37) no bt.bin; its second code segment inside flash.bin (fm1pkg_make SMK_C2)
+        pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY, c2), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
     print(f"app      {OUT / 'felucca.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")

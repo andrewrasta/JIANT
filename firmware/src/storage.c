@@ -20,7 +20,10 @@
 
 /* flash map (FL_DATA 0x97000..0xDFFFF, FL_GLOB 0xFC000.., FL_AUTO 0xE5000..0xE6FFF, FL_VBANK 0xE7000): settings 0xFC000, projects
  * 0x97000..0x9EFFF, 0xA0000..0xDBFFF free (Felucca's user sample slots: JIANT's songs, docs/TONIC-SONG-PLAN.md 4d;
- * V10.6p: 0xC8000..0xD7FFF the drum sample bank's, FL_SAMPLES),
+ * V10.6p: 0xC8000..0xD7FFF the drum sample bank's, FL_SAMPLES; seg2: its first half 0xC8000..0xCFFFF the second code
+ * segment, written by the update loader only (seg2.c, hal FL_SEG2_*, cut out of FL_STORE_OK), its second half
+ * 0xD0000..0xD7FFF the user wavetables (editor_wt.c, EDITOR_PROTOCOL.md 1.7): six table sectors 0xD0000..0xD5FFF and
+ * their directory, an object of its own (OBJ_WTDIR) at 0xD6000 / 0xD7000),
  * user preset banks 0xDC000..0xDFFFF (upreset.c),
  * the user presets' FM6 patches (up_fm6.c, since 1.0.3): copy A 0x9F000, copy B 0xFE000; the autosave (project.c,
  * 1.2): A 0xE5000, B 0xE6000, above the OTA staging (0xE0000..0xE4FFF), in the margin the stock firmware's own update
@@ -49,8 +52,14 @@ enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK 
                                                 * the songs: st_load never takes one, no object takes its sector.
                                                 * Felucca's 32 was a song object here) */
 _Static_assert(OBJ_FM6VB >= OBJ_COUNT, "the voice bank's record type is no object's");
+#define OBJ_WTDIR 66u                          /* (WAVE, 1.7) the user wavetables' directory: 0xD6000 / 0xD7000 (editor_wt.c) */
+#define ST_OBJ_BAD(obj) ((obj) >= OBJ_COUNT && (obj) != OBJ_JAM && (obj) != OBJ_WTDIR)   /* no object of st_load's */
 _Static_assert(0xA0000u + (OBJ_COUNT - OBJ_SONG1) * 2u * ST_SECTOR == FL_SAMPLES && FL_SAMPLES + FL_SAMPLES_SIZE == 0xD8000u,
                "the sample bank: songs 7, 8's sectors, up to the song index");
+#if defined FL_SEG2_LO && !BOARD_SMK37
+_Static_assert(FL_SEG2_LO == FL_SAMPLES && FL_SEG2_HI == FL_SAMPLES + FL_SAMPLES_SIZE / 2u,
+               "(seg2) the second code segment: the reserve's first half, no storage object in it");
+#endif
 
 typedef struct {
     uint32_t magic;
@@ -109,6 +118,8 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return 0xAC000u + copy * ST_SECTOR;
     if (obj == OBJ_JAM)
         return FL_GAP_LO + copy * ST_SECTOR;
+    if (obj == OBJ_WTDIR)                                /* (V10.8.92) WAVE's user tables' directory (editor_wt.c) */
+        return FL_WT_LO + 6u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_SONG1) {
         uint32_t j = (obj - OBJ_SONG1) % (OBJ_COUNT - OBJ_SONG1);   /* (song - 2) * 4 + section, 0..19 */
         if (j < 3u)
@@ -124,7 +135,7 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
 _Static_assert(OBJ_COUNT - OBJ_SONG1 == 20u && OBJ_UPRESET0 - OBJ_PROJECT0 == 4u && OBJ_FM6BANK - OBJ_UPRESET0 == 2u &&
                OBJ_JAM >= OBJ_COUNT && OBJ_JAM != OBJ_FM6VB,
                "SMK store: st_sector's table is laid out for 4 projects, 2 preset banks, 20 song objects and the JAM");
-_Static_assert(FL_UFL_LO + 16u * 2u * 0x1000u <= FL_UFL_HI && FL_GAP_LO + 2u * 0x1000u <= FL_GAP_HI &&
+_Static_assert(FL_UFL_LO + 16u * 2u * 0x1000u <= FL_WT_LO && FL_WT_LO + 8u * 0x1000u == FL_UFL_HI && FL_GAP_LO + 2u * 0x1000u <= FL_GAP_HI &&
                ST_SMK_TAG >= FL_DATA_LO && ST_SMK_TAG < FL_DATA_HI, "SMK store: the windows and the table disagree");
 
 /* The owner of the store (after Melodee's storage.c st_owner_check). Several FM-1 firmwares are ported to the SMK-37
@@ -228,6 +239,8 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return 0xD8000u + copy * ST_SECTOR;
     if (obj == OBJ_JAM)
         return 0xDA000u + copy * ST_SECTOR;
+    if (obj == OBJ_WTDIR)
+        return 0xD6000u + copy * ST_SECTOR;
     if (obj >= OBJ_SONG1)
         return 0xA0000u + (obj - OBJ_SONG1) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_UPRESET0)
@@ -241,7 +254,7 @@ static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4), section(".lowbu
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
-    if ((obj >= OBJ_COUNT && obj != OBJ_JAM) || copy > 1u)
+    if (ST_OBJ_BAD(obj) || copy > 1u)
         return -1;
     if (st_read(st_sector(obj, copy), h, sizeof *h))
         return -1;
@@ -288,7 +301,7 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 {
     uint32_t i;
     st_hdr_t h;
-    if ((obj >= OBJ_COUNT && obj != OBJ_JAM) || st_current(obj, &h) < 0 || h.len > max)
+    if (ST_OBJ_BAD(obj) || st_current(obj, &h) < 0 || h.len > max)
         return -1;
     for (i = 0; i < h.len; i++)
         ((uint8_t *)dst)[i] = st_buf[i];
@@ -301,7 +314,7 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
     uint32_t seq, base, off;
     int cur, rc;
     st_hdr_t h;
-    if ((obj >= OBJ_COUNT && obj != OBJ_JAM) || len > ST_PAYLOAD_MAX || to > 1)
+    if (ST_OBJ_BAD(obj) || len > ST_PAYLOAD_MAX || to > 1)
         return -1;
     cur = st_current(obj, &h);
     seq = cur < 0 ? 0u : h.seq;

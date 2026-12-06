@@ -33,9 +33,10 @@
 #define NENGINES 16              /* the stores' engine numbers 0..15 (engines.c ENGINES[], append-only; 0.8.3: 14 ANIMAL;
                                   * 0.9.9-snd5: STRING and ADD in the retired GRAIN's 8 and SLICE's 13; V10.54: 15 INPUT) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
-#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - 3 + 2 * !!FELUCCA_HOST_POWER)   /* (ports/: SAMPLE, GRAIN too) */   /* the engines one can pick: PRESETS, the EDIT layer, the editor,
-                                                * in the display order of engines.c ENGINE_ORDER (PHYS 9, and in
-                                                * JIANT SAMPLE 4, GRAIN 8, SLICE 13: retired) */
+#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - 2 + 2 * !!FELUCCA_HOST_POWER)   /* the engines one can pick: PRESETS, the
+                                                * EDIT layer, the editor, in the display order of engines.c
+                                                * ENGINE_ORDER (JIANT SAMPLE 4 and TRIO 6: retired; PHYS 9 is WAVE's
+                                                * now; ports/: SAMPLE 4 and GRAIN 6 too) */
 /* (JIANT 0.6.71) the second core (hal/fm1_multicore.h; fx.c mix_block hands it some synth tracks). MC_CPU(): the core
  * running this, for the scratch each core has its own of (fx.c part_buf and the mix, mod.c's matrix, fm6_core.c's
  * buses, voice.c's filter flags). The host (tests): no second core; mc_host runs its jobs at once, as core 1 */
@@ -107,6 +108,85 @@ typedef struct {
     int16_t min, max, def;
     const char *const *names;   /* F_ENUM */
 } param_desc_t;
+/* (V10.8.70) the engines' long enum lists packed as params.c PNB (desc_nm), here before the engines */
+static const char PNE[] =
+    /* CLAY_SHN (clay_form.c) */ "KICK\0" "SNARE\0" "HAT\0" "OPEN HAT\0" "CLAP\0" "RIM\0" "TOM\0" "ZAP\0" "BITHAT\0" "NOISE DN\0" "SWELL\0" "CRASH\0" "SINE\0" "S&H\0" "DRIFT\0" "SPRING\0" "STAIRS\0" "BOUNCE\0" "EXP UP\0" "LOG DN\0" "CHAOS\0" "SWEEP\0" "RND GATE\0" "TRIPLET\0" "RAMP UP\0" "RAMP DN\0" "TRI\0" "GATE\0" "ENV UP\0" "ENV DN\0" "RISER\0" "STUTTER\0" "STUT UP\0" "DOWN\0" "UP\0" "REST\0" "ARP UP\0" "ARP DN\0" "ARP UPDN\0" "ARP RND\0" "CHORD m\0" "CHORD M\0" "SUS4\0" "m7\0" "CLUSTER\0" "+OCT\0" "+5TH\0" "GLIDE DN\0" "FM x1/2\0" "FM x1\0" "FM x1.5\0" "FM x2\0" "FM x3\0" "FM x5\0" "FM x7\0" "\0"
+    /* CLAY_EU (clay_form.c) */ "--\0" "FUSE\0" "1/1\0" "1/4\0" "2/4\0" "3/4\0" "1/8\0" "2/8\0" "3/8\0" "5/8\0" "7/8\0" "3/16\0" "5/16\0" "7/16\0" "9/16\0" "5/12\0" "7/12\0" "2/5\0" "3/5\0" "3/7\0" "4/7\0" "2/9\0" "4/9\0" "5/9\0" "4/11\0" "5/13\0" "\0"
+    /* N_WEST_RATIO (eng_west.c) */ "0.5\0" "1\0" "1.41\0" "1.5\0" "1.73\0" "2\0" "2.5\0" "2.76\0" "3\0" "3.5\0" "4\0" "5\0" "5.40\0" "6\0" "7\0" "8\0" "0.5T\0" "1T\0" "1.41T\0" "1.5T\0" "1.73T\0" "2T\0" "2.5T\0" "2.76T\0" "3T\0" "3.5T\0" "4T\0" "5T\0" "5.40T\0" "6T\0" "7T\0" "8T\0"
+    /* N_AN_GROUP (eng_animal.c) */ "HOLD\0" "TRILL\0" "1+1\0" "1+3\0" "2+2\0" "2+6\0" "3+3\0" "3+9\0" "4+4\0" "4+12\0" "6+6\0" "8+8\0" "8+24\0" "12+12\0" "16+16\0" "32+32\0"
+    /* N_DRW_REG (eng_wheel.c) */ "FLUTE\0" "MELLO\0" "HOLLW\0" "SMOOT\0" "3BAR\0" "BLUES\0" "GOSPL\0" "ROCK\0" "TOPS\0" "CLARI\0" "REED\0" "STRNG\0" "CHAPL\0" "BRITE\0" "BASS\0" "FULL\0"
+    /* N_ADD_MODE (eng_add.c) */ "HARM\0" "ODD\0" "WIDE\0" "BELL\0" "BAR\0" "DRUM\0" "PRIME\0" "FIFTH\0" "SUB\0" "PLATE\0"
+    /* N_FM6_ALG (eng_fm6.c) */ "PAT\0" "1\0" "2\0" "3\0" "4\0" "5\0" "6\0" "7\0" "8\0" "9\0" "10\0" "11\0" "12\0" "13\0" "14\0" "15\0" "16\0" "17\0" "18\0" "19\0" "20\0" "21\0" "22\0" "23\0" "24\0" "25\0" "26\0" "27\0" "28\0" "29\0" "30\0" "31\0" "32\0" "\0"
+    /* N_FM6_PATCH (eng_fm6.c) */ "F1\0" "F2\0" "F3\0" "F4\0" "F5\0" "F6\0" "F7\0" "F8\0" "OWN\0" "B1\0" "B2\0" "B3\0" "B4\0" "B5\0" "B6\0" "B7\0" "B8\0" "B9\0" "B10\0" "B11\0" "B12\0" "B13\0" "B14\0" "B15\0" "B16\0" "B17\0" "B18\0" "B19\0" "B20\0" "B21\0" "B22\0" "B23\0" "B24\0" "B25\0" "B26\0" "B27\0" "B28\0" "B29\0" "B30\0" "B31\0" "B32\0" "\0"
+    /* N_BYTE (eng_lofi.c; V10.8.75: N_BYTEU from USER) */ "USER\0" "B01\0" "B02\0" "B03\0" "B04\0" "B05\0" "B06\0" "B07\0" "B08\0" "B09\0" "B10\0" "B11\0" "B12\0" "B13\0" "B14\0" "B15\0" "B16\0" "B17\0" "B18\0" "B19\0" "B20\0" "B21\0" "B22\0" "B23\0" "B24\0" "B25\0" "B26\0" "B27\0" "B28\0" "B29\0" "B30\0" "B31\0" "B32\0" "B33\0" "B34\0" "B35\0" "B36\0" "B37\0" "B38\0" "B39\0" "B40\0" "B41\0" "B42\0" "B43\0" "B44\0" "B45\0" "B46\0" "B47\0" "B48\0" "\0"
+    /* N_FLOAT (eng_lofi.c; N_FLOATU from USER) */ "USER\0" "F01\0" "F02\0" "F03\0" "F04\0" "F05\0" "F06\0" "F07\0" "F08\0" "F09\0" "F10\0" "F11\0" "F12\0" "F13\0" "F14\0" "F15\0" "F16\0" "F17\0" "F18\0" "F19\0" "F20\0" "F21\0" "F22\0" "F23\0" "F24\0" "F25\0" "F26\0" "F27\0" "F28\0" "F29\0" "F30\0" "F31\0" "F32\0" "F33\0" "F34\0" "F35\0" "F36\0" "F37\0" "F38\0" "F39\0" "F40\0" "F41\0" "F42\0" "F43\0" "F44\0" "F45\0" "F46\0" "F47\0" "F48\0" "\0"
+    /* N_LYRIC (sing.c) */ "TEXT\0" "W1\0" "W2\0" "W3\0" "W4\0" "W5\0" "W6\0" "W7\0" "W8\0" "W9\0" "W10\0" "W11\0" "W12\0" "W13\0" "W14\0" "W15\0" "W16\0" "S1\0" "S2\0" "S3\0" "S4\0" "S5\0" "S6\0" "S7\0" "S8\0" "TEXT FIXED\0"
+    /* N_AIN_PLAY (eng_input.c) */ "THRU\0" "KEYS\0" ">T1\0" ">T2\0" ">T3\0" ">T4\0" ">T5\0" ">T6\0"
+    /* N_STR_EXC (eng_string.c) */ "NOISE\0" "PLUCK\0" "PICK\0" "HAMMR\0" "STICK\0" "FDBK\0"
+    /* N_DRW_PERC (eng_wheel.c) */ "OFF\0" "2ND\0" "3RD\0" "2SOFT\0" "3SOFT\0" "2SLOW\0" "3SLOW\0"
+    /* N_LANG (sing.c) */ "OFF\0" "ES\0" "EN\0" "JA\0" "RU\0" "DE\0" "FR\0" "ZH\0" "PT\0" "GN\0"
+    /* N_THEME (sing.c) */ "LOVE\0" "NIGHT\0" "SEA\0" "SKY\0" "ANY\0" "ROAD\0" "DREAM\0" "FIRE\0" "\0"
+    /* N_LOOP (sing.c) */ "FREE\0" "1\0" "2\0" "4\0" "8\0" "\0"
+    /* N_AMODE (params.c) */ "OFF\0" "UP\0" "DN\0" "UPDN\0" "RND\0" "ORD\0" "REPEAT\0" "DNUP\0" "UP+8\0" "CONV\0" "DIVG\0" "PINKY\0" "THUMB\0" "WALK\0" "CHORD\0" "TRNS\0"
+    /* N_SCALE (params.c) */ "CHR\0" "MAJ\0" "MIN\0" "DOR\0" "MIX\0" "PEN\0" "MPEN\0" "HARM\0" "PHRY\0" "LYD\0" "LOC\0" "MEL\0" "BLUES\0" "WHOLE\0" "DIMHW\0" "DIMWH\0"
+    /* N_DKEYMODE (params.c) */ "BASIC\0" "EXTRA\0" "KICK\0" "SNARE\0" "CLAP\0" "HH CL\0" "HH OP\0" "TOM\0" "RIM\0" "BELL\0"
+    /* N_PD_WAVE2 (eng_phase.c; N_PD_WAVE from its second) */ "-\0" "SAW\0" "SQR\0" "PLS\0" "DSIN\0" "SPLS\0" "RSAW\0" "RTRI\0" "RTRP\0"
+    /* N_ANALOG_WAVE (eng_analog.c) */ "SAW\0" "SQR\0" "TRI\0" "SIN\0" "PWM\0" "SYNC\0" "RING\0" "SAW3\0" "PLS3\0"
+    /* CLAY_RESN (clay_form.c; V10.8.74) */ "HOLD\0" "1/64\0" "1/32\0" "1/16\0" "1/8\0" "1/4\0" "1/2\0" "1BAR\0" "2BAR\0" "4BAR\0" "1/32D\0" "1/16D\0" "1/8D\0" "1/4D\0" "1/2D\0" "1/32T\0" "1/16T\0" "1/8T\0" "1/4T\0" "1/2T\0" "1/5\0" "1/10\0" "1/20\0" "1/7\0" "1/14\0" "1/28\0"
+    /* N_CHIP N_RWAVE (eng_lofi.c), N_MTIME (params.c; math-pitch: packed, was three tables of pointers) */ "4BIT\0" "4B/2\0" "8BIT\0" "1BIT\0" "-\0" "-\0" "-\0" "-\0" "-\0" "BYTE\0" "FLOAT\0" "SYNC\0" "KEY\0" "LOCK\0" "TEMPO\0"
+    /* N_ENGNAME (params.c; the last: its second name by the build) */ "ANALOG\0"
+#if FELUCCA_FM4
+    "DIGITAL\0"
+#else
+    "-\0"
+#endif
+    "PHASE\0" "MATH\0" "-\0" "VOICE\0" "-\0" "WHEEL\0" "STRING\0" "WAVE\0" "DRUM\0" "WEST\0" "FM6\0" "ADD\0" "ANIMAL\0" "EXT\0"
+    ;
+#define CLAY_SHN ((const char *const *)(PNE + 0))
+#define CLAY_EU ((const char *const *)(PNE + 351))
+#define N_WEST_RATIO ((const char *const *)(PNE + 464))
+#define N_AN_GROUP ((const char *const *)(PNE + 584))
+#define N_DRW_REG ((const char *const *)(PNE + 659))
+#define N_ADD_MODE ((const char *const *)(PNE + 749))
+#define N_FM6_ALG ((const char *const *)(PNE + 799))
+#define N_FM6_ALG_N 33u
+#define N_FM6_PATCH ((const char *const *)(PNE + 891))
+#define N_FM6_PATCH_N 41u
+#define N_BYTE ((const char *const *)(PNE + 1044))
+#define N_BYTE_N 48u
+#define N_BYTEU ((const char *const *)(PNE + 1039))   /* (V10.8.75) USER, then B01 .. B48 */
+#define N_FLOAT ((const char *const *)(PNE + 1242))
+#define N_FLOAT_N 48u
+#define N_FLOATU ((const char *const *)(PNE + 1237))   /* (V10.8.75) USER, then F01 .. F48 */
+#define N_LYRIC ((const char *const *)(PNE + 1435))
+#define N_LYRIC_N 26u
+#define N_AIN_PLAY ((const char *const *)(PNE + 1530))
+#define N_AIN_PLAY_N 8u
+#define N_STR_EXC ((const char *const *)(PNE + 1564))
+#define N_STR_EXC_N 6u
+#define N_DRW_PERC ((const char *const *)(PNE + 1598))
+#define N_DRW_PERC_N 7u
+#define N_LANG ((const char *const *)(PNE + 1634))
+#define N_LANG_N 10u
+#define N_THEME ((const char *const *)(PNE + 1665))
+#define N_THEME_N 8u
+#define N_LOOP ((const char *const *)(PNE + 1705))
+#define N_LOOP_N 5u
+#define N_AMODE ((const char *const *)(PNE + 1719))
+#define N_AMODE_N 16u
+#define N_SCALE ((const char *const *)(PNE + 1797))
+#define N_SCALE_N 16u
+#define N_DKEYMODE ((const char *const *)(PNE + 1872))
+#define N_DKEYMODE_N 10u
+#define N_PD_WAVE2 ((const char *const *)(PNE + 1925))
+#define N_PD_WAVE ((const char *const *)(PNE + 1927))
+#define N_ANALOG_WAVE ((const char *const *)(PNE + 1964))
+#define CLAY_RESN ((const char *const *)(PNE + 2004))
+#define N_CHIP ((const char *const *)(PNE + 2133))
+#define N_RWAVE ((const char *const *)(PNE + 2153))
+#define N_MTIME ((const char *const *)(PNE + 2179))
+#define N_ENGNAME ((const char *const *)(PNE + 2194))
+#define N_ENGNAME_N 16u
 static inline uint32_t desc_fmt(const param_desc_t *d) { return d->fmt >= F_INT_CT ? (uint32_t)F_INT : d->fmt; }
 static inline const char *desc_unit(const param_desc_t *d)   /* F_INT_CT .. F_REG64's, else 0 */
 {
@@ -207,6 +287,18 @@ enum {                          /* per-track parameters */
 #define P_VLANG P_LRTRG
 #define P_DKEYMODE P_LRTRG        /* DRUM-X only: 0 classic, 1 extended performance octaves. */
 #define P_VLYR P_DXIMG
+/* (math-pitch, the owner: "que las fórmulas no cambien su time con las notas") MATH's TIME, on its MORE page by RESTART, in
+ * DRUM's IMAGE / VOICE's LYRIC slot (DIGITAL's OP3 REL: 0 on every MATH track before it): 0 KEY (the note's speed, the
+ * formula's rhythm with it: every project and user preset before it), 1 LOCK (the slow bits, its rhythm, at C4's pace
+ * whatever the key; the note its pitch: the factory default), 2 TEMPO (the slow bits the song's, WAVE SYNC's clock) */
+#define P_MTIME P_DXIMG
+/* (byte-morph, the owner: "Math ya tiene morph entre fórmulas de float ... hacerlo también en byte") MATH BYTE's (and
+ * SYNC's) MORPH and ALGO B, MORE's KNOB 4 and 3. MORPH in EDIT > MORPH's slot (ANALOG and PHASE's wave morph: 0 on every
+ * MATH track before it, its page never shown on BYTE or FLOAT; NRPN 71 and a record reach it as theirs): 0 A alone, bit for
+ * bit as before. ALGO B in WHEEL's ROTOR DEPTH slot (DIGITAL's OP4 SUS: 127 on a MATH track, B48), 0 .. 127 over B01 ..
+ * B48 (its 48 names, a detent each): read only with MORPH up. FLOAT keeps its own (P_E0, P_E6) */
+#define P_MALGB P_WRDEP
+#define P_MMRPH P_MORPH
 /* (V10.6y, alex.knip) VOICE's CONS (EDIT > WORDS KNOB 3): its consonants' length, 50 .. 400 %, in DRUM-X's lane 2 level
  * slot. 127 there (what every synth part holds) is 100 %, so a project or preset of before sings as it did: the knob's
  * place (vcons_rank, params.c param_turn) is the value + 33, mod 128 (127 at 32: 50 .. 98 % left of it, 103 .. 400 %
@@ -296,7 +388,23 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
 
 /* engine indices the stores name (engines.c ENGINES[]: append-only) */
 #define ENGI_ANALOG 0u           /* (JIANT 0.5: named for its FILTER page) */
-#define ENGI_PHYS 9u
+#define ENGI_PHYS 9u              /* (retired in TONIC: an old sound of it plays as ANALOG, eng_phys_old) */
+#define ENGI_WAVE 9u              /* eng_wave.c: the wavetable, JIANT BYTE's (PHYS's number) */
+#ifndef FELUCCA_GEN
+#if defined BOARD_SMK37 && BOARD_SMK37
+#define FELUCCA_GEN 0            /* (SMK-37, V10.8.92) 0: no generator (GEN, RADIO, TRACK GEN, SEQ EDIT's GENERATE; GEN and
+                                  * RADIO need the flash store anyway): its ~23 KB are the room BIO needs on the SMK, whose
+                                  * image has the code the FM-1 keeps in its Bluetooth segment (docs/SMK37.md) */
+#else
+#define FELUCCA_GEN 1
+#endif
+#endif
+#define GEN_OFF_MSG "NO GENERATOR ON THE SMK-37"   /* (FELUCCA_GEN 0: gen.c gen_go, gen_track.c, ui_tools.c) */
+#if BOARD_SMK37
+#define WV_UBASE 0xE2000u         /* WAVE's user tables U1..U6 and their directory (eng_wave.c, editor_wt.c): (SMK-37) store B's */
+#else                             /* spare, hal/fm1_flash_map.h FL_WT_LO */
+#define WV_UBASE 0xD0000u         /* .. (the FM-1) 0xD0000..0xD7FFF, hal/fm1_flash.h */
+#endif
 #define ENGI_DRUM 10u
 #define ENGI_GRAIN 8u
 #define ENGI_SLICE 13u
@@ -316,15 +424,22 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
  * of theirs that arrives -- a project, a user preset, the editor -- plays as ANALOG's first preset (SAMPLE's old PERC
  * set as DRUM first: drum_from_perc) */
 #if FELUCCA_HOST_POWER
-#define ENGI_GRAIN_HP 9u         /* (ports/) GRAIN (eng_grain.c) in PHYS's retired number (GRAIN's own 8 is STRING's) */
+#define ENGI_GRAIN_HP 6u         /* (ports/) GRAIN (eng_grain.c) in TRIO's retired number (GRAIN's own 8 is STRING's,
+                                  * PHYS's 9 WAVE's since V10.8.83; V10.8.48-mpc1 kept it in 9: project.c proj_grain_9) */
 #endif
 static inline int eng_gone(uint32_t e)
 {
-#if FELUCCA_HOST_POWER                   /* (ports/) SAMPLE (4) and GRAIN (9) again, on the samples of smp_slots.c */
-    return e == ENGI_TRIO;
+#if FELUCCA_HOST_POWER                   /* (ports/) SAMPLE (4) and GRAIN (6) again, on the samples of smp_slots.c */
+    (void)e;
+    return 0;
 #endif
-    return e == ENGI_PHYS || e == ENGI_SAMPLE || e == ENGI_TRIO;   /* (0.9.9-snd5: GRAIN's 8 and SLICE's 13 are STRING and ADD) */   /* (0.9.9-snd5: GRAIN's 8 and SLICE's 13 are STRING and ADD) */
+    return e == ENGI_SAMPLE || e == ENGI_TRIO;   /* (0.9.9-snd5: GRAIN's 8 and SLICE's 13 are STRING and ADD; 9, PHYS's,
+                                                  * WAVE's: eng_phys_old) */
 }
+/* (WAVE) engine 9 was PHYS (retired in TONIC) and is WAVE now: a record stored before WAVE that names it is PHYS's, and
+ * plays as ANALOG as before (a user preset of a layout before 4: upreset.c; a project of before PROJ_WAVE: project.c);
+ * one stored since is WAVE's */
+static inline int eng_phys_old(uint32_t e, int old) { return e == ENGI_PHYS && old; }
 /* (JIANT 0.4) a sound stored before 0.4 -> today's E values, in place: LOFI (3) {.., SWP, VIB, ARP, TONE} -> {.., CUT
  * (its TONE), VIB, BEND 0, MASK 0}; ANALOG (0) KTR -> INT 0 (the key tracking fixed at its old default). Projects
  * (project.c: the kit's marker below 3, or an older format) and user presets (upreset.c: no UP_V04_MARK) */
@@ -961,6 +1076,8 @@ static uint8_t trk_live = 4;
 static track_t trk[NTRK];        /* the instrument: four parts */
 static song_t song;
 #define TSEL (&trk[song.sel])    /* the selected track */
+/* (byte-morph, flash) a track's index, kept inside trk[] (the main loop's: the UI, its pages; the sound inlines its own) */
+static __attribute__((noinline)) uint32_t trk_slot(const track_t *t) { return (uint32_t)(t - trk) % NTRK; }
 
 /* SWING of a track's step clock: the track's own plus the global one, at most 100 (#31). The sequencer
  * (seq.c step_samples) and the SLICER (slicer.c sl_enter) both time steps with it. At 100 the even
@@ -998,15 +1115,40 @@ static __attribute__((noinline, unused)) uint32_t seed_fuse(uint32_t a, uint32_t
 #if FELUCCA_BT
 #define BTAPP_RO __attribute__((section(".btapp.rodata"), used))
 #define BTAPP_FN __attribute__((section(".btapp.text"), used, noinline))
+#define BTAPP_FN_IMG BTAPP_FN
 static int bt_hw_seg(void);                             /* bt_hw.c */
+#elif BOARD_SMK37 && FELUCCA_SEG2
+/* (SMK-37) no Bluetooth segment: the app's code the FM-1 keeps there (.btapp) goes to the SMK's second code segment
+ * with C2's (.c2.btapp: tools/build.py c2_check reads it as the FM-1's .btapp, run only behind bt_hw_seg()), and
+ * bt_hw_seg() checks that segment alone, in the app area's plain tail (seg2.c) */
+#define BTAPP_RO __attribute__((section(".c2.btapp.rodata")))
+#define BTAPP_FN __attribute__((section(".c2.btapp.text"), noinline))
+#define BTAPP_FN_IMG __attribute__((noinline))      /* (.btapp code called through a pointer, or by the radio's interrupt
+                                                     * on the FM-1: the image's on the SMK, never the second segment's) */
+static int bt_hw_seg(void);                             /* seg2.c */
 #else
 #define BTAPP_RO
 #define BTAPP_FN
+#define BTAPP_FN_IMG
 #ifdef HOST_SEG_HOOK
 static uint8_t host_seg_gone;                           /* (ui_test: the segment missing, as a torn install leaves it) */
 static int bt_hw_seg(void) { return !host_seg_gone; }
 #else
 static int bt_hw_seg(void) { return 1; }                /* (the host: everything in the one image) */
 #endif
+#endif
+/* (seg2) the second code segment (src/seg2.c: flash 0xC8000..0xCFFFF, app.ld C2SEG), the app's cold main-loop code
+ * out of the slot as the Bluetooth segment's .btapp: run only once bt_hw_seg() said both segments are this build's
+ * (bt_hw.c). C2_FN a function the app calls (its callers checked by tools/build.py C2_GATES), C2_IN one only the
+ * segment's own code calls, C2_RO a constant only it reads. Never the sound's: tools/build.py fails the build if an
+ * interrupt or core 1 can reach any of it */
+#if FELUCCA_SEG2
+#define C2_FN __attribute__((section(".c2.text"), noinline))
+#define C2_IN __attribute__((section(".c2.text")))
+#define C2_RO __attribute__((section(".c2.rodata")))
+#else
+#define C2_FN
+#define C2_IN
+#define C2_RO
 #endif
 

@@ -56,7 +56,7 @@
 # MOD (tests/mod_test.c): the modulation matrix: slots that do nothing are bit-identical, every source on each
 #                   kind of destination, clamping, MIDI CC1 / CC11 / aftertouch routing, the cost of 4 active
 #                   slots (at most +5 %), demos in build/mod_demo/.
-# PERFORM (tests/perform_test.c): the FX hold layer (src/perform.c): 1/16 starts, stereo buffer effects, the
+# PERFORM (tests/perform_test.c): the FX hold layer (src/perform.c): REPEAT on the beat, 1/16 starts, stereo buffer effects, the
 #                   too-long REPEAT, the SLICER interplay, silent layer keys, idle bit-identical, cost; build/perform_demo/;
 # REVERB (tests/reverb_test.c): REVERB TYPE (src/fx.c): ROOM bit for bit as its reference (V10.7.17: a 4-line network),
 #                   its echo density, its decay as the old combs', its tail ending in exact 0; SPRING's decay against SIZE,
@@ -174,6 +174,7 @@ run() { echo "== $1"; shift; "$@" || fail=1; }
 
 $CC -O2 -o "$OUT/core1_stop_test" tests/core1_stop_test.c
 run "core 1 halt: delayed bus fault and restored protection" "$OUT/core1_stop_test"
+run "audio out: PC6 raised only after the zeros at power-on, lowered before every stop" python3 tests/audio_order_test.py
 
 $CC -o "$OUT/storage_test" tests/storage_test.c
 run "flash storage (A/B, torn writes)" "$OUT/storage_test"
@@ -346,6 +347,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/app_contract_test" tests/app_contract_test.c -lm
     run "app contract: the Stems app's requests vs golden replies, 1.0 pushes, engine ids, NRPN (docs/NRPN.md)" \
         "$OUT/app_contract_test"
+    $CC -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/math_user_test" tests/math_user_test.c -lm
+    run "MATH USER: JIANT BYTE's formula machine (BYTE's results), the check, a fuzz, the voice, the project" \
+        "$OUT/math_user_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/robust_test" tests/robust_test.c -lm
     run "robustness: engine numbers, retained old projects, preset patterns, malformed requests" \
         "$OUT/robust_test"
@@ -361,7 +365,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "SWING: track + global at most 100, sequencer and SLICER step lengths, the SWG display" "$OUT/swing_test"
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/perform_test" tests/perform_test.c -lm
     mkdir -p build/perform_demo build/fx_demo
-    run "FX layer effects: on the 1/16, stereo, too-long REPEAT, SLICER, silent keys, idle bit-identical, clicks, cost, demos" "$OUT/perform_test" build/perform_demo
+    run "FX layer effects: REPEAT on the beat, the others on the 1/16, stereo, too-long REPEAT, SLICER, silent keys, idle bit-identical, clicks, cost, demos" "$OUT/perform_test" build/perform_demo
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/reverb_test" tests/reverb_test.c -lm
     run "REVERB TYPE: ROOM bit-identical, dense, clean end, SPRING decay / chirp / stability / level, model change, cost, demos" "$OUT/reverb_test" build/fx_demo
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/cloud_hot_test" tests/cloud_hot_test.c -lm

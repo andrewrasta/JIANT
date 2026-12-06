@@ -1,13 +1,13 @@
-# JIANT FM
+# JIANT BIO
 
 **Bio-synthetic operating system for the M-VAVE FM-1** — synthesis, sequencing, mutation, performance.
 
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![Emulator](https://img.shields.io/badge/try%20it-in%20the%20browser-ff7a00.svg)](https://juanjiant-bit.github.io/JIANT/emu/)
 
-![JIANT FM: the signature and screens of the firmware](docs/jiant-hero.png)
+![JIANT BIO: the signature and screens of the firmware](docs/jiant-hero.png)
 
-JIANT FM is a free, alternative firmware for the **M-VAVE FM-1**, made for playing live and building whole songs
+JIANT BIO is a free, alternative firmware for the **M-VAVE FM-1**, made for playing live and building whole songs
 without a computer: six tracks, eleven synthesis engines plus one for external signals, a 64-step sequencer, songs,
 a generator and effects, all inside the little keyboard. It is a fork of [Felucca](https://github.com/hugelton/Felucca)
 1.1.5.1 by Hügelton Instruments (GPL-3.0) and takes its song system from [SLOOP](https://github.com/isod89/sloop-fm1).
@@ -112,7 +112,7 @@ Ten buttons, ten sections, and the same six rules in every one of them (0.9.2). 
 groups (the tabs on the screen) and its pages in the order SELECT walks them, with the held layers and the combos.
 Click it to open it full size ([SVG](docs/navigation-map.svg), zoomable · [en español](docs/navigation-map.es.svg)).
 
-[![JIANT FM navigation map: every section, its groups and its pages in chain order, the six rules, the held layers and the combos](docs/navigation-map.png)](docs/navigation-map.svg)
+[![JIANT BIO navigation map: every section, its groups and its pages in chain order, the six rules, the held layers and the combos](docs/navigation-map.png)](docs/navigation-map.svg)
 
 1. **SELECT walks the pages**: one chain per section, a page a detent, stopping at the first and the last.
 2. **The section's button: in, or on**: from elsewhere, the page you left there; inside, the first page of the next
@@ -149,7 +149,7 @@ Two printable sheets with everything on the device. Click an image to open it fu
 
 | Controls | Sound · FX · Mod |
 | --- | --- |
-| [![JIANT FM cheat sheet: controls](docs/cheatsheet-controls.png)](docs/cheatsheet-controls.png) | [![JIANT FM cheat sheet: sound, effects and modulation](docs/cheatsheet-sound.png)](docs/cheatsheet-sound.png) |
+| [![JIANT BIO cheat sheet: controls](docs/cheatsheet-controls.png)](docs/cheatsheet-controls.png) | [![JIANT BIO cheat sheet: sound, effects and modulation](docs/cheatsheet-sound.png)](docs/cheatsheet-sound.png) |
 | Every knob and button, the layers with their key maps (FX, GLO, SAVE, EDIT, LFO, SCL, SEQ, REC), the combos and every page's four knobs. **[PDF](docs/cheatsheet-controls.pdf)** | The twelve engines' EDIT pages (STRING and ADD included), FILTER, VOICE, ENV, LFO, the MOD matrix, MSEQ, macros, the sequencer, scales and ARP, songs, and every effect: DIST, the SLICER bus, delay, the five reverbs, the master, TAPE and the 4-band EQ. **[PDF](docs/cheatsheet-sound.pdf)** |
 
 ## The idea
@@ -382,7 +382,7 @@ With FX held the keys become effects that act while hel…8050 tokens truncated�
 
 ### Bluetooth
 
-- **MIDI by Bluetooth** (V10.13): MENU › SYSTEM › BLUETOOTH ON, connect from an app (**JIANT FM-1**): notes, CC, clock in;
+- **MIDI by Bluetooth** (V10.13): MENU › SYSTEM › BLUETOOTH ON, connect from an app (**JIANT BIO**): notes, CC, clock in;
   MIDI OUT to the app. **PROX** (V10.14–V10.20): how close the **phone** is, as a modulation source (the BLUETOOTH row › OCT+:
   phone away OCT− FAR, phone on the FM-1 OCT+ NEAR; then SRC PROX on a MOD slot). See the manual, § 14.
 
@@ -429,7 +429,7 @@ These design notes are in Spanish.
 | [docs/TONIC-AUDIT.md](docs/TONIC-AUDIT.md) | Audit: memory, engines, effects, SLOOP's song mode |
 | [docs/TONIC-SONG-PLAN.md](docs/TONIC-SONG-PLAN.md) | Song mode plan |
 | [docs/TONIC-DRUMX.md](docs/TONIC-DRUMX.md) | DRUM-X: the voice, the per-section kit and the phases |
-| [docs/TONIC-UI.md](docs/TONIC-UI.md) | The JIANT FM interface: screen map, format, flash measurements |
+| [docs/TONIC-UI.md](docs/TONIC-UI.md) | The JIANT BIO interface: screen map, format, flash measurements |
 | [Navigation map](docs/navigation-map.svg) ([ES](docs/navigation-map.es.svg)) | Every section, group and page in chain order, the six rules, the layers and the combos (made by `tools/gen_nav_map.py` from `firmware/src/ui_lens.c`; `--check` says whether it is up to date) |
 | [Cheat sheets](#cheat-sheets) | Controls and sound reference (PNG and PDF; made by `tools/gen_cheatsheets.py` + `tools/render_cheatsheets.mjs`) |
 | [BUILDING.md](BUILDING.md) | Toolchain, build, emulator and tests |

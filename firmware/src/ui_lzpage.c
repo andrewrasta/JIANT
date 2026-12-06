@@ -46,7 +46,7 @@ static void graph_mod_net(const track_t *t)
         uint16_t bg = sel ? T_TINT : T_RAISE, lc = sel ? T_THEME : on ? T_MID : T_DIM;
         char b[16];
         const char *u = "";
-        cv_text(6, sy - AF_X_CAP_Y, &AF_X, N_MSRC[clamp(p[0], 0, MS_N - 1)], on ? T_TEXT : T_DIM);
+        cv_text(6, sy - AF_X_CAP_Y, &AF_X, PN_AT(N_MSRC, clamp(p[0], 0, MS_N - 1)), on ? T_TEXT : T_DIM);
         if (on) {
             cv_rect(58, sy, 100, 1, lc);
             if (sel && !ANIM_OFF())
@@ -73,12 +73,12 @@ static void lfo_cap(const track_t *t, int32_t x, int32_t y, int mode)   /* "1.18
     const char *u = "";
     char b[32], w[12];
     param_format(&TP[P_LRATE], t->p[P_LRATE], b, &u);
-    str_cpy(b + str_len(b), u, 32 - str_len(b));
-    str_cpy(b + str_len(b), " \xB7 ", 32 - str_len(b));
+    str_cat(b, u, 32 - str_len(b));
+    str_cat(b, " \xB7 ", 32 - str_len(b));
     param_format(&TP[P_LWAVE], t->p[P_LWAVE], w, &u);
-    str_cpy(b + str_len(b), w, 32 - str_len(b));
+    str_cat(b, w, 32 - str_len(b));
     if (mode)                                           /* (0.9.18) LFO, LFO 2: MODE too (LFO DEST: no room) */
-        str_cpy(b + str_len(b), t->p[P_LPHASE] < 0 ? " \xB7 FREE" : " \xB7 TRIG", 32 - str_len(b));
+        str_cat(b, t->p[P_LPHASE] < 0 ? " \xB7 FREE" : " \xB7 TRIG", 32 - str_len(b));
     ed_cap(x, y, b, T_TEXT);
 }
 static __attribute__((noinline)) void graph_lfodest(const track_t *t, const page_t *pg)
@@ -106,7 +106,7 @@ static __attribute__((noinline)) void graph_lfodest(const track_t *t, const page
         cv_rect(100, y, 132, 26, T_RAISE);
         ed_cap(105, y + 4, d->label, T_MID);
         param_format(d, *vp, b, &u);
-        str_cpy(b + str_len(b), u, 16 - str_len(b));
+        str_cat(b, u, 16 - str_len(b));
         cv_text_r(228, y + 4 - AF_X_CAP_Y, &AF_X, b, T_TEXT, T_RAISE);
         cv_rect(106, y + 17, 120, 2, T_LINE);
         if (w)
@@ -162,22 +162,21 @@ static uint16_t note_col(uint32_t n)
 /* (V10.8.19, the owner: "big, clear, the notes it uses") KEY: "D MAJOR" large (the scale's whole name, AF_L, else M,
  * else its short one); the scale's notes as chips in their colours from ROOT (ROOT framed); an octave of keys, those
  * lit, each its degree (1 ..) on it */
-static const char *const SCL_LONG[] = {"CHROMATIC", "MAJOR", "MINOR", "DORIAN", "MIXOLYDIAN", "PENTATONIC", "MINOR PENTA",
+static const char SCL_LONG[16][15] BTAPP_RO = {   /* (V10.8.59: in the Bluetooth segment, room) */"CHROMATIC", "MAJOR", "MINOR", "DORIAN", "MIXOLYDIAN", "PENTATONIC", "MINOR PENTA",
                                        "HARMONIC MIN", "PHRYGIAN", "LYDIAN", "LOCRIAN", "MELODIC MIN", "BLUES", "WHOLE TONE",
                                        "DIM HALF-WHOLE", "DIM WHOLE-HALF"};
 static __attribute__((noinline)) void graph_key(const track_t *t, const page_t *pg)
 {
-    static const uint8_t WH[7] = {0, 2, 4, 5, 7, 9, 11}, BK[5] = {1, 3, 6, 8, 10}, BX[5] = {1, 2, 4, 5, 6};
     uint32_t mask = scale_mask(t) & 0xFFFu, rt = (uint32_t)clamp(t->p[P_ROOT], 0, 11), i, n = 0, dg[12];
     const aafont_t *f = &AF_L;
     const char *u = "";
     char b[32];
     (void)pg;
-    str_cpy(b, NN12[rt], 4);
-    str_cpy(b + str_len(b), " ", 2);
-    str_cpy(b + str_len(b), SCL_LONG[(uint32_t)t->p[P_SCALE] % NELEM(SCL_LONG)], 30 - str_len(b));
+    str_cpy(b, NOTE_NM(rt), 4);
+    str_cat(b, " ", 2);
+    if (bt_hw_seg()) str_cat(b, SCL_LONG[(uint32_t)t->p[P_SCALE] % NELEM(SCL_LONG)], 30 - str_len(b));
     if (text_w(f, b) > 228) f = &AF_M;
-    if (text_w(f, b) > 228) { b[str_len(NN12[rt]) + 1u] = 0; param_format(&TP[P_SCALE], t->p[P_SCALE], b + str_len(b), &u); }
+    if (text_w(f, b) > 228 || !bt_hw_seg()) {           /* (too long, or the segment missing: the short name) */ b[str_len(NOTE_NM(rt)) + 1u] = 0; param_format(&TP[P_SCALE], t->p[P_SCALE], b + str_len(b), &u); }
     cv_text(6, 4 - (f == &AF_L ? AF_L_CAP_Y : AF_M_CAP_Y), f, b, T_TEXT);
     for (i = 0; i < 12u; i++)                           /* dg[note]: its degree (1 ..), 0 not in the scale */
         dg[(rt + i) % 12u] = mask >> i & 1u ? ++n : 0u;
@@ -186,31 +185,27 @@ static __attribute__((noinline)) void graph_key(const track_t *t, const page_t *
             uint32_t nt = (rt + i) % 12u, k = dg[nt] - 1u;
             int32_t w = 228 / (int32_t)n, x = 6 + (int32_t)k * w;
             cv_rect(x, 34, w - 2, 24, note_col(nt));
-            cv_text_in(x, 34 + (n > 9u ? CAP_IN(X, 24) : CAP_IN(M, 24)), w - 2, n > 9u ? &AF_X : &AF_M, NN12[nt], T_INK, note_col(nt));
+            cv_text_in(x, 34 + (n > 9u ? CAP_IN(X, 24) : CAP_IN(M, 24)), w - 2, n > 9u ? &AF_X : &AF_M, NOTE_NM(nt), T_INK, note_col(nt));
             if (!i) cv_frame(x - 1, 33, w, 26, T_TEXT);
         }
-    for (i = 0; i < 12u; i++) {                         /* an octave of keys from C, the scale's lit, each its degree */
-        uint32_t blk = i >= 7u, nt = blk ? BK[i - 7u] : WH[i];
-        int32_t x = blk ? 2 + (int32_t)BX[i - 7u] * 32 - 10 : 8 + (int32_t)i * 32, w = blk ? 19 : 30, kh = blk ? 40 : 68;
-        uint16_t c = dg[nt] ? note_col(nt) : blk ? 0x10A2u : 0xCE59u;
-        char d[3];
-        cv_rect(x, 66, w, kh, c);
-        if (dg[nt]) {
-            fmt_int(d, (int32_t)dg[nt]);
-            cv_text_in(x, 66 + kh - (blk ? 14 : 22), w, blk ? &AF_X : &AF_M, d, T_INK, c);
+    {   /* an octave of keys from C, the scale's lit, each its degree (ui_gx.c gx_keys); ROOT's its degree 1 */
+        uint16_t col[12];
+        const char *lab[12];
+        char dn[12][3];
+        for (i = 0; i < 12u; i++) {
+            col[i] = dg[i] ? note_col(i) : (0x54Au >> i & 1u) ? 0u : 0xCE59u;
+            fmt_int(dn[i], (int32_t)dg[i]);
+            lab[i] = dg[i] ? dn[i] : 0;
         }
-        if (nt == rt)
-            cv_rect(x + w / 2 - 2, 66 + kh - 4, 4, 3, 0x0000u);
+        gx_keys(8, 66, 1u, 32, 68, col, lab);
     }
 }
 /* (V10.8.19, JIANT BYTE's CHORD redesign (GPL, as BYTE has it), the owner's pick) a chord's name from its notes (pn[0]
- * the root): long "D MIN ADD9", short the quality alone "MIN9" */
-static void chord_label(const uint8_t *pn, uint32_t n, char *o, int lng)
+ * the root): "D MIN ADD9" (V10.8.59: the short form gone; the degrees' tags name their triads, chord_nm) */
+static void chord_label(const uint8_t *pn, uint32_t n, char *o)
 {
     static const char LQ[12][10] = {" DIM7", " HALF-DIM", " DIM", " AUG", " SUS4", " SUS2", " MIN7", " MIN MAJ7", " MIN", " MAJ7",
                                     " 7", " MAJ"};
-    static const char SQ[15][5] = {"DIM7", "M7B5", "DIM", "AUG", "SUS4", "SUS2", "MIN7", "MIN", "MIN", "MAJ7", "7", "MAJ",
-                                   "MIN9", "MAJ9", "9"};   /* (the last three: 6, 9, 10 with a ninth) */
     uint32_t m = 0, k, q;
     int mi, dim, aug, s4, s2, b7, M7, six, nine, d7;
     for (k = 1; k < n && k < 8u; k++) m |= 1u << (((uint32_t)pn[k] + 120u - pn[0]) % 12u);
@@ -218,23 +213,10 @@ static void chord_label(const uint8_t *pn, uint32_t n, char *o, int lng)
     s4 = !(m >> 3 & 1) && !(m >> 4 & 1) && (m >> 5 & 1); s2 = !(m >> 3 & 1) && !(m >> 4 & 1) && !s4 && (m >> 2 & 1);
     b7 = m >> 10 & 1; M7 = m >> 11 & 1; six = (m >> 9 & 1) && !dim; nine = (m >> 2 & 1) && !s2; d7 = dim && (m >> 9 & 1);
     q = dim ? (d7 ? 0u : b7 ? 1u : 2u) : aug ? 3u : s4 ? 4u : s2 ? 5u : mi ? (b7 ? 6u : M7 ? 7u : 8u) : M7 ? 9u : b7 ? 10u : 11u;
-    if (lng) {
-        str_cpy(o, NN12[pn[0] % 12u], 24);
-        str_cpy(o + str_len(o), LQ[q], 24);
-        if (six && !d7) str_cpy(o + str_len(o), " 6", 24);
-        if (nine) str_cpy(o + str_len(o), b7 || M7 ? " 9" : " ADD9", 24);
-        return;
-    }
-    str_cpy(o, SQ[nine && (q == 6u || q == 9u || q == 10u) ? (q == 6u ? 12u : q == 9u ? 13u : 14u) : q], 12);
-    if (six && !d7) str_cpy(o + str_len(o), "6", 12);
-    if (nine && !b7 && !M7) str_cpy(o, mi ? "MI+9" : dim ? "DIM+9" : "ADD9", 12);
-}
-/* note k's interval on its key (no lowercase in the font: a flat "-", as "E-" is minor; a sharp "#") */
-static void chord_ivl(int32_t x, int32_t y, const uint8_t *pn, uint32_t k)
-{
-    static const char IV[12][3] = {"R", "-9", "9", "-3", "3", "4", "-5", "5", "#5", "6", "-7", "7"};
-    const char *s = k ? IV[((uint32_t)pn[k] + 120u - pn[0]) % 12u] : "R";
-    cv_text(x + (13 - text_w(&AF_X, s)) / 2, y - AF_X_CAP_Y, &AF_X, s, 0x0000u);
+    str_cpy(o, NOTE_NM(pn[0] % 12u), 24);
+    str_cat(o, LQ[q], 24);
+    if (six && !d7) str_cat(o, " 6", 24);
+    if (nine) str_cat(o, b7 || M7 ? " 9" : " ADD9", 24);
 }
 /* CHORD: the last key's chord named large (yellow while it sounds, else the track's colour), TYPE . VOICING under it; two
  * octaves of keys, the chord's notes lit (its root the track's colour) and each its interval; the seven degrees as tags,
@@ -242,60 +224,43 @@ static void chord_ivl(int32_t x, int32_t y, const uint8_t *pn, uint32_t k)
 static __attribute__((noinline)) void graph_chord(const track_t *t)
 {
     uint32_t mask = scale_mask(t), c = 0, i, d, rt = (uint32_t)clamp(t->p[P_ROOT], 0, 11);
-    uint16_t tc = TRK_COL[(uint32_t)(t - trk) % 6u];
+    uint16_t tc = TRK_COL[trk_slot(t)];
     uint32_t key = last_note, kd, pd = 99u, snd = 0, k, n;
     uint8_t deg[12], pn[8];
-    const char *u = "";
-    char b[32], v[12], nm[24];
+    char nm[24];
     for (i = 0; i < 12u; i++)
         if (mask >> i & 1u && c < 7u)
             deg[c++] = (uint8_t)i;
-    if (t->p[P_CHRD]) {
-        param_format(&CHORD_DESC[0], t->p[P_CHRD], b, &u);
-        str_cpy(b + str_len(b), " \xB7 ", 32 - str_len(b));
-        param_format(&CHORD_DESC[1], t->p[P_CVOI], v, &u);
-        str_cpy(b + str_len(b), v, 32 - str_len(b));
-    } else
-        str_cpy(b, "CHORD OFF", 32);
+    /* (V10.8.59) TYPE . VOICING no longer repeated under the name: the page's cards say them */
     kd = (key + 12u - rt) % 12u;
     for (k = 0; k < NVOICE; k++) snd |= t->v[k].active && t->v[k].gate;
     for (d = 0; d < c; d++) if (deg[d] == kd) pd = d;
     n = t->p[P_CHRD] ? chord_peek(t, key, pn) : 0u;
     if (n == 1u) {                                      /* (V10.8.20) CHORD on, one note sounds: say why (a kit, not POLY) */
         str_cpy(nm, drum_track(t) ? "DRUM TRACK" : "NOT POLY", sizeof nm);
-        b[0] = 0;
         n = 0;
-    } else if (t->p[P_CHRD]) chord_label(pn, n, nm, 1); else str_cpy(nm, "OFF", sizeof nm);
+    } else if (t->p[P_CHRD]) chord_label(pn, n, nm); else str_cpy(nm, "CHORD OFF", sizeof nm);
     cv_text(10, 4 - AF_L_CAP_Y + 1, text_w(&AF_L, nm) <= 220 ? &AF_L : &AF_M, nm, snd ? HUD_YE : t->p[P_CHRD] ? tc : T_DIM);
-    cv_free_text(10, 26 - AF_X_CAP_Y + 1, &AF_X, b, T_MID, cv_bg, 220);
-    {   /* the keys: two octaves from the C under its lowest note */
-        static const uint8_t WK[7] = {0, 2, 4, 5, 7, 9, 11}, BK[5] = {1, 3, 6, 8, 10}, BX[5] = {0, 1, 3, 4, 5};
-        uint32_t lo = n ? pn[0] : key, base = lo / 12u * 12u, on[25] = {0}, oct, w;
-        for (k = 0; k < n && k < 8u; k++) { uint32_t r = (uint32_t)pn[k] - base; while (r >= 24u) r -= 12u; on[r] = k + 1u; }
-        for (oct = 0; oct < 2u; oct++)
-            for (w = 0; w < 7u; w++) {
-                uint32_t r = oct * 12u + WK[w], h = on[r];
-                int32_t x = 8 + (int32_t)(oct * 7u + w) * 16;
-                cv_rect(x, 40, 15, 52, h ? (h == 1u ? tc : snd ? HUD_YE : T_TEXT) : T_RAISE);
-                if (h) chord_ivl(x + 1, 80, pn, h - 1u);
-            }
-        for (oct = 0; oct < 2u; oct++)
-            for (w = 0; w < 5u; w++) {
-                uint32_t r = oct * 12u + BK[w], h = on[r];
-                int32_t x = 8 + (int32_t)(oct * 7u + BX[w]) * 16 + 10;
-                cv_rect(x, 40, 11, 32, h ? (h == 1u ? tc : snd ? HUD_YE : T_TEXT) : T_BG);
-                if (h) chord_ivl(x - 1, 60, pn, h - 1u);
-            }
+    {   /* the keys: two octaves from the C under its lowest note (ui_gx.c gx_keys), each note its interval */
+        static const char IV[12][3] = {"R", "-9", "9", "-3", "3", "4", "-5", "5", "#5", "6", "-7", "7"};
+        uint32_t lo = n ? pn[0] : key, base = lo / 12u * 12u, r;
+        uint16_t col[24] = {0};
+        const char *lab[24] = {0};
+        for (k = 0; k < n && k < 8u; k++) {
+            for (r = (uint32_t)pn[k] - base; r >= 24u; r -= 12u) ;
+            col[r] = k ? (snd ? HUD_YE : T_TEXT) : tc;
+            lab[r] = k ? IV[((uint32_t)pn[k] + 120u - pn[0]) % 12u] : "R";
+        }
+        gx_keys(8, 40, 2u, 16, 52, col, lab);
     }
-    for (d = 0; d < c; d++) {                           /* the degrees: numeral tag, its chord's short name */
-        uint8_t nt[8];
+    for (d = 0; d < c; d++) {                           /* the degrees: numeral tag, its triad (chord_nm; a mode of seven) */
         int32_t x = 8 + (int32_t)d * 32, tw = text_w(&AF_X, RN7[d]) + 4;
-        uint32_t m = n ? chord_peek(t, 48u + rt + deg[d], nt) : 0u, on = d == pd;
+        uint32_t on = d == pd;
         uint16_t bg = on ? HUD_YE : d == 0u ? tc : HUD_BL;
-        char sn[12];
+        char sn[6];
         cv_rect(x, 100, tw, 11, bg);
         cv_text_on(x + 2, 101 - AF_X_CAP_Y, &AF_X, RN7[d], on || d == 0u ? 0x0000u : T_TEXT, bg);
-        if (m) { chord_label(nt, m, sn, 0); cv_text(x, 116 - AF_X_CAP_Y, &AF_X, sn, on ? HUD_YE : T_TEXT); }
+        if (c == 7u) { chord_nm(sn, deg, d, rt); cv_text(x, 116 - AF_X_CAP_Y, &AF_X, sn, on ? HUD_YE : T_TEXT); }
     }
 }
 static void graph_arp(const track_t *t)
@@ -305,11 +270,11 @@ static void graph_arp(const track_t *t)
     char b[40], v[12];
     uint32_t i, md = (uint32_t)t->p[P_AMODE], oc = (uint32_t)clamp(t->p[P_AOCT], 1, 4), n = 3u * oc;
     param_format(&TP[P_AMODE], t->p[P_AMODE], b, &u);
-    str_cpy(b + str_len(b), " \xB7 ", 40 - str_len(b));
+    str_cat(b, " \xB7 ", 40 - str_len(b));
     param_format(&TP[P_ARATE], t->p[P_ARATE], v, &u);
-    str_cpy(b + str_len(b), v, 40 - str_len(b));
-    str_cpy(b + str_len(b), " \xB7 OCT ", 40 - str_len(b));
-    fmt_int(b + str_len(b), (int32_t)oc);
+    str_cat(b, v, 40 - str_len(b));
+    str_cat(b, " \xB7 OCT ", 40 - str_len(b));
+    fmt_cat(b, (int32_t)oc);
     ed_cap(10, 6, b, T_TEXT);
     param_format(&TP[P_AORDER], t->p[P_AORDER], b, &u);
     cv_text_r(228, 6 - AF_X_CAP_Y, &AF_X, b, T_DIM, T_SURF);
@@ -367,7 +332,7 @@ static __attribute__((noinline)) void graph_system(void)
         cv_text_in(8 + (int32_t)c * 22, 12 - AF_X_CAP_Y, 20, &AF_X, n, c < trk_live ? T_INK : T_DIM, bg);
     }
     fmt_int(b, (int32_t)trk_live);
-    str_cpy(b + str_len(b), " TRACKS PLAY", 24 - str_len(b));
+    str_cat(b, " TRACKS PLAY", 24 - str_len(b));
     ed_cap(144, 13, b, T_TEXT);
     for (k = 0; k < 3u; k++) {
         uint16_t bg = k == ld ? T_THEME : T_RAISE;
@@ -381,7 +346,7 @@ static __attribute__((noinline)) void graph_system(void)
                                                          * output's scope, the CPU's number at its right) */
     str_cpy(b, "CPU ", 24);
     fmt_int(b + 4, (int32_t)(song.cpu_q8 * 100u / 256u));
-    str_cpy(b + str_len(b), "%", 2);
+    str_cat(b, "%", 2);
     cv_text_r(230, 62 - AF_X_CAP_Y, &AF_X, b, T_TEXT, T_SURF);
 }
 

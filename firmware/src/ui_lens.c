@@ -33,7 +33,8 @@ static uint32_t pd_cur(void) { return pd_of_fam(PAGES[ui.page].fam); }
 
 /* ------------------------------------------------------------------------------------------- the chains --- */
 enum { SEC_HOME, SEC_EDIT, SEC_SEQ, SEC_FX, SEC_GLO, SEC_ENV, SEC_LFO, SEC_SCL, SEC_ARP, SEC_SAVE, SEC_N };
-static const char *const SEC_NAME[SEC_N] = {"HOME", "EDIT", "SEQ", "FX", "GLO", "ENV", "LFO", "SCL", "ARP", "SAVE"};
+static const char SEC_NAME[] =   /* (V10.8.69: packed, str_nth) */
+    "HOME\0" "EDIT\0" "SEQ\0" "FX\0" "GLO\0" "ENV\0" "LFO\0" "SCL\0" "ARP\0" "SAVE";
 static const uint8_t SEC_FAM[SEC_N] = {FAM_HOME, FAM_EDIT, FAM_SEQ, FAM_FX, FAM_GLO, FAM_ENV, FAM_LFO, FAM_SCL, FAM_ARP,
                                        FAM_SAVE};
 typedef struct { const char *t, *nm; uint8_t g, lv; } nv_t;   /* PAGES title (HOME: 0), the name shown (0: t), group, level */
@@ -45,9 +46,11 @@ typedef struct { const nv_t *e; const ng_t *g; uint8_t n, ng; } ch_t;
  * (the rows: part and bars), PARTS, CLIPS. PAGES' FAM_SAVE GR_SONG pages as they were (drawn and played as before);
  * HOME's tabs, breadcrumb and header (nav_sec). SAVE keeps saving and loading */
 enum { SV_LIB, SV_PROJ, SV_SOUND };
-#define HE_SONG 4u                                      /* CE_HOME: the song's first entry, */
-#define HE_GEN 7u                                       /* .. GENE 1's */
-static const nv_t CE_HOME[] = {NV(0, "ECOSYSTEM", 0, 0), NV(0, "LIFE", 0, 0), NV(0, "BEING", 1, 1), NV(0, "ROUTES", 1, 1),
+#define HE_SONG 5u                                      /* CE_HOME: the song's first entry, */
+#define HE_GEN 8u                                       /* .. GENE 1's */
+static const nv_t CE_HOME[] = {NV(0, "ECOSYSTEM", 0, 0), NV(0, "LIFE", 0, 0), NV(0, "MACROS", 0, 0),   /* (V10.8.64, the owner:
+                                                         * "la página de macros en HOME con DICE, es clave") */
+                               NV(0, "BEING", 1, 1), NV(0, "VISUAL", 1, 1),
                                NV("JAM", 0, 2, SV_PROJ), NV("TAKE", 0, 2, SV_PROJ), NV("ARRANGE", 0, 2, SV_PROJ),   /* (V10.8: JAM's CLIPS first;
                                                          * TIMELINE, PARTS gone, the song mode's redesign) */
                                NV(0, "GENERATOR 1", 3, 2), NV(0, "GENERATOR 2", 3, 2), NV(0, "GENERATOR 3", 3, 2),
@@ -109,8 +112,10 @@ static const ng_t CG_SEQ[] = {{"STEP", 0}, {"PATTERN", "PAT"}, {"EUCLID", "EUCL"
                                                          * LENGTH RHYTHM TRACK; TRACK GEN, was GENERATE) */
 enum { FXL_TRACK, FXL_BUSES, FXL_EFFECT };
 static const nv_t CE_FX[] = {NV("FX", "SENDS", 0, FXL_TRACK), NV("DIST", 0, 0, FXL_TRACK), NV("AUTO PAN", 0, 0, FXL_TRACK),
+                             NV("OTT", 0, 0, FXL_TRACK),   /* (V10.8.71, JIANT BYTE's) */
                              NV("BUSES", 0, 1, FXL_BUSES), NV("DLY", 0, 2, FXL_EFFECT), NV("DLY 2", 0, 2, FXL_EFFECT),
                              NV("DLY 3", 0, 2, FXL_EFFECT), NV("REVERB", 0, 3, FXL_EFFECT), NV("REVERB 2", 0, 3, FXL_EFFECT),
+                             NV("GATE", 0, 3, FXL_EFFECT),   /* (V10.8.74) the reverb's and the delay's */
                              NV("CHORUS", 0, 4, FXL_EFFECT), NV("SLICER", 0, 5, FXL_EFFECT), NV("SL BUS", 0, 5, FXL_EFFECT),
                              NV("SL BUS 2", 0, 5, FXL_EFFECT), NV("SL PITCH", 0, 5, FXL_EFFECT), NV("PUNCH IN", 0, 6, FXL_EFFECT), NV("MACROS", 0, 6, FXL_EFFECT),
                              NV("MASTER", 0, 7, FXL_EFFECT), NV("TAPE", 0, 7, FXL_EFFECT),
@@ -118,13 +123,17 @@ static const nv_t CE_FX[] = {NV("FX", "SENDS", 0, FXL_TRACK), NV("DIST", 0, 0, F
                                                          * end of the chain; snd8: its TAPE) */
 static const ng_t CG_FX[] = {{"TRACK", "TRK"}, {"BUSES", "BUS"}, {"DELAY", "DLY"}, {"REVERB", "REV"}, {"CHORUS", "CHO"},
                              {"SLICER", "SLC"}, {"PUNCH IN", "PCH"}, {"MASTER", "MST"}};
-static const nv_t CE_GLO[] = {NV("MIXER", 0, 0, 0), NV("SENDS", 0, 0, 0),   /* (V10.8.3, the owner: LIVE's KEYS RAILS gone for the
+static const nv_t CE_GLO[] = {NV("PADS", 0, 0, 0),   /* GLO > PADS: the performing page first, where LIVE was (p2); GLO
+                                                         * still opens on MIXER (NAV_DEF) */
+                              NV("MIXER", 0, 1, 0), NV("SENDS", 0, 1, 0),   /* (V10.8.3, the owner: LIVE's KEYS RAILS gone for the
                                                          * song mode's flash; JAM plays the sequences live) */
-                              NV("GLOBAL", 0, 1, 1),   /* (V10.8.21, the owner: G.COMP gone for DRONE CLAY's flash) */
-                              NV("SYSTEM", 0, 1, 2), NV("KEY SPLIT", 0, 1, 2), NV("KEY SPLIT 2", 0, 1, 2)};   /* (V10.37) the performing pages first, the
+                              NV("GLOBAL", 0, 2, 1),   /* (V10.8.21, the owner: G.COMP gone for DRONE CLAY's flash) */
+                              NV("SYSTEM", 0, 2, 2), NV("KEY SPLIT", 0, 2, 2), NV("KEY SPLIT 2", 0, 2, 2),
+                              NV("GLOBAL ENVELOPE", 0, 3, 1)};   /* (V10.8.89, the owner) every track's ENV scaled: a tab of
+                                                         * its own after SETUP (SETUP a GLO tap from MIXER as before) */   /* (V10.37) the performing pages first, the
                                                          * settings (GLOBAL, SYSTEM) last */   /* (0.9.9-seq2f) the global lane; (p2) LIVE first
                                                          * (ui_live.c) */
-static const ng_t CG_GLO[] = {{"MIXER", "MIX"}, {"SETUP", 0}};   /* (codex/coherence: SETUP, the
+static const ng_t CG_GLO[] = {{"PADS", 0}, {"MIXER", "MIX"}, {"SETUP", 0}, {"ENVELOPE", "ENV"}};   /* (codex/coherence: SETUP, the
                                                          * settings in one group: GLOBAL, SYSTEM, SYSTEM 2, KEY SPLIT) */   /* (five tabs of 44 px in the labels' face) */
 static const nv_t CE_ENV[] = {NV("ENV", 0, 0, 1), NV("ENV DEST", 0, 0, 1), NV("ENV 2", 0, 0, 1)};   /* (V10.8.35, the owner: STAGE gone) */   /* (V10.8.16, the owner: TRACKS, the six
                                                          * envelopes together, gone for ENV's layers' room) */   /* (V10.22: ENV 2) (codex/coherence) the track's pages first;
@@ -161,7 +170,7 @@ static const ch_t CHAINS[NAV_KEYS] = {CH(CE_HOME, CG_HOME), CH(CE_SYN, CG_SYN), 
 };
 /* the page each opens on at power-on (the mock-up's): SEQ its STEP, ENV its ENV, LFO its LFO, (p2) GLO its MIXER (LIVE's
  * pages before it: a GLO tap inside, rule 2), (V10.7.22) SAVE its TIMELINE (TOOLS before it); ui.nmem holds it ^ this */
-static const uint8_t NAV_DEF[NAV_KEYS] = {0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0};   /* (V10.8.3: GLO MIXER 0, LIVE gone) */   /* (V10.7.66: LFO its LFO, MACROS gone to FX) */   /* (V10.7.63: SAVE its PROJECTS) */   /* (V10.7.59: LFO its LFO, after MACROS) */   /* (V10.7.58: GLO MIXER 1, RAILS gone) */
+static const uint8_t NAV_DEF[NAV_KEYS] = {0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 0, 0, 0};   /* (GLO > PADS: GLO MIXER 1) */   /* (V10.8.3: GLO MIXER 0, LIVE gone) */   /* (V10.7.66: LFO its LFO, MACROS gone to FX) */   /* (V10.7.63: SAVE its PROJECTS) */   /* (V10.7.59: LFO its LFO, after MACROS) */   /* (V10.7.58: GLO MIXER 1, RAILS gone) */
 static uint32_t nav_key(uint32_t sec) { uint32_t k = sec == SEC_EDIT ? edit_kind() : 0u; return k ? SEC_N - 1u + k : sec; }
 static const ch_t *nav_ch(uint32_t sec) { return &CHAINS[nav_key(sec)]; }
 static uint32_t nav_mem(uint32_t key) { return (uint32_t)(ui.nmem[key] ^ NAV_DEF[key]); }
@@ -195,7 +204,8 @@ static uint32_t nv_page(uint32_t sec, uint32_t e)
 }
 static int nv_ok(uint32_t sec, uint32_t e)   /* (V10.7.59, the owner: HOME > MACROS gone, the FX layer's knobs are the macros) */
 {
-    return sec == SEC_HOME && !CE_HOME[e < NELEM(CE_HOME) ? e : 0].t ? e < NELEM(CE_HOME) && e != 3u : nv_page(sec, e) < NPAGES;   /* (V10.7.66:
+    return sec == SEC_HOME && !CE_HOME[e < NELEM(CE_HOME) ? e : 0].t ? e < NELEM(CE_HOME) : nv_page(sec, e) < NPAGES;   /* (V10.8.56:
+                                                         * VISUAL in ROUTES' place) */   /* (V10.7.66:
                                                          * ROUTES, the macros, gone: FX > PUNCH IN's only) */   /* (V10.7.62:
                                                          * ECO's second, LIFE; V10.7.63 the song's pages) */
 }
@@ -207,7 +217,7 @@ static uint32_t nav_cur(void)
     uint32_t sec = nav_sec(), key = nav_key(sec), e = nav_mem(key), k, pass, s;
     const ch_t *c = &CHAINS[key];
     if (sec == SEC_HOME && (ui.home || gen_on()))
-        return gen_on() ? HE_GEN + gen_page() : (ui.hlv ? 2u : 0u) + (ui.hset[ui.hlv ? 1 : 0] & 1u);
+        return gen_on() ? HE_GEN + gen_page() : ui.hlv ? 3u + (ui.hset[1] & 1u) : (uint32_t)(ui.hset[0] > 2u ? 0u : ui.hset[0]);
     if (sec == SEC_HOME) {                              /* (V10.7.63) a song page */
         for (k = HE_SONG; k < HE_GEN && nv_page(sec, k) != ui.page; k++) {}
         return k < HE_GEN ? k : HE_SONG;
@@ -238,9 +248,12 @@ static uint32_t nav_lv(void) { return nav_ch(nav_sec())->e[nav_cur()].lv; }   /*
 static uint32_t pd_level(void) { return nav_lv(); }
 static uint32_t save_level(void) { return nav_lv(); }
 static uint32_t home_level(void) { return gen_on() ? 2u : ui.hlv ? 1u : 0u; }
-static uint32_t home_set(void) { return ui.hset[home_level() & 1u] & 1u; }
-static int home_macros(void) { return 0; }             /* (V10.7.66: HOME > ROUTES gone, the macros FX > PUNCH IN's) */
-static int home_life(void) { return ui.home && !ui.menu && home_level() == 0u && home_set(); }   /* (V10.7.62) LIFE */
+static uint32_t home_set(void) { return ui.hset[home_level() & 1u]; }   /* (V10.8.64: ECO's 0 1 2, BEING's 0 1) */
+static __attribute__((noinline)) int home_is(uint32_t l, uint32_t k) { return ui.home && !ui.menu && home_level() == l && home_set() == k; }
+                                                         /* (V10.8.71, as JIANT BYTE's home_hlv, flash: one for the three) */
+static int home_macros(void) { return home_is(0u, 2u); }   /* (V10.8.64) HOME > MACROS back: M1..M4, the FX layer's knobs' own */
+static int home_life(void) { return home_is(0u, 1u); }   /* (V10.7.62) LIFE */
+static int home_vis(void) { return home_is(1u, 1u); }   /* (V10.8.56) VISUAL */
 /* the entries shown now (on this track, at this LOAD), in order: their indices in v (NAV_MAX at most: the longest chain,
  * FX's 17 since snd8's TAPE, fits: ui_test checks every chain against it; snd8b's 17th page overran a 16 and crashed
  * FX); how many */
@@ -304,8 +317,9 @@ static void nav_go(uint32_t sec, uint32_t e, int outside)
         } else {
             if (gen_on())
                 ui.confirm = 0;
-            ui.hlv = (uint8_t)(e >> 1);
-            ui.hset[e >> 1] = (uint8_t)(e & 1u);
+            ui.hlv = (uint8_t)(e >= 3u);                /* (V10.8.64) ECO 0..2, BEING 3..4 */
+            ui.hset[e >= 3u] = (uint8_t)(e >= 3u ? e - 3u : e);
+            lz_hint_ms = fm1_ms;                        /* (V10.8.56: VISUAL's OCT+ said in the footer) */
         }
         if (!ui.home)
             go_home();

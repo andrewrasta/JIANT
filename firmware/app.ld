@@ -20,8 +20,10 @@ MEMORY
     XIP    (rx)  : ORIGIN = 0x02000120, LENGTH = 0x8EA90   /* = tools/fm1pkg_make.py APP_SLOT (0.9.13: the region ends at 0x92FFE) */
     LOWBUF (rw)  : ORIGIN = 0x01C00000, LENGTH = 0x8000
     RAM    (rwx) : ORIGIN = 0x01C08000, LENGTH = 96K
-    POOL   (rw)  : ORIGIN = 0x01C20000, LENGTH = 0x4D800
-    RAMTEXT (rwx): ORIGIN = 0x01C6D800, LENGTH = 0x8800   /* (0.6.97, 0.7.0: up 4 KiB each, the image grew: a call from here must
+    POOL   (rw)  : ORIGIN = 0x01C20000, LENGTH = 0x4BA00
+    RAMTEXT (rwx): ORIGIN = 0x01C6BA00, LENGTH = 0xA600   /* (V10.8.60: 7.5 KiB lower, the USB resampler's table halved,
+                                                           * usb.c rs_tab, JIANT BYTE's devcpu2: more of the sound's
+                                                           * per-block code in RAM, tools/build.py HOT_LO) (0.6.97, 0.7.0: up 4 KiB each, the image grew: a call from here must
                                                            * reach its end; the user stack 4 KiB shorter each time, 15.75 KiB;
                                                            * 0.9.9-stab, as 0.9.12: 1 KiB lower, from the pool: the 320 MHz switch;
                                                            * 0.9.9-beta4: 9 KiB lower, from the pool (8 KiB of its main-loop
@@ -30,6 +32,9 @@ MEMORY
     NOINIT (rw)  : ORIGIN = 0x01C7C000, LENGTH = 0x3D50
     BTSEG  (rx)  : ORIGIN = 0x020E6000, LENGTH = 0x12000  /* (V10.12) flash 0xEA000..0xFBFFF (hal/fm1_flash.h FL_EXT_*): the
                                                            * Bluetooth segment, read in place through the plain XIP window */
+    C2SEG  (rx)  : ORIGIN = 0x020C4000, LENGTH = 0x8000   /* (seg2) flash 0xC8000..0xCFFFF (hal/fm1_flash.h FL_SEG2_*): the
+                                                           * second code segment, run in place through the plain XIP
+                                                           * window as the Bluetooth segment */
     PACKED (r)   : ORIGIN = 0x02200000, LENGTH = 0x10000  /* (V10.6z5) the load images of .ram_text, .c1_text, .hot_text,
                                                            * .data as linked, never in flash: tools/build.py packs them
                                                            * (LZ4) into the image after .text (_etext), main.c fm1_cstart
@@ -45,11 +50,17 @@ SECTIONS
      * BTAPP_FN / BTAPP_RO: cold, read only once the segment checked) */
     .bt : { _bt_start = .; KEEP(*(.bt_head)) *bt_seg.o(.text .text.* .rodata .rodata.*)
           *(.btapp.text) *(.btapp.rodata) . = ALIGN(4); _bt_end = .; } > BTSEG
+    /* (seg2) the second code segment (src/seg2.c): its header first (c2_head, filled by tools/build.py), then the app's
+     * cold main-loop code and constants kept there (core.h C2_FN / C2_IN / C2_RO), outside the app slot; written by the
+     * update loader from the package's c2.bin, called only once bt_hw_seg() said both segments are this build's. Here,
+     * before .text, so that no rule below takes its sections */
+    .c2 : { _c2_start = .; KEEP(*(.c2_head)) *(.c2.text) *(.c2.rodata) . = ALIGN(4); _c2_end = .; } > C2SEG
     /* (0.9.9-snd3) the code in tools/audio_layout.txt's order, each run of the sound at its recorded address (tools/build.py
      * writes build/layout.ld: the UI cannot move the sound; "cannot move location counter backwards" = the code before a
      * run grew: FELUCCA_REPIN=1), the tables (the sound's first), the merged constants (their small tables, then the
-     * strings), the UI's tables that filled no hole (.rodata.n.*), code not in the layout */
-    .text : { KEEP(*(.text.crt0)) *(.text) INCLUDE build/layout.ld *(.rodata) *(.rodata.cst*) *(.rodata.str*)
+     * strings), the UI's tables that filled no hole (.rodata.n.*), code not in the layout; (seg2) build/layout_cst.ld:
+     * the merged constants no lower than recorded */
+    .text : { KEEP(*(.text.crt0)) *(.text) INCLUDE build/layout.ld *(.rodata) INCLUDE build/layout_cst.ld *(.rodata.cst*) *(.rodata.str*)
               *(SORT_BY_ALIGNMENT(.rodata.n.*)) *(.text*) *(.rodata*)
               . = ALIGN(4); _etext = .; } > XIP
     .ram_text : { _rt_start = .; KEEP(*(.ram_text*)) . = ALIGN(4); _rt_end = .; } > RAMTEXT AT > PACKED
@@ -63,6 +74,8 @@ SECTIONS
      * same RAM code window (_rt_start .. _hot_end) */
     .hot_text : {
         _hot_start = .;
+        KEEP(*(.hot_text.lo.*))   /* (V10.8.60, tools/build.py HOT_LO, JIANT BYTE's devcpu3: the lowest, what was before
+                                   * stays where it was) */
         KEEP(*(.hot_text*))   /* (tools/build.py HOT_FNS: their sections renamed in the optimised IR) */
         . = ALIGN(4);
         _hot_end = .;

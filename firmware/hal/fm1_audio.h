@@ -90,4 +90,12 @@ FM1_INLINE void fm1_audio_ack_aux(uint8_t p)   /* the other three pendings */
 }
 FM1_INLINE uint32_t fm1_audio_free_half(void) { return ((FM1_ALNK_CON0 >> 15) & 1u) ^ 1u; }   /* 0 / 1 */
 FM1_INLINE void fm1_audio_ack_half(void) { FM1_ALNK_CON2 |= 0x08u; }
-FM1_INLINE void fm1_audio_stop(void) { FM1_ALNK_CON0 &= ~0x800u; }
+/* (pop-fix) the output's enable (PC6) low first, the clocks and the DMA on for 5 ms more, then the DMA off: the crash
+ * screen, UBOOT and an update's reset no longer cut the clocks under a live output (a click), and the reset after
+ * finds it low (the next power-on's fm1_audio_unmute raises it) */
+static __attribute__((noinline)) void fm1_audio_stop(void)
+{
+    fm1__pc_out(6, 0);
+    fm1_delay_ms(5);
+    FM1_ALNK_CON0 &= ~0x800u;
+}

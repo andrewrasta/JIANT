@@ -22,24 +22,25 @@ drum_mix 125
 drum_bus 102
 drum_glue 231
 slicer_bus 798
-fm1_alnk0_irq 76
+fm1_alnk0_irq 60
 fm1_timer5_irq 29377
 ep4_tx 0
 ep4_fill 88
 click_render 30
+dac_block 13
 mod_begin 206
 mod_voice 18
 mod_end 6
-perf_begin 28
+perf_begin 11
 perf_mute 13
-perf_pre 30
-perf_block 324
-perf_master 30
+perf_pre 0
+perf_block 32
+perf_master 42
 perf_buf 0
 perf_rtp 109
 perf_str 9
 perf_frz 21
-rev_room 172
+rev_room 563
 rev_spring 137
 dist_amp 84
 dx_hands_step 36
@@ -48,6 +49,13 @@ dly_lo 2351
 animal_render 731
 string_render 225
 add_render 300
+# wave_render (WAVE 1.7d): 2928 counted as the code runs; the compiler lays the voice loop's row setup before its head
+# (a backward goto), so the static count sees one level more: 6927
+wave_render 6927
+wave_block 1848
+wv_user 45
+wv_draw 60
+wv_dread 134
 formant_word_render 384
 formant_block 55
 djf_block 199

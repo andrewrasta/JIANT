@@ -11,11 +11,14 @@
  *
  *   0x00000-0x03FFF  head (SPL, isd_config)                         NEVER
  *   0x04000-0x9CFFF  app area (the stock PRCT)                      the update loader only (FL_APP)
+ *     0x93000-0x9CFFF  its plain tail (the enciphered app ends at 0x92FFE): (V10.8.92, BIO's seg2) the second code
+ *                    segment, inside flash.bin (FL_SEG2), read through the plain XIP window from 0x93000 (FL_PLAIN_LO)
  *   0x9D000-0xBAFFF  VM: JIANT's store A (storage.c; the owner tag at 0xAF000)           FL_DATA
  *   0xBB000-0xBFFFF  VM: M-UPGRADE loader staging + the update record at 0xBFF00 (ota.c) FL_OTA
  *   0xC0000-0xC0FFF  BTIF (BT pairing)                              NEVER
  *   0xC1000-0xC1FFF  USRTRIM (the keys' / pads' factory calibration "trimdat")   NEVER
  *   0xC2000-0xE9FFF  USRFLASH: JIANT's store B (the stock mapping until JIANT first writes there)   FL_UFL
+ *                    (V10.8.92: 0xE2000-0xE9FFF WAVE's user wavetables, FL_WT, and their directory)
  *   0xEA000-0xEAFFF  USRFLASH's tail: the stock end marker "usrdata\0" at 0xEAFF8; never data, only erased whole,
  *                    once, before the first write into FL_UFL (FL_STOCKTAG; storage.c st_stock_release)
  *   0xEB000-0xF3FFF  unlisted: JIANT's store C                                            FL_GAP
@@ -46,7 +49,12 @@
 #define FL_KEYMAC_LO    0x000FF000u                /* protected: key_mac and above */
 #define FL_APP_LO       0x00004000u                /* the update loader: the app area */
 #define FL_APP_HI       0x0009D000u
-#define FL_PLAIN_LO     0x0009D000u                /* the plain XIP window from the VM's start */
+#define FL_PLAIN_LO     0x00093000u                /* the plain XIP window from the app area's plain tail (V10.8.92:
+                                                    * was the VM's start, 0x9D000) */
+#define FL_SEG2_LO      0x00093000u                /* (V10.8.92, BIO's seg2) the second code segment: the app area's */
+#define FL_SEG2_HI      0x0009D000u                /* plain tail, in flash.bin (tools/fm1pkg_make.py SMK_C2) */
+#define FL_WT_LO        0x000E2000u                /* (V10.8.92) WAVE's user wavetables: six sectors and the directory's */
+#define FL_WT_HI        0x000EA000u                /* pair (editor_wt.c; store B's spare, below the stock marker) */
 #define FL_DATA_LO      0x0009D000u                /* JIANT's store A */
 #define FL_DATA_HI      0x000BB000u
 #define FL_OTA_LO       0x000BB000u                /* M-UPGRADE loader staging, ota.c */
@@ -79,6 +87,9 @@ _Static_assert(FL_WIN_SAFE(FL_STOCKTAG_LO, FL_STOCKTAG_HI) && FL_STOCKTAG_LO == 
 _Static_assert(FL_UFL_LO == FL_CAL_HI && FL_GAP_HI == FL_USRRES_LO, "SMK: FL_UFL / FL_GAP bounds");
 _Static_assert(FL_OTA_HI == FL_CAL_LO && FL_DATA_HI == FL_OTA_LO && FL_APP_HI == FL_DATA_LO,
                "SMK: the windows A, OTA and the app area meet, in that order, below BTIF");
+_Static_assert(FL_SEG2_LO >= FL_APP_LO && FL_SEG2_HI == FL_APP_HI && FL_PLAIN_LO <= FL_SEG2_LO &&
+               FL_SEG2_LO % 0x1000u == 0u && FL_WT_LO >= FL_UFL_LO && FL_WT_HI == FL_UFL_HI,
+               "SMK: the second code segment in the app area's tail, the user wavetables in store B's spare");
 /* the update loader (loader.c): the app area, and the update record's sectors (the OTA area) only */
 #define FL_LDR_RANGE_OK(off, n) (FL_IN(off, n, FL_APP_LO, FL_APP_HI) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI))
 /* JIANT's own store: FL_DATA, FL_UFL and FL_GAP (never the marker's sector) */

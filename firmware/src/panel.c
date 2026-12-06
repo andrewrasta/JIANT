@@ -14,19 +14,20 @@ enum { EN_SELECT, EN_ALGO, EN_PRESET, EN_K1, EN_K2, EN_K3, EN_K4, NE };
 /* (SMK-37, after Melodee's panel.c) HARDWARE CALIBRATION asks for each FM-1 function by the control that has it by
  * default (PANEL_DEFAULT): the printed button names, and (Rhythmer's layout, docs/SMK37.md) K2 SELECT, K3 ALGORITHM,
  * K4 PRESETS, K5..K8 for KNOB 1..4 (K1 is MASTER, hal/smk_input.h) */
-static const char *const B_NAME[NB] = {"FX", "SCALE", "CHORD", "NOTE REPEAT", "PARA", "GLOBE", "PATCH", "BT",
-                                        "ARP", "SEQ", "SEQ PLAY", "SEQ REC", "OCTAVE-", "OCTAVE+"};
-static const char *const E_NAME[NE] = {"K2", "K3", "K4", "K5", "K6", "K7", "K8"};
+static const char B_NAME[] =   /* (V10.8.69: packed, str_nth) */
+    "FX\0" "SCALE\0" "CHORD\0" "NOTE REPEAT\0" "PARA\0" "GLOBE\0" "PATCH\0" "BT\0" "ARP\0" "SEQ\0" "SEQ PLAY\0"
+    "SEQ REC\0" "OCTAVE-\0" "OCTAVE+";
+static const char E_NAME[] = "K2\0" "K3\0" "K4\0" "K5\0" "K6\0" "K7\0" "K8";
 #define PANEL_MAGIC 0x504E5337u          /* "PNS7" (SMK-37, Rhythmer's layout; "PNS6" was K5 SELECT K6 PRESETS K7 ALGO,
                                           * "PNS5" K6 SELECT K7 ALGO K8 PRESETS): bump when PANEL_DEFAULT changes */
 #define PANEL_NBTN FM1_NBTN              /* the matrix's buttons (18) and encoders (8): hal/smk_input.h */
 #define PANEL_NENC FM1_NENC
 typedef uint32_t ui_btnmask_t;           /* a mask of button ids (0..17) */
 #else
-static const char *const B_NAME[NB] = {"FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE",
-                                        "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"};
-static const char *const E_NAME[NE] = {"SELECT", "ALGORITHM", "PRESETS", "KNOB 1", "KNOB 2",
-                                        "KNOB 3", "KNOB 4"};
+static const char B_NAME[] =   /* (V10.8.69: packed, str_nth) */
+    "FX\0" "SCL\0" "ENV\0" "LFO\0" "EDIT\0" "GLO\0" "HOME\0" "SAVE\0" "ARP\0" "SEQ\0" "PLAY\0" "REC\0" "OCT-\0" "OCT+";
+static const char E_NAME[] =   /* (V10.8.69: packed, str_nth) */
+    "SELECT\0" "ALGORITHM\0" "PRESETS\0" "KNOB 1\0" "KNOB 2\0" "KNOB 3\0" "KNOB 4";
 #define PANEL_MAGIC 0x50414E35u          /* "PAN5": bump when PANEL_DEFAULT changes */
 #define PANEL_NBTN 14u                   /* the FM-1's matrix: 14 buttons = NB, 7 encoders = NE */
 #define PANEL_NENC 7u

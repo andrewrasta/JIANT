@@ -4,10 +4,12 @@ Based on the public V10.6c firmware (`d993eae82ff33ead15daf96f2de1d1779f275f8c`)
 
 (V10.7.20: the SAVE SONG AS page is gone; **SAVE > PROJECT > PROJECTS** does its job.)
 Open **SAVE > PROJECT > PROJECTS**. KNOB 1 picks the destination project without
-opening it. KNOB 4 arms SAVE; OCT+ continues. A used destination asks **OVERWRITE
-PROJECT n? / NEXT: K3 SONG OR LOOP**. Confirm with OCT+; on the NAME screen KNOB 3 chooses
-SONG (everything below) or LOOP (the music now into A, B–D and the arrangement cleared),
-type a name, then OCT+ saves. OCT- cancels either screen. Stop playback before saving.
+opening it. KNOB 4 arms SAVE; OCT+ opens the NAME screen, where KNOB 3 chooses
+SONG (everything below) or LOOP A–D (the music now into one part, by default the next free one).
+Type a name, then OCT+ saves. A destination with music asks first: SONG **OVERWRITE PROJECT n?**;
+LOOP one question, **LOOP TO PROJECT nB**: OCT+ KEEP (only that part written, the rest and the
+arrangement stay), OCT− CLEAR (that part, the other parts and the arrangement cleared), any other
+button cancels. OCT- cancels either screen. Stop playback before saving.
 
 The copy includes:
 

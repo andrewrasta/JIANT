@@ -20,7 +20,7 @@ static int32_t sw_l[CTL], sw_r[CTL];                    /* (SWARM) its own block
 static uint8_t sw_on;
 enum { AIN_IN1, AIN_IN2, AIN_SUM, AIN_ST, AIN_SW, AIN_N };   /* (SWARM: the drone of the surroundings) */
 static const char *const N_AIN_SRC[] = {"IN 1", "IN 2", "1+2", "STEREO", "SWARM"};
-static const char *const N_AIN_PLAY[] = {"THRU", "KEYS", ">T1", ">T2", ">T3", ">T4", ">T5", ">T6"};   /* (SWARM: its notes to a track) */
+/* (V10.8.72) N_AIN_PLAY: core.h PNE (packed, str_nth) */   /* (SWARM: its notes to a track) */
 static const int16_t SW_FULL[P_COUNT] = {[P_E4] = 127};   /* (SWARM's fill: WIDTH whole, DIST none) */
 static int16_t ain_gg[NTRK];                             /* GATE's gain now, Q15 */
 static uint8_t ain_upd[NTRK];                            /* this block's GATE not yet stepped (ain_block) */
@@ -282,7 +282,7 @@ static __attribute__((noinline)) void sw_step(const track_t *t, const int32_t *m
 /* (V10.6v) a device's family from its advertisement (p: the header, the address, then its AD structures, n bytes in all):
  * the manufacturer's id (AD 0xFF), else its appearance (AD 0x19); 0 none known. (Only ever from the radio's interrupt,
  * bt_air_tap, the segment's own code: in the Bluetooth segment) */
-static BTAPP_FN uint32_t sw_family(const uint8_t *p, uint32_t n)
+static BTAPP_FN_IMG uint32_t sw_family(const uint8_t *p, uint32_t n)
 {
     uint32_t i = 8, l, ty, v;
     while (i + 3u < n && (l = p[i]) != 0u && i + 1u + l <= n) {
@@ -299,7 +299,7 @@ static BTAPP_FN uint32_t sw_family(const uint8_t *p, uint32_t n)
 /* (V10.6v) a new device's timbre from its bytes (d->w) and its family (sw_family): shape, FM ratio, depth, tone; the knobs
  * PLUCK FM IMAGE DRIFT to glide somewhere else (sw_kt: ain_swarm). (The radio's interrupt alone: in the Bluetooth segment,
  * as sw_family) */
-static BTAPP_FN void sw_timbre(struct sw_dev *d, const uint8_t *p, uint32_t n)
+static BTAPP_FN_IMG void sw_timbre(struct sw_dev *d, const uint8_t *p, uint32_t n)
 {
     static BTAPP_RO const uint8_t KR[4] = {48, 40, 48, 32};   /* (how far: PLUCK FM IMAGE DRIFT) */
     uint32_t i, h = d->id * 2654435761u, f = sw_family(p, n), r = sw_rnd ^ h;
@@ -315,7 +315,7 @@ static BTAPP_FN void sw_timbre(struct sw_dev *d, const uint8_t *p, uint32_t n)
     d->tn = (uint8_t)(f ? fa[3] + (h >> 16 & 63u) : 40u + (h >> 16) % 200u);
     d->in = 0;
 }
-static BTAPP_FN void sw_moved(struct sw_dev *d, uint32_t lv)
+static BTAPP_FN_IMG void sw_moved(struct sw_dev *d, uint32_t lv)
 {
     uint32_t dl = (lv > d->lv ? lv - d->lv : d->lv - lv) * 24u + d->mv;
     d->mv = (uint8_t)(dl > 255u ? 255u : dl);

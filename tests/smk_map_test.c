@@ -31,6 +31,13 @@ static uint8_t fx_lowcut;
 static uint32_t palette_from_stored(uint32_t v) { return v; }
 static void palette_set(uint32_t p) { (void)p; }
 #include "../firmware/src/panel.c"
+/* (V10.8.92) B_NAME / E_NAME packed, "a\0b\0..." (libc.c str_nth): the n-th name */
+static const char *pk_nth(const char *s, uint32_t n)
+{
+    while (n--)
+        s += strlen(s) + 1u;
+    return s;
+}
 #include "../firmware/src/smk_map.h"
 /* what smk_kb.c needs: seq.c's key path, as stand-ins that record */
 #define NTRK 6
@@ -132,7 +139,7 @@ int main(void)
           panel.magic == PANEL_MAGIC && PANEL_MAGIC == 0x504E5337u);
     for (i = 0; i < sizeof WANT / sizeof WANT[0]; i++) {
         uint32_t id = panel.btn[WANT[i].label];
-        ok &= id < FM1_NBTN && !strcmp(PRINTED[id], WANT[i].smk) && !strcmp(B_NAME[WANT[i].label], WANT[i].smk);
+        ok &= id < FM1_NBTN && !strcmp(PRINTED[id], WANT[i].smk) && !strcmp(pk_nth(B_NAME, WANT[i].label), WANT[i].smk);
         used |= 1u << id;
     }
     check("the 14 FM-1 functions on their printed SMK buttons (PATCH HOME, PARA EDIT, CHORD ENV, NOTE REPEAT LFO, BT SAVE)",
@@ -142,9 +149,9 @@ int main(void)
           panel_btn_of(SMK_BTN_FADER_BANK) == NB && panel.btn[B_OCTDN] == FM1_BTN_OCT_DOWN && panel.btn[B_OCTUP] == FM1_BTN_OCT_UP);
     check("K2 SELECT (encoder 1), K3 ALGORITHM (2), K4 PRESETS (3), K5..K8 KNOB 1..4 (4..7), clockwise +",
           panel.enc[EN_SELECT] == 1 && panel.enc[EN_ALGO] == 2 && panel.enc[EN_PRESET] == 3 && panel.enc[EN_K1] == 4 &&
-          panel.enc[EN_K2] == 5 && panel.enc[EN_K3] == 6 && panel.enc[EN_K4] == 7 && !strcmp(E_NAME[EN_SELECT], "K2") &&
-          !strcmp(E_NAME[EN_ALGO], "K3") && !strcmp(E_NAME[EN_PRESET], "K4") && !strcmp(E_NAME[EN_K1], "K5") &&
-          !strcmp(E_NAME[EN_K4], "K8") && panel.dir[0] == 1 && panel.dir[6] == 1);
+          panel.enc[EN_K2] == 5 && panel.enc[EN_K3] == 6 && panel.enc[EN_K4] == 7 && !strcmp(pk_nth(E_NAME, EN_SELECT), "K2") &&
+          !strcmp(pk_nth(E_NAME, EN_ALGO), "K3") && !strcmp(pk_nth(E_NAME, EN_PRESET), "K4") && !strcmp(pk_nth(E_NAME, EN_K1), "K5") &&
+          !strcmp(pk_nth(E_NAME, EN_K4), "K8") && panel.dir[0] == 1 && panel.dir[6] == 1);
     for (i = 0, k = 0; i < NE; i++)
         k |= panel.enc[i] == SMK_ENC_MASTER;
     check("K1 (encoder 0) is no panel role: the MASTER, a virtual pot from 724, 24 a detent",

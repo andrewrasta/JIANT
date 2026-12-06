@@ -379,7 +379,8 @@ static __attribute__((noinline)) void dx_run_fx(const dx_lane_t *L, dx_voice_t *
     }
     ng = q[DXP_NOISE] * 258;
     og = ((32767 - ng) * 11) >> 4;                       /* (x 11 / 16: about the DRUM kits' level) */
-    ng = (ng * 11) >> 4;
+    ng = (ng * 7965) >> 14;                             /* (V10.8.85: x 11 / 16 and the noise's 1/sqrt2, below, here:
+                                                         * out of its loop, its rounding paid with that) */
     cw = wave == DXW_METAL && ln == DV_BELL;             /* (V10.6q) the cowbell: the CMOS one (below), its band on its
                                                           * pitch, between its two squares (its COLOR the timbre) */
     cx = cw ? clamp(((p16 - 360) * 19 >> 8) + 4, 0, 113) : q[DXP_COLOR] + (!ln << 5);   /* (the filter's cutoff, as a
@@ -485,11 +486,12 @@ static __attribute__((noinline)) void dx_run_fx(const dx_lane_t *L, dx_voice_t *
         ck = flt == DXF_LP ? 0 : flt == DXF_BP ? -4096 : kd;
         cv = flt == DXF_LP ? -1 : flt == DXF_BP ? 0 : 1;
         for (i = 0; i < n; i++, gn += dgn) {
-            int32_t r = mulq15((((int32_t)noise32(&rng) >> 17) * 23170) >> 15, gn >> 8) + ((y[i] & mt) >> 1), v3 = r - ic2, v1, v2;
-                                                         /* (+-11585: 1/sqrt2, half rate: the same power in half the
+            int32_t r = mulq15((int32_t)noise32(&rng) >> 17, gn >> 8) + ((y[i] & mt) >> 1), v3 = r - ic2, v1, v2;
+                                                         /* (1/sqrt2 in ng, half rate: the same power in half the
                                                           * band, +3 dB; its gain before the filter, V10.6q) */
-            v1 = (c.a1 * ic1 + c.a2 * v3) >> 13;
-            v2 = ic2 + ((c.a2 * ic1 + c.a3 * v3) >> 13);
+            v1 = (c.a1 * ic1 + c.a2 * v3 + 4096) >> 13;   /* (V10.8.85: rounded; floored, a low band's states drifted
+                                                          * to a DC, +110 under a tom, a step when its hit ended) */
+            v2 = ic2 + ((c.a2 * ic1 + c.a3 * v3 + 4096) >> 13);
             ic1 = clamp(2 * v1 - ic1, -150000, 150000);
             ic2 = clamp(2 * v2 - ic2, -150000, 150000);
             y[i] = (y[i] & ~mt) + clamp(((r & mr) - ((ck * v1) >> 12) - cv * v2) << 1, -32767, 32767);

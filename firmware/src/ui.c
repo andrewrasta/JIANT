@@ -24,7 +24,10 @@ static int song_save_as(uint32_t target, const char *name);
 static int song_draft_begin(void);
 static int song_erase_parts(uint32_t target, uint32_t parts);
 static void song_poll(void);
-static uint8_t song_save_loop;
+static uint8_t song_save_loop;                         /* SAVE's SCOPE (NAME's KNOB 3): 0 SONG, 1..4 LOOP into part A..D;
+                                                        * | SSL_CLEAR for the save alone: the destination's rest cleared */
+#define SSL_PART(v) (((uint32_t)(v) & 7u) - 1u)        /* (a LOOP's part 0..3) */
+#define SSL_CLEAR 0x10u
 static void song_name(char *b);
 static uint8_t song_save_target __attribute__((section(".pool")));                   /* destination picker: never opens the project */
 static void panel_setup(void);
@@ -35,11 +38,15 @@ static void undo_mark(void);                    /* (0.6.21) project.c: the music
 static int trackgen_ok(const track_t *t);
 static void trackgen_knob(uint32_t k,int32_t s);
 static void trackgen_cards(void);
-static void trackgen_make(void);
+static void trackgen_make(uint32_t lo, uint32_t cnt);
 static void system_init(void);                  /* (0.6.40) project.c: INIT SYSTEM */
 static int project_clear(void);                 /* (V10.7.22) project.c: CLEAR PROJECT */
 static int undo_do(void);                       /* .. back (and again: forward) */
-static uint8_t undo_ok;
+static uint8_t undo_ok;                         /* (V10.8.52) 2: undo_st[0] is part undo_sv & 3's stored music before
+                                                 * SAVE + C4 (bit 7 a draft, 2..6 the project) */
+static void section_store(uint32_t s);
+static void section_keep(uint32_t s);           /* (song_main.c) */
+static uint8_t undo_sv __attribute__((section(".pool"))), sv_ok __attribute__((section(".pool")));                  /* sv_ok: the parts said YES to (OVERWRITE A?) in this project */
 static int project_used(uint32_t slot);
 static int project_erase(uint32_t slot);       /* (V10.17) SAVE > PART SLOTS > ERASE */
 static uint32_t lib_scan(uint32_t n, char *b);           /* (0.8.5) project.c: SAVE > LIBRARY's tiles */
@@ -212,6 +219,11 @@ static void prefs_update(void)
         ui_prefs &= (uint8_t)~PREF_LARGE;
         favorites.factory[15][28] = (uint8_t)((favorites.factory[15][28] & ~0x33u) | 0x11u);   /* (ui_rec_prefs, below) */
         prefs_rev = 6u;
+        settings_save();
+    }
+    if (prefs_rev < 7u) {                              /* (WAVE) its stars in TRIO's retired row: what TRIO left there gone */
+        memset(favorites.factory[ENGI_TRIO], 0, 4u);   /* (favorites.c fav_row) */
+        prefs_rev = 7u;
         settings_save();
     }
 }
@@ -403,7 +415,7 @@ static uint16_t val_col(uint32_t c) { return c == ui.hot_col && ui.hot_t ? T_ACC
 enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PAT,
        CF_DEL_ROW, CF_CLEAR_SONG, CF_INIT_SOUND, CF_CLEAR_MOTION, CF_ERASE_USER, CF_CLEAR_PFX,
        CF_RECALL_SOUND, CF_CLEAR_ALL, CF_DICE_ALL, CF_INIT_SYS, CF_DICE_SOUND, CF_DICE_SEQ, CF_DICE_LFO,
-       CF_DICE_FX, CF_CPU_TEST, CF_MUT_BACK, CF_LIVE_COMMIT, CF_ERASE_SECT, CF_OVR_SONG, CF_ERASE_SONG, CF_CLEAR_COMP };   /* ui.confirm: TOOLS' clears; (0.6.21) HOME + SELECT:
+       CF_DICE_FX, CF_CPU_TEST, CF_MUT_BACK, CF_LIVE_COMMIT, CF_ERASE_SECT, CF_OVR_SONG, CF_ERASE_SONG, CF_CLEAR_COMP, CF_STORE_SECT };   /* ui.confirm: TOOLS' clears; (0.6.21) HOME + SELECT:
                                    * everything diced; (0.6.65) EDIT + SELECT: keep the diced sound?; (0.6.67) SEQ / LFO / FX + SELECT:
                                    * keep the diced sequence / LFO / effects?;
                                    * SAVE over a used slot; a pattern over the user's steps;
@@ -432,7 +444,15 @@ static const uint8_t SCR_CODE[5] = {0, 2, 1, 4, 7};    /* the stored byte of NEV
 static const uint8_t SCR_DEC[8] = {0, 2, 1, 0, 3, 0, 0, 4};   /* .. and back (3: 1.1.5's NEVER; 5, 6 unknown) */
 #define SCR_EAT_MS 300u
 static const uint8_t SCR_MIN[5] = {0, 5, 15, 30, 60};  /* NEVER, minutes */
-enum { SCR_ON, SCR_OFF, SCR_WAKE, SCR_SLPOUT, SCR_SHOW };
+enum { SCR_ON, SCR_OFF, SCR_WAKE, SCR_SLPOUT, SCR_SHOW, SCR_VIS };   /* (V10.8.56) SCR_VIS: the screensaver drawn */
+/* (V10.8.56, the owner) MENU > DISPLAY > SAVER: after this long with no panel input HOME > VISUAL's figure, a new one,
+ * the whole screen, moving with the music (ui_draw.c vis_full), before SCREEN OFF's dark if that comes later; the first
+ * press, key or turn only brings the page back (swallowed as SCREEN OFF's wake). OFF 1 3 5 10 MIN, 3 the default: bits 4-6
+ * of a byte the teaching hints' counts once used (their small counts left 0 there: 3 MIN), stored ^ 2 (menu_items.c) */
+#define vis_scr (favorites.factory[15][12])
+#define lcd_pnl (favorites.factory[15][15])  /* (V10.8.63) MENU > DISPLAY > PANEL: bits 0-1, 0 AUTO (every older record), 1 A, 2 B */
+static const uint8_t VIS_MIN[8] = {0, 1, 3, 5, 10, 3, 3, 3};
+static void vis_new(int say);
 static struct {
     uint8_t st;                  /* SCR_*: SCR_WAKE asked, SCR_SLPOUT sent, SCR_SHOW the frame that redraws */
     uint8_t eat;                 /* the wake gesture: panel input swallowed (ui_input) */
@@ -453,6 +473,10 @@ static void scr_wake(void)
 {
     if (scrn.st == SCR_OFF)
         scrn.st = SCR_WAKE;
+    if (scrn.st == SCR_VIS) {                          /* (V10.8.56) the saver: the page back at once */
+        scrn.st = SCR_ON;
+        ui.force = 1;
+    }
     scrn.eat = 1;
 }
 static void scr_wake_now(void)                         /* main.c: the crash screen, UPDATE, UBOOT */
@@ -494,15 +518,24 @@ static int scr_input(uint32_t pressed, uint32_t notes)
 /* ui_draw, every frame: 1 = draw it */
 static int scr_frame(void)
 {
-    uint32_t lim = SCR_MIN[scr_get()] * 60000u;
+    uint32_t lim = SCR_MIN[scr_get()] * 60000u, vl = VIS_MIN[((vis_scr >> 4) ^ 2u) & 7u] * 60000u;
+    int32_t el = (int32_t)(fm1_ms - scrn.idle);       /* (signed: robust to a wrap) */
     if (ui.confirm || ui.uboot || seq_counting()) {    /* (never dark under these) */
         scrn.idle = fm1_ms;
-        if (scrn.st == SCR_OFF)
+        if (scrn.st == SCR_OFF || scrn.st == SCR_VIS)
             scr_wake();
+        el = 0;
     }
     switch (scrn.st) {
     case SCR_ON:
-        if (!lim || (int32_t)(fm1_ms - scrn.idle) < (int32_t)lim)   /* (signed: robust to a wrap) */
+    case SCR_VIS:
+        if (scrn.st == SCR_ON && vl && el >= (int32_t)vl && (!lim || vl < lim) && !ui.menu && bt_hw_seg()) {   /* (V10.8.56) the saver */
+            scrn.st = SCR_VIS;
+            scrn.eat = 1;
+            kb_asleep = 1;
+            vis_new(0);
+        }
+        if (!lim || el < (int32_t)lim)
             return 1;
         lcd_power(0);
         scrn.st = SCR_OFF;
@@ -685,17 +718,22 @@ static uint32_t page_first(uint32_t fam)
  *         large (COMP COMP 2); PHRASES (PRESETS' pattern loader) and SONG read as PATTERN, CHANCE as STEP
  *   SAVE  (V10.2) SONG (TIMELINE ARRANGE PARTS CLIPS), PROJECT (PART SLOTS PROJECTS: the PROJECT page's KNOB 1 the part or
  *         the project), SOUND (USER PRESETS)
- *   FX    TRACK (SENDS DIST AUTO PAN), BUSES, the effects (ui.fxmod: the module shown last, BUSES' tile lit) */
-static int lens_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_SEQ; }
-static int save_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_SAVE; }
+ *   FX    TRACK (SENDS DIST AUTO PAN OTT), BUSES, the effects (ui.fxmod: the module shown last, BUSES' tile lit) */
+static __attribute__((noinline)) int fam_on(uint32_t f) { return !ui.home && !page_over && PAGES[ui.page].fam == f; }   /* (V10.8.71,
+                                                         * as JIANT BYTE, flash: one for lens_on save_on fx_on) */
+static int lens_on(void) { return fam_on(FAM_SEQ); }
+static int save_on(void) { return fam_on(FAM_SAVE); }
 static void page_entered(void);
+static uint32_t lz_hint_ms __attribute__((section(".pool")));   /* (V10.8.54) the page entered at: its OCT+ hint (ui_draw.c lz_hint) */
+static uint8_t seq_tip_n __attribute__((section(".pool")));   /* (V10.8.76) SEQ's PRESETS tip said, this power-on (page_entered) */
+static int seq_roll_view(const page_t *pg);        /* (ui_graph.c) */
 static void page_flash(void);
 #define FX_NMOD 6u
 static const char *const FX_MOD[FX_NMOD] = {"DELAY", "REVERB", "CHORUS", "SLICER", "PUNCH IN", "MASTER"};   /* (snd2: MASTER */
-static const char *const FX_MHEAD[FX_NMOD] = {"DLY", "REVERB", "CHORUS", "SLICER", "PUNCH IN", "MASTER"};   /* last) its first page */
-static const uint8_t FX_MN[FX_NMOD] = {3, 2, 1, 4, 1, 3};   /* its pages, one after another in PAGES (snd8: MASTER, TAPE; p9 EQ) */
+static const char FX_MHEAD[] = "DLY\0" "REVERB\0" "CHORUS\0" "SLICER\0" "PUNCH IN\0" "MASTER";   /* (V10.8.71: packed, str_nth) */   /* last) its first page */
+static const uint8_t FX_MN[FX_NMOD] = {3, 3, 1, 4, 1, 3};   /* (V10.8.74: REVERB's GATE) */   /* its pages, one after another in PAGES (snd8: MASTER, TAPE; p9 EQ) */
 static int page_visible(uint32_t i);
-static int fx_on(void) { return !ui.home && !page_over && PAGES[ui.page].fam == FAM_FX; }
+static int fx_on(void) { return fam_on(FAM_FX); }
 static uint32_t fx_page(const char *title)
 {
     uint32_t i;
@@ -706,10 +744,10 @@ static uint32_t fx_page(const char *title)
 }
 static int32_t fx_trk_k(uint32_t i)                     /* page i's place among TRACK's pages, -1 none */
 {
-    static const char *const FX_TRK[3] = {"FX", "DIST", "AUTO PAN"};
+    static const char FX_TRK[] = "FX\0" "DIST\0" "AUTO PAN\0" "OTT";   /* (V10.8.71: OTT; packed, str_nth) */
     uint32_t k;
-    for (k = 0; k < 3u; k++)
-        if (PAGES[i].fam == FAM_FX && str_eq(PAGES[i].title, FX_TRK[k]))
+    for (k = 0; k < 4u; k++)
+        if (PAGES[i].fam == FAM_FX && str_eq(PAGES[i].title, str_nth(FX_TRK, (unsigned)(k))))
             return (int32_t)k;
     return -1;
 }
@@ -717,15 +755,15 @@ static uint32_t fx_mod_of(uint32_t i)                   /* an effect page's modu
 {
     uint32_t m, f;
     for (m = 0; m < FX_NMOD; m++) {
-        f = fx_page(FX_MHEAD[m]);
+        f = fx_page(str_nth(FX_MHEAD, (unsigned)(m)));
         if (i >= f && i < f + FX_MN[m])
             return m;
     }
     return ui.fxmod % FX_NMOD;
 }
-static uint32_t fx_mod_k(uint32_t i) { return i - fx_page(FX_MHEAD[fx_mod_of(i)]); }   /* .. its place in it */
+static uint32_t fx_mod_k(uint32_t i) { return i - fx_page(str_nth(FX_MHEAD, (unsigned)(fx_mod_of(i)))); }   /* .. its place in it */
 static uint32_t fx_mod_n(uint32_t m) { return FX_MN[m % FX_NMOD]; }
-static int fx_mod_ok(uint32_t m) { return page_visible(fx_page(FX_MHEAD[m % FX_NMOD])); }   /* (LOAD ECO: no CHORUS, SLICER) */
+static int fx_mod_ok(uint32_t m) { return page_visible(fx_page(str_nth(FX_MHEAD, (unsigned)(m % FX_NMOD)))); }   /* (LOAD ECO: no CHORUS, SLICER) */
 
 /* (0.8.5) a lens page shown (every section's, the menu's, a layer's map): the mock-up's layout, its tabs and breadcrumb */
 static int name_on(void);                               /* (ui_name.c: NAME keeps its own layout) */
@@ -784,9 +822,20 @@ static void ui_say(const char *a, const char *b)
 }
 
 static void ui_message(const char *s) { ui_say(s, ""); }
+/* (V10.8.56) HOME > VISUAL / the saver: a new figure (its seed), said on OCT+ */
+static void vis_new(int say)
+{
+    char b[8];
+    vis_seed = (uint16_t)((fm1_ms * 2654435761u >> 16) % 9999u + 1u);
+    fmt_int(b, vis_seed);
+    if (say)
+        ui_say("VISUAL #", b);
+    ui.force = 1;
+}
 /* (V10.7.10, users read "NO SEG" as nothing) the Bluetooth segment (flash 0xEA000: Bluetooth, GEN, the songs' saving,
- * USB HOST, ..., bt_hw.c) missing or another build's: what to do, in two messages (the header's width) */
-#define SEG_MISS "BLUETOOTH PART MISSING"
+ * USB HOST, ..., bt_hw.c) missing or another build's: what to do, in two messages (the header's width). (seg2) Or the
+ * second code segment (flash 0xC8000, seg2.c: the editor's commands, GEN's generators): "FLASH PART" for either */
+#define SEG_MISS "FLASH PART MISSING"
 static void seg_missing(void)
 {
     ui_say(SEG_MISS, "");
@@ -798,7 +847,8 @@ static void seg_missing(void)
  * DRUM hits, accents and lane modes, the components), their parameter locks by offset; n 0: empty (the footer's [n]) */
 #define CLIP_LOCKS MOTION_MAX
 static struct {
-    uint8_t n, drum, nl, engine;                           /* steps held, from a DRUM track, locks held */
+    uint8_t n, drum, nl, engine, lo;                       /* steps held, from a DRUM track, locks held; (V10.8.50) where
+                                                           * they were copied from (DUP) */
     step_t st[NSTEP];
     struct { uint8_t off, id; int16_t v; } lk[CLIP_LOCKS];
 } clip;
@@ -883,6 +933,7 @@ static void page_entered(void)
     br_armed = 0;
     if (pg->graph == GR_SLOTS && !song_draft) song_save_target = song_cur;   /* (PROJECTS: this project picked first) */
     ui.knob_ms = fm1_ms;                         /* (0.9.0) HUD: the knob row whole again on a new page */
+    lz_hint_ms = fm1_ms;                         /* (V10.8.54) its OCT+ gestures said in the footer */
     if (!ui.home && pg->fam == FAM_FX && fx_trk_k(ui.page) < 0 && pg->graph != GR_BUSES)
         ui.fxmod = (uint8_t)fx_mod_of(ui.page);  /* (FX: the effect shown, BUSES' tile lit) */
     if (!ui.home && pg->graph == GR_EVENTS)      /* AUTO LIST: + ADD LOCK on the SEQ cursor's step */
@@ -894,6 +945,22 @@ static void page_entered(void)
     ui.hot_t = 0;                                /* clear the previous page's emphasis */
     ui.act = pg->graph == GR_USER ? 4u : 0u;     /* the save screen is ready for OCT+ */
     ui.force = 1;
+    if (song.seq_mode && seq_roll_view(pg) && TSEL->p[P_SLEN] > 16 && seq_tip_n < 3u) {   /* (V10.8.76, the owner: "un
+                                                 * cartelito cuando ponés SEQ") a SEQ page with the 16-step window, LEN
+                                                 * over 16: the knob that moves it said, the window shown; the first 3
+                                                 * entries a power-on (PRESETS: "BAR 2/4  STEP 17" as it moves) */
+        char b[24], *p;
+        int32_t n = TSEL->p[P_SLEN], s = (int32_t)ui.bank * 16;
+        seq_tip_n++;
+        fmt_int(b, s + 1);
+        p = b + str_len(b);
+        *p++ = '-';
+        fmt_int(p, s + 16 < n ? s + 16 : n);
+        p += str_len(p);
+        str_cpy(p, " OF ", 5);
+        fmt_cat(p, n);
+        ui_say("PRESETS: STEPS ", b);
+    }
 }
 
 static int step_on(const step_t *st) { return st->time == ST_NOTE && (st->n || st->hit); }
@@ -915,19 +982,21 @@ static void rate_name(const track_t *t, uint32_t n, char *b)
     static const uint8_t BASE[10] = {4, 8, 16, 32, 0, 0, 2, 1, 0, 0};   /* N_DIV: 1/4 1/8 1/16 1/32 8T 16T 1/2 1/1 2BAR 4BAR */
     uint32_t d = (uint32_t)clamp(t->p[P_SDIV], 0, 9), base = BASE[d], v = 0;
     const char *tr = "";
-    if (n == 1u && (d == 4u || d == 5u)) { str_cpy(b, N_DIV[d], 8); return; }   /* (8T 16T; a bar DIV x1) */
+    if (n == 1u && (d == 4u || d == 5u)) { str_cpy(b, str_nth((const char *)N_DIV, d), 8); return; }   /* (8T 16T; a bar DIV x1) */
     if (base && (n == 1u || n == 2u || n == 4u || n == 8u)) v = base * n;
     else if (base && (n == 3u || n == 6u)) { v = base * n * 2u / 3u; tr = "T"; }
     if (!v || v > 64u) { b[0] = 'x'; fmt_int(b + 1, (int32_t)n); return; }   /* (past 1/64: "x6") */
-    fmt_int(b, (int32_t)v); str_cpy(b + str_len(b), tr, 2);
+    fmt_int(b, (int32_t)v); str_cat(b, tr, 2);
 }
 /* (0.9.9-seq2d) SEQ > COMP / COMP 2: the step's C1 / C2 as ACTION LENGTH CONDITION VALUE (core.h CA_* CC_*) */
 /* (gen3) the names short, each read whole on its card: the value's M where it fits with its unit (COMP's 49 px), else S
  * (ui_test test_comp_cards: every value of every knob, every page) */
-static const char *const CA_NAMES[CA_N + 1u] = {"OFF", "ARP", "SEQ", "OCT+", "OCT-", "RATCHET", "STUTTER", "MUTE", "TRANS",
-                                                "RANDOM", "FILL", "RAMP", "SOUND", "BEND", "SHIFT", "CHORD", "TRIG"};
-static const char *const CC_NAMES[CC_NM] = {"ALWAYS", "25%", "50%", "75%", "1ST", "!1ST", "FILL", "!FILL", "PRE",
-                                            "!PRE", "NEI", "!NEI", "ELSE"};
+static const char CA_NAMES[] =   /* (V10.8.69: packed, str_nth; was a table of pointers) */
+    "OFF\0" "ARP\0" "SEQ\0" "OCT+\0" "OCT-\0" "RATCHET\0" "STUTTER\0" "MUTE\0" "TRANS\0" "RANDOM\0" "FILL\0"
+    "RAMP\0" "SOUND\0" "BEND\0" "SHIFT\0" "CHORD\0" "TRIG";
+static const char CC_NAMES[] =   /* (V10.8.69: packed, str_nth; was a table of pointers) */
+    "ALWAYS\0" "25%\0" "50%\0" "75%\0" "1ST\0" "!1ST\0" "FILL\0" "!FILL\0" "PRE\0" "!PRE\0" "NEI\0" "!NEI\0"
+    "ELSE";
 #define CCL_NM 135u                                     /* N:M, M 2..16, N 1..M */
 #define CCL_N (CC_NM + 2u * CCL_NM)                     /* KNOB 3's list: the thirteen, the N:Ms, the !N:Ms */
 /* the COMP pages one after another: COMP (the step's C1), COMP 2 (its C2): which this is (0..1) */
@@ -966,7 +1035,7 @@ static void cond_at(uint32_t i, uint32_t *c, uint32_t *nm)
 static void cond_name(uint32_t c, uint32_t nm, char *b)
 {
     uint32_t k = 0;
-    if (c < CC_NM) { str_cpy(b, CC_NAMES[c], 8); return; }
+    if (c < CC_NM) { str_cpy(b, str_nth(CC_NAMES, c), 8); return; }
     if (c == CC_NNM) b[k++] = '!';
     fmt_int(b + k, (int32_t)CNM_N(nm));
     k = str_len(b); b[k++] = ':';
@@ -1012,59 +1081,79 @@ static uint32_t comp_vat(uint32_t a, uint32_t i)
 }
 static void rate_name(const track_t *t, uint32_t n, char *b);
 /* KNOB 4's column: its label, value, unit */
+static const char ENT_ORD[] = "UP\0" "DOWN\0" "UP-DN\0" "RND";   /* (ARP's ORDER, ui_input.c's entry's too; V10.8.78: packed) */
+static const char GRID_HIT[] = "--\0" "ON\0" "x2\0" "x4\0" "x8\0" "SHORT\0" "GHOST\0" "FLAM";   /* (0.8.5) the grid's HIT of a
+                                                     * lane: --, ON, then its modes; SOUND's from 5 (V10.8.78: packed) */
 static void comp_vname(const track_t *t, const step_t *s, uint32_t a, uint32_t v, char *lb, char *val, char *un)
 {
-    static const char *const ORD[4] = {"UP", "DOWN", "UP-DN", "RND"};
-    static const char *const DEC[3] = {"FLAT", "FADE", "RISE"};
-    static const char *const HIT[3] = {"SHORT", "GHOST", "FLAM"};
+    static const char DEC[] = "FLAT\0" "FADE\0" "RISE";   /* (V10.8.78: packed, str_nth) */
     int32_t m;
+    const char *L = 0, *V = 0, *U = 0;
     lb[0] = val[0] = un[0] = 0;
     switch (a) {
     case CA_ARP:
         str_cpy(lb, v & CV_ARP_SCALE ? "SCALE " : "NOTES ", 8);
         fmt_int(lb + 6, v & CV_ARP_SCALE ? CP_DEGS[CP_RNG(v)] : (int32_t)CP_RNG(v) + 1);
-        str_cpy(val, ORD[CP_ORD(v)], 8);               /* (gen3: ui_draw.c comp_value says DOWN UP-DN as DN UD) */
+        V = str_nth(ENT_ORD, (unsigned)CP_ORD(v));     /* (gen3: ui_draw.c comp_value says DOWN UP-DN as DN UD) */
         rate_name(t, CP_RATES[CP_RATE(v) % CP_NRATE], un);
         break;
-    case CA_SEQ: str_cpy(lb, "FROM", 8); fmt_int(val, (int32_t)(v & 63u) + 1); str_cpy(un, v & CV_SEQ_BOUNCE ? "PING" : "LOOP", 8); break;
-    case CA_OCTU: case CA_OCTD: str_cpy(lb, "OCTAVES", 8); fmt_int(val, (int32_t)(v % 3u) + 1); break;
-    case CA_RATCH: str_cpy(lb, "RATE", 8); val[0] = 'x'; fmt_int(val + 1, (int32_t)CV_RAT_HITS(v)); str_cpy(un, DEC[CV_RAT_DEC(v)], 8); break;
-    case CA_STUT: str_cpy(lb, "EVERY", 8); fmt_int(val, (int32_t)(v % 4u) + 1); str_cpy(un, v % 4u ? "STEPS" : "STEP", 8); break;
-    case CA_MUTE: str_cpy(lb, "MODE", 8); str_cpy(val, v ? "CUT" : "MUTE", 8); break;
+    case CA_SEQ: L = "FROM"; m = (int32_t)(v & 63u); U = v & CV_SEQ_BOUNCE ? "PING" : "LOOP"; goto num;
+    case CA_OCTU: case CA_OCTD: L = "OCTAVES"; m = (int32_t)(v % 3u); goto num;
+    case CA_RATCH: L = "RATE"; val[0] = 'x'; fmt_int(val + 1, (int32_t)CV_RAT_HITS(v)); U = str_nth(DEC, (unsigned)CV_RAT_DEC(v)); break;
+    case CA_STUT: L = "EVERY"; m = (int32_t)(v % 4u); U = m ? "STEPS" : "STEP"; goto num;
+    case CA_MUTE: L = "MODE"; V = v ? "CUT" : "MUTE"; break;
     case CA_TRANS:
-        str_cpy(lb, "MOVE", 8); m = CV_TR_MOVE(v);
-        val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m);
-        if (CV_TR_RANGE(v) > 1u) { un[0] = 'R'; fmt_int(un + 1, (int32_t)CV_TR_RANGE(v)); } else str_cpy(un, "FIX", 8);
+        L = "MOVE"; m = CV_TR_MOVE(v);
+        if (CV_TR_RANGE(v) > 1u) { un[0] = 'R'; fmt_int(un + 1, (int32_t)CV_TR_RANGE(v)); } else U = "FIX";
+        goto sgn;
+    case CA_RAND: L = "RANGE"; m = (int32_t)(v % 7u); U = "DEG";
+    num:                                               /* (V10.8.78: VALUE 1.., one copy) */
+        fmt_int(val, m + 1);
         break;
-    case CA_RAND: str_cpy(lb, "RANGE", 8); fmt_int(val, (int32_t)(v % 7u) + 1); str_cpy(un, "DEG", 8); break;
     case CA_LOCK: {                                    /* (V10.7.59) FILL: BANK, its name (a kit's / a synth's), STAIR xN */
-        static const char *const DB[8] = {"SNARE", "TOMS", "HATS", "KICK", "CLAPS", "BREAK", "RIM", "MIX"};
-        static const char *const SB[8] = {"ROLL", "UP", "DOWN", "OCTAVE", "TRIPLET", "FADE", "RANDOM", "RISE"};
-        str_cpy(lb, "BANK", 8);
-        if (v < 8u) str_cpy(val, t->engine == ENGI_DRUM ? DB[v] : SB[v], 8);
-        else if (v == 8u) str_cpy(val, "RANDOM", 8);
-        else { str_cpy(val, "STAIR", 8); un[0] = 'x'; fmt_int(un + 1, (int32_t)(v - 8u)); }
+        static const char DB[] = "SNARE\0" "TOMS\0" "HATS\0" "KICK\0" "CLAPS\0" "BREAK\0" "RIM\0" "MIX";   /* (V10.8.71: packed, str_nth) */
+        static const char SB[] = "ROLL\0" "UP\0" "DOWN\0" "OCTAVE\0" "TRIPLET\0" "FADE\0" "RANDOM\0" "RISE";   /* (V10.8.71: packed, str_nth) */
+        L = "BANK";
+        if (v < 8u) V = str_nth(t->engine == ENGI_DRUM ? DB : SB, (unsigned)(v));
+        else if (v == 8u) V = "RANDOM";
+        else { V = "STAIR"; un[0] = 'x'; fmt_int(un + 1, (int32_t)(v - 8u)); }
         break;
     }
-    case CA_RAMP: {                                    /* (V10.6v) FROM over its CURVE ("KNOB" "EXP"); no LOCK on the step:
-                                                         * NO LOCK (it does nothing) */
-        static const char *const CRV[CV_RAMP_NC] = {"LIN", "EXP", "LOG", "S", "STEPS", "ZIGZAG"};
-        static const char *const FR[2][3] = {{"KNOB", "HOLD", "PING"}, {"OPP", "OP HOLD", "OP PING"}};   /* (V10.7.62) its
-                                                         * END on the label (BACK: FROM alone, as before): the card's
-                                                         * value has no room for a unit beside EXP or ZIGZAG */
-        str_cpy(lb, !motion_lock_at(t, (uint32_t)(s - t->step) % NSTEP) ? "NO LOCK" : FR[CV_RAMP_OPP(v)][CV_RAMP_END(v) % 3u], 8);
-        str_cpy(val, CRV[CV_RAMP_CURVE(v)], 8);
+    case CA_RAMP: {                                    /* (V10.6v) FROM over its CURVE ("KNOB" "EXP") */
+        static const char CRV[] = "LIN\0" "EXP\0" "LOG\0" "S\0" "STEPS\0" "ZIGZAG";   /* (V10.8.71: packed, str_nth) */
+        static const char FR[] = "KNOB\0" "HOLD\0" "PING\0" "OPP\0" "OP HOLD\0" "OP PING";   /* (V10.7.62) its END on the
+                                                         * label (BACK: FROM alone, as before): the card's value has no
+                                                         * room for a unit beside EXP or ZIGZAG (V10.8.78: packed, str_nth) */
+        L = str_nth(FR, (unsigned)(CV_RAMP_OPP(v) * 3u + CV_RAMP_END(v) % 3u));   /* (V10.8.78: no NO LOCK; without one
+                                                         * it is MOD's source RAMP) */
+        V = str_nth(CRV, (unsigned)(CV_RAMP_CURVE(v)));
         break;
     }
-    case CA_SOUND: str_cpy(lb, "HIT", 8); str_cpy(val, HIT[v % 3u], 8); break;
-    case CA_CHORD: str_cpy(lb, "CHORD", 8); str_cpy(val, N_CHRD[1u + v % CD_POW], 8); break;
-    case CA_SHIFT: str_cpy(lb, "MOVE", 8); m = (int32_t)(v % 127u) - 63; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;   /* (ST as BEND: "-63 STEPS" was cut to "-.." on the card) */
-    case CA_BEND: str_cpy(lb, "BEND", 8); m = (int32_t)(v % 25u) - 12; val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m); str_cpy(un, "ST", 8); break;
+    case CA_SOUND: L = "HIT"; V = str_nth(GRID_HIT, 5u + v % 3u); break;
+    case CA_CHORD: L = "CHORD"; V = PN_AT(N_CHRD, 1u + v % CD_POW); break;
+    case CA_SHIFT: case CA_BEND:                       /* (SHIFT's ST as BEND's: "-63 STEPS" was cut to "-.." on the card) */
+        L = a == CA_SHIFT ? "MOVE" : "BEND";
+        m = a == CA_SHIFT ? (int32_t)(v % 127u) - 63 : (int32_t)(v % 25u) - 12;
+        U = "ST";
+    sgn:                                               /* (V10.8.78: the signed VALUEs, one copy) */
+        val[0] = m < 0 ? '-' : '+'; fmt_int(val + 1, m < 0 ? -m : m);
+        break;
     default: break;
     }
+    if (L) str_cpy(lb, L, 8);                          /* (V10.8.78: the labels, values and units, one copy each) */
+    if (V) str_cpy(val, V, 8);
+    if (U) str_cpy(un, U, 8);
 }
 static int keys_pg(uint32_t g) { return !ui.home && !ui.menu && !ui.confirm && !ui.layer && cur_page()->graph == g; }   /* (V10.6o) */
 static int ckeys_on(void) { return keys_pg(GR_COMP); }   /* (seq2g) */
+/* GLO > PADS (ui_pads.c, seq_pads.c): the keys the pads' on its page (a layer held: the layer's, as ever) */
+static int pads_on(void) { return !ui.home && !ui.menu && !ui.confirm && !name_on() && cur_page()->graph == GR_LIVE; }
+static void pads_frame(uint32_t notes);
+static uint32_t pads_leds(int glow);
+static void pads_knob(uint32_t slot, int32_t steps);
+static void pads_cards(void);
+static void graph_pads(void);
+static uint32_t pads_sig(void);
 /* (V10.8.8, the owner) STEP FX (COMP / COMP 2): the white keys hold a component on the track (seq.c hc_run), REC writes
  * it into the step it began on (V10.8.9: always; PRESETS picks the step, as on every SEQ page); sfx_key the one held
  * (16: none) */
@@ -1137,7 +1226,10 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
     if (s->time != ST_NOTE) {                    /* a REST or a TIE: an empty step (nothing to turn off) */
         if (!on)
             return;
-        step_clear(s);
+        s->n = s->flags = s->vel = s->hit = s->acc = 0;   /* (V10.8.78, the RAMP's tester: was step_clear, a RAMP put on
+                                                         * the empty step gone when it was held to lock it) its notes and
+                                                         * hits; its components and CHANCE kept */
+        s->lm[0] = s->lm[1] = s->lm[2] = 0;
         s->time = ST_NOTE;
     }
     grid_own(t,s, l % NLANE);
@@ -1151,8 +1243,8 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
             step_clear(s);
     }
 }
-/* (0.8.5) the grid's HIT of lane l at step i as one list: --, ON, then its modes x2 x4 x8 SHORT GHOST FLAM (0..7) */
-static const char *const GRID_HIT[LM_N + 1] = {"--", "ON", "x2", "x4", "x8", "SHORT", "GHOST", "FLAM"};
+/* (0.8.5) the grid's HIT of lane l at step i as one list (GRID_HIT, above: 0..7) */
+_Static_assert(LM_N == 7, "GRID_HIT: --, ON and the modes");
 static uint32_t grid_hit_of(const step_t *s, uint32_t l)
 {
     return (step_lanes_of(TSEL,s) >> (l % NLANE)) & 1u ? 1u + step_lmode(s, l) : 0u;
@@ -1246,8 +1338,8 @@ static __attribute__((noinline)) uint32_t lyric_pick(char *label)
 
 static void note_name(char *b, uint32_t n)
 {
-    str_cpy(b, N_NOTE[n % 12u], 4);
-    fmt_int(b + str_len(b), (int32_t)(n / 12u) - 1);
+    str_cpy(b, NOTE_NM(n % 12u), 4);
+    fmt_cat(b, (int32_t)(n / 12u) - 1);
 }
 
 /* (JIANT 0.6.51) a page (or the track) changed by hand: its name in the header (0.6.61), (0.6.64) the footer, for PF_MS, so the
@@ -1452,8 +1544,8 @@ static void pat_load_ui(track_t *t, uint32_t n)
     pat_label(n, tag, nm);
     pat_load(t, n);
     str_cpy(b, tag, sizeof b);
-    str_cpy(b + str_len(b), " ", 2);
-    str_cpy(b + str_len(b), nm, sizeof b - str_len(b));
+    str_cat(b, " ", 2);
+    str_cat(b, nm, sizeof b - str_len(b));
     ui_say("LOADED ", b);
 }
 
@@ -1481,6 +1573,7 @@ static const uint8_t *preset_order(const engine_t *e, uint32_t *n)
     if (e == &ENG_WEST) { *n = sizeof WEST_ORDER; return WEST_ORDER; }
     if (e == &ENG_FM6) { *n = sizeof FM6_ORDER; return FM6_ORDER; }
     if (e == &ENG_WHEEL) { *n = sizeof WHEEL_ORDER; return WHEEL_ORDER; }
+    if (e == &ENG_WAVE) { *n = sizeof WAVE_ORDER; return WAVE_ORDER; }
     *n = 0;
     return 0;
 }
@@ -1588,8 +1681,12 @@ static void apply_preset_to(track_t *t, uint32_t pi)
     t->p[P_VOICE] = PR_MONO(&e->presets[pi]) ? V_LEGATO : V_POLY;   /* mono presets keep the legato feel */
     if (PR_TAG(&e->presets[pi]) == PT_BASS)           /* (VEL, the owner: a bass is better even) a bass's VEL 0 %: */
         t->p[P_TVEL] = 0;                             /* every note at 100, its ACCENTs still 127 */
-    if (e == &ENG_LOFI || e == &ENG_DRUM)             /* (V10.6d) MATH: RTRG on, each note the formula from its start */
+    if (e == &ENG_LOFI || e == &ENG_DRUM) {           /* (V10.6d) MATH: RTRG on, each note the formula from its start; */
         t->p[P_LRTRG] = e == &ENG_DRUM ? km : 1;
+        t->p[P_MALGB] = e == &ENG_DRUM ? 127 : 0;     /* (byte-morph) MATH's ALGO B B01 (DRUM: TP's, as before) */
+        t->p[P_MTIME] = e == &ENG_LOFI;               /* (math-pitch) TIME LOCK (MT_LOCK): the note its pitch, not its
+                                                         * rhythm (DRUM's IMAGE: 0, as the loop above left it) */
+    }
     if (e == &ENG_FORMANT) {                          /* (0.8.5) VOICE's words: LANG, LYRIC (0: its vowels) */
         t->p[P_VLANG] = (int16_t)(e->presets[pi].xp & 3u);
         t->p[P_VLYR] = (int16_t)(e->presets[pi].xp >> 2);
@@ -1984,9 +2081,9 @@ static uint32_t preset_visible(uint32_t cur, uint32_t total, uint32_t row)
 static const param_desc_t *home_param(uint32_t k, int16_t **vp)
 {
     uint32_t id = trk_engp(TSEL)->knob[k & 3u];
-    if (home_life()) {                               /* (V10.7.62) HOME > LIFE: params.c life_v */
-        *vp = &life_v[k & 3u];
-        return &LIFE_DESC[k & 3u];
+    if (home_life() || home_vis()) {                 /* (V10.7.62) HOME > LIFE: params.c life_v; (V10.8.56) VISUAL: vis_v */
+        *vp = (home_vis() ? vis_v : life_v) + (k & 3u);
+        return (home_vis() ? VIS_DESC : LIFE_DESC) + (k & 3u);
     }
     *vp = &TSEL->p[id];
     return track_desc(TSEL, id);
@@ -2084,8 +2181,8 @@ static const char *act_name(uint32_t c)          /* column c's action (the foote
     if (cur_page()->graph == GR_LYRSTEP) return "PLACE";
     if (cur_page()->graph == GR_TRACKGEN) return "MAKE";
     if (cur_page()->graph == GR_TOOLS) {
-        static const char *const actions[] = {"CLEAR", "CLEAR", "INIT", "DELETE", "CLEAR", "INIT"};
-        return actions[c < 6u ? c : 5u];
+        static const char actions[] = "CLEAR\0" "CLEAR\0" "INIT\0" "DELETE\0" "CLEAR\0" "INIT";   /* (V10.8.71: packed, str_nth) */
+        return str_nth(actions, (unsigned)(c < 6u ? c : 5u));
     }
     if (cur_page()->graph == GR_SONG)                   /* (0.8.5) SAVE's lens: OCT+ adds a row (PLAY plays); PARTS: */
         return SONG_PARTS(cur_page()) ? "LOOP" : SONG_CLIPS(cur_page()) ? "GO" : SONG_TAKE(cur_page()) ? "NEW" : "ADD";   /* the part loops; CLIPS: the cell */
@@ -2100,6 +2197,10 @@ static const char *act_name(uint32_t c)          /* column c's action (the foote
 
 /* the picked action would do something now (OCT+ breathes): another pattern, a used slot, stopped for
  * a flash write, steps to clear */
+static int track_clearable(const track_t *t)
+{
+    return !seq_is_empty(t) || motion_count(t) || clay_has_pattern(trk_index(t));
+}
 static int act_ready(void)
 {
     uint32_t c = act_col(), s = song.sel, id;
@@ -2112,7 +2213,7 @@ static int act_ready(void)
     if (cur_page()->graph == GR_TRACKGEN) return !chain_busy() && trackgen_ok(TSEL);
     if (cur_page()->graph == GR_TOOLS)                  /* one case per action: CLEAR PROJECT (stopped), CLEAR SEQ, INIT,
                                                          * DELETE ROW, CLEAR SONG, CPU TEST */
-        return !c ? !transport_busy() : !chain_busy() && (c == 1u ? !seq_is_empty(TSEL) || motion_count(TSEL) :
+        return !c ? !transport_busy() : !chain_busy() && (c == 1u ? track_clearable(TSEL) :
                                  c == 2u || c >= 5u ? 1 : c == 3u ? ui.song_row < chain_config.count : chain_config.count != 0u);
     if (SONG_PARTS(cur_page()) || SONG_CLIPS(cur_page()))
         return project_used(ui.part);
@@ -2134,7 +2235,7 @@ static int act_ready(void)
     if (id == G_SAVE)
         return !song.playing;
     if (id == G_CLRSEQ)
-        return !seq_is_empty(TSEL);
+        return track_clearable(TSEL);
     return 1;
 }
 

@@ -11,7 +11,7 @@
  *   eng/ANIMAL.<MODE>  (0.8.3) ANIMAL's five sources at their heaviest: 8 notes, no gaps (GROUP HOLD), every option on
  *   rev/<TYPE>     a pad soaked in the reverb, each REVERB TYPE (ROOM SPRING SHIMR RESO CLOUD)
  *   dly/<RATE>     (0.8.4) a pad into the delay, its line at the full rate, half, a quarter (fx.c dly_lo); (snd2)
- *                  .drive: DRIVE 100; .throw: THROW held (KNOB 3 of the FX layer at 100), the loop's band in
+ *                  .drive: DRIVE 100 (codex/djfx: .throw gone with THROW)
  *   cho/pad        (snd2) a pad into the chorus only, RATE 40 (.fast: 127)
  *   mix/full       six parts: four ANALOG / FM6 chords, drums, every FX on; (snd2) .repeat / .glitch: the FX layer's
  *                  REPEAT 1/16 / GLITCH held on it
@@ -138,7 +138,8 @@ int main(void)
 {
     static const struct { const char *eng, *pre; uint32_t notes; } E[] = {
         {"ANALOG", "FAT BASS", 8}, {"PHASE", "STRING", 8}, {"LOFI", "BYTE BENT", 8}, {"VOICE", "WOW BASS", 4},
-        {"WHEEL", "ROCK DRIVE", 8}, {"DRUM", "", 8}, {"WEST", "METAL", 8}, {"FM6", "BRASS", 8}, {"ANIMAL", "ROAR", 8}};
+        {"WHEEL", "ROCK DRIVE", 8}, {"DRUM", "", 8}, {"WEST", "METAL", 8}, {"FM6", "BRASS", 8}, {"ANIMAL", "ROAR", 8},
+        {"WAVE", "FORMANT", 8}};                        /* (WAVE: its heaviest, B mixed, three voices a note) */
     static const int16_t AM[AN_NMODE][8] = {           /* (0.8.3) ANIMAL's modes, every option on, no gaps */
         {AN_CMOS, 127, 127, 64, 63, 127, 0, 40}, {AN_PULSE, 127, 127, 26, 63, 127, 0, 22},
         {AN_WHSTL, 127, 127, 40, 63, 127, 0, 22}, {AN_WING, 127, 127, 64, 63, 127, 0, 22},
@@ -252,13 +253,6 @@ int main(void)
     vg_section("cho/pad.fast");
     song.g[G_CRATE] = 40;
     trk[0].p[P_CHOR] = 0;
-    vg_quiet();                                         /* (snd2) THROW held (the FX layer's KNOB 3 at 100): the mix */
-    song.g[G_DTIME] = DT_FREE + 40; song.g[G_DFDBK] = 70; song.g[G_DMOD] = 20;   /* sent, the loop's band */
-    vg_part(0, ENGI_ANALOG, 0, 4);
-    trk[0].p[P_DLY] = 127;
-    perf_k[2] = 100;
-    vg_section("dly/full.throw");
-    perf_k[2] = 0;
     vg_quiet();
     for (i = 0; i < 4u; i++) {
         vg_part(i, i == 1u ? ENGI_FM6 : ENGI_ANALOG, 0, 4);

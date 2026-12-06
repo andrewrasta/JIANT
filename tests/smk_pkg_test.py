@@ -90,7 +90,7 @@ image, ents, flash, fcrc = flash_of(raw)
 ok(I.product_of(raw) == want_product, f"identity {I.product_of(raw)!r} (want {want_product!r})")
 ok(len(flash) == 0x9D000 and M.crc16(flash) == fcrc, f"flash.bin {len(flash):#x} B (the stock PRCT 0x9D000), its CRC16")
 ok(100 in ents and b"FELUCCA-LOADER-1" in raw, "ota.bin: JIANT's own update loader (FELUCCA-LOADER-1)")
-ok(set(ents) == {0, 100}, "flash.bin and ota.bin only: no Bluetooth segment (bt.bin, type 200: 0xEA000.. is USRFLASH, USR)")
+ok(set(ents) == {0, 100}, "flash.bin and ota.bin only: no Bluetooth segment (bt.bin, 200) nor c2.bin (201: inside flash.bin)")
 area, aents = area_entries(flash)
 ok([e[5][:7] for e in aents[:2]] == [b"app.bin", b"cfg_too"], "app.bin, cfg_tool.bin first")
 ok(aents[2:] == STOCK_TABLE, "region table == stock v016 (VM, PRCT, BTIF, USRTRIM, USRFLASH, USR), nothing else")
@@ -100,8 +100,18 @@ plain = bytearray(flash[0x4000:0x4000 + 0x120 + M.APP_SLOT])
 M.sfc(plain, 0, len(plain), 0, M.KEY)
 ok(bytes(plain[0x120:0x120 + len(app)]) == app and len(app) <= M.APP_SLOT,
    f"app.bin is this build's app ({len(app)} B of the {M.APP_SLOT} B slot)")
-last = max(i for i in range(len(flash)) if flash[i] != 0xFF)
+last = max(i for i in range(0x93000) if flash[i] != 0xFF)
 ok(last < 0x93000, f"the encrypted region ends at {last + 1:#x}, inside the FM-1's app area too (< 0x93000)")
+# (V10.8.92) the second code segment, plain, in flash.bin's tail (fm1pkg_make.SMK_C2): its header ("JBC2", the payload's
+# length and CRC-32), the rest of the tail erased; the same bytes as the build's c2.bin
+import zlib  # noqa: E402
+lo, hi = M.SMK_C2
+mg, n, crc = struct.unpack_from("<III", flash, lo)
+c2 = Path(sys.argv[3]).with_name("c2.bin")
+ok((lo, hi) == (0x93000, 0x9D000) and mg == 0x3243424A and 0 < n <= hi - lo - 32 and
+   zlib.crc32(flash[lo + 32:lo + 32 + n]) & 0xFFFFFFFF == crc and flash[lo + 32 + n:hi] == b"\xff" * (hi - lo - 32 - n) and
+   (not c2.exists() or c2.read_bytes() == flash[lo:lo + 32 + n]),
+   f"the second code segment at {lo:#x}, plain ({32 + n} B of {hi - lo}), its CRC, the rest of the tail 0xFF")
 ok(flash[:0x4000] != b"\xff" * 0x4000, "head present (never written by JIANT's loader)")
 look = [s - 0x100 for s in range(0x5000, len(flash) + 1, 0x1000)
         if flash[s - 0x100 + 6] == 0x41 and flash[s - 0x100 + 7] == 0x54 and

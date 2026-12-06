@@ -8327,6 +8327,67 @@ static int test_copy_paste(void)
         ok &= msg_is("REDO TRANSP +3 1-8") && t->step[0].note[0] == 63;
         bad += check("  TRANSP +3; F#5 UNDO, again REDO, each named", ok);
         (void)undo_do();
+        {   /* (V10.8.92, the owner: "shift 11 st up: the selection is not seen moving; the modifiers should modify the
+             * sequence and the selection go back to zero; to go back, UNDO") KNOB 4 on a move does it at once, a detent
+             * at a time, the selection with it; the amount the turn's, then 0 at rest (and on SEQ held again); one UNDO */
+            int16_t s0;
+            for (i = 0; i < 8u; i++) { t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = (uint8_t)(60 + i); }
+            t->p[P_SLEN] = 8;
+            sel_of(0) = s0 = (int16_t)(0x8000u | 7u << 8 | 4u);   /* SEL 5-8 */
+            se_st = SE_TRANSP; se_md = 0; frames(1600);
+            for (i = 0; i < 11u; i++) turn(EN_K4, 1);
+            ok = t->step[4].note[0] == 75 && t->step[7].note[0] == 78 && t->step[3].note[0] == 63 && msg_is("TRANSP +11 5-8") &&
+                 se_md == 11 && str_eq(ly_card[3].v, "+11");
+            bad += check("  V10.8.92 SEL 5-8, KNOB 4 on TRANSP +11 detents: the notes moved at once (no D5), the card +11", ok);
+            frames(1600);
+            ok = se_md == 0 && str_eq(ly_card[3].v, "0") && t->step[4].note[0] == 75;
+            btn_up(B_SEQ); frame(); btn_down(B_SEQ); frames(800);
+            ok &= ui.layer == LAYER_SEQ && se_md == 0 && str_eq(ly_card[3].v, "0") && sel_of(0) == s0;
+            bad += check("  .. the knob at rest: the amount 0, the notes stay moved; SEQ held again: 0 (no stale +11)", ok);
+            for (i = 0; i < 3u; i++) turn(EN_K4, -1);
+            ok = t->step[4].note[0] == 72 && msg_is("TRANSP -3 5-8");
+            frames(1600);
+            key_down(black(10)); frame(); key_up(black(10)); frame();
+            ok &= t->step[4].note[0] == 75 && msg_is("UNDO TRANSP -3 5-8");
+            key_down(black(10)); frame(); key_up(black(10)); frame();
+            ok &= t->step[4].note[0] == 72 && msg_is("REDO TRANSP -3 5-8");
+            bad += check("  .. a second turn -3: F#5 UNDO takes the whole turn back (one point a turn), again: REDO", ok);
+            (void)undo_do();
+            /* SHIFT (a move in time): SEL 2-4 two steps later, the selection drawn with them; UNDO: both back */
+            for (i = 0; i < 8u; i++) { step_clear(&t->step[i]); t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = (uint8_t)(60 + i); t->step[i].vel = 100; }
+            sel_of(0) = s0 = (int16_t)(0x8000u | 3u << 8 | 1u);
+            se_st = SE_SHIFT; frames(1600);
+            turn(EN_K4, 1); turn(EN_K4, 1);
+            ok = t->step[3].note[0] == 61 && t->step[4].note[0] == 62 && t->step[5].note[0] == 63 && t->step[0].note[0] == 60 &&
+                 t->step[6].note[0] == 66 && sel_of(0) == (int16_t)(0x8000u | 5u << 8 | 3u) && se_md == 2 && str_eq(ly_card[0].v, "4") &&
+                 str_eq(ly_card[1].v, "6");
+            frames(1600);
+            ok &= se_md == 0 && str_eq(ly_card[3].v, "0");
+            key_down(black(10)); frame(); key_up(black(10)); frame();
+            ok &= t->step[1].note[0] == 61 && t->step[3].note[0] == 63 && sel_of(0) == s0 && msg_is("UNDO SHIFT +2 3-5");
+            bad += check("  .. SHIFT +2 (two detents) on SEL 2-4: the notes on 4-6, the selection 4-6 with them; 0 at rest; UNDO both back", ok);
+            /* STRETCH x1 .. x4: x2 -> x3 is SQUEEZE /2 then STRETCH x3; at rest x1 again; one UNDO */
+            for (i = 0; i < NSTEP; i++) step_clear(&t->step[i]);
+            for (i = 0; i < 8u; i++) { t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = (uint8_t)(60 + i); t->step[i].vel = 100; }
+            t->p[P_SLEN] = 8;
+            sel_of(0) = s0 = (int16_t)(0x8000u | 7u << 8 | 4u);
+            se_st = SE_STRETCH; frames(1600);
+            ok = se_md == 1 && str_eq(ly_card[3].v, "x1");
+            turn(EN_K4, 1);
+            ok &= t->p[P_SLEN] == 12 && t->step[6].note[0] == 65 && msg_is("STRETCH x2 5-8");
+            turn(EN_K4, 1);
+            ok &= t->p[P_SLEN] == 16 && t->step[4].note[0] == 64 && t->step[7].note[0] == 65 && t->step[10].note[0] == 66 &&
+                  t->step[13].note[0] == 67 && t->step[5].time != ST_NOTE && sel_of(0) == (int16_t)(0x8000u | 15u << 8 | 4u) &&
+                  str_eq(ly_card[3].v, "x3");
+            turn(EN_K4, -1);
+            ok &= t->p[P_SLEN] == 12 && t->step[6].note[0] == 65 && t->step[8].note[0] == 66 && sel_of(0) == (int16_t)(0x8000u | 11u << 8 | 4u);
+            frames(1600);
+            ok &= se_md == 1 && str_eq(ly_card[3].v, "x1") && t->p[P_SLEN] == 12;
+            key_down(black(10)); frame(); key_up(black(10)); frame();
+            ok &= t->p[P_SLEN] == 8 && t->step[5].note[0] == 65 && sel_of(0) == s0;
+            bad += check("  .. STRETCH by KNOB 4: x2, x3 (16 steps), back to x2; at rest x1; F#5 UNDO: 8 steps, SEL 5-8", ok);
+            se_st = SE_TRANSP;                              /* (as the tests after it found it) */
+        }
         /* (V10.8.53, the owner) GENERATE in the selection (its genre KNOB 4's, a new seed), the rest kept; RANDOM on a grid */
         memcpy(mid_steps, t->step, sizeof mid_steps);
         sel_of(0) = (int16_t)(0x8000u | 7u << 8 | 4u);

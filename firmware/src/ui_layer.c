@@ -516,6 +516,23 @@ static void se_knob(uint32_t k, int32_t d)
     (void)seq_sel(TSEL, &lo, &n, len);
     a = lo; b = lo + n - 1u;
     if (k == 2u) { act = (uint32_t)clamp((int32_t)act + d, 0, SE_N - 1); se_st = (int16_t)((se_st & 128) | act); se_md = SE[act].def; return; }
+    if (k == 3u && (b = (uint32_t)se_live(act)) != 0u) {   /* (V10.8.92) a move (b: 2 a turn going on): done now, a
+                                                         * detent at a time (STRETCH: x2 -> x3 is SQUEEZE /2 then
+                                                         * STRETCH x3), the selection with it; the amount the turn's so
+                                                         * far, the UNDO key's words too; one UNDO point a turn */
+        int32_t was = se_md, m = clamp(was + d, SE[act].lo, SE[act].hi), s = act == SE_STRETCH;
+        if (m == was) return;
+        se_co = (int16_t)(b - 1u);
+        se_ms = fm1_ms;
+        if (s && was > 1) { se_do(SE_SQUEEZE, was); se_co = 1; }
+        se_md = (int16_t)m;
+        se_ok = 0;
+        se_do(act, s ? m : d);
+        if (!se_ok) se_md = (int16_t)was;               /* (nothing done: STRETCH only at x1, LEN 64) */
+        clay_sp[10] = (int16_t)((clay_sp[10] & 255) | (se_md & 255) << 8);
+        se_co = 0;
+        return;
+    }
     if (k == 3u) { se_md = (int16_t)clamp(se_md + d, SE[act].lo, act == SE_GEN ? (int32_t)NGENRE : SE[act].hi); return; }
     if (se_st & 128) {                                  /* MOVE, WIDTH */
         if (!k) a = (uint32_t)clamp((int32_t)a + d, 0, (int32_t)(len - 1u - (b - a))), b = a + n - 1u;
@@ -526,15 +543,7 @@ static void se_knob(uint32_t k, int32_t d)
     if (k) ui.bank = (uint8_t)(b / 16u);
 }
 /* (V10.8.49, the owner) SEQ TOOLS' black C#5 / D#5: NUDGE the notes (selected: theirs) a 16th of a step earlier / later */
-static void nudge_key(uint32_t up)
-{
-    const char *m;
-    uint32_t lo, n;
-    if (chain_busy()) { ui_message("SONG PLAYS: STOP IT TO EDIT"); return; }
-    undo_mark();
-    (void)seq_sel(TSEL, &lo, &n, tl_len(TSEL));
-    if ((m = tl_nudge(TSEL, up ? 4 : -4, lo, n, 0))) { ui_message(m); ui.force = 1; }
-}
+static void nudge_key(uint32_t up) { se_do(SE_NUDGE, up ? 4 : -4); }   /* (V10.8.92: SEQ EDIT's, one UNDO, F#5's) */
 
 /* Shared by GLO + G4 and REC + A3. One global undo/redo snapshot. */
 static void undo_ui(void)
@@ -837,9 +846,9 @@ static void layer_knob(uint32_t k, int32_t s)
         *vp = (int16_t)clamp(*vp + accel(EN_K1 + k, s, TP[P_LEVEL].max - TP[P_LEVEL].min), TP[P_LEVEL].min,
                              TP[P_LEVEL].max);
         motion_capture(t, P_LEVEL, *vp);
-    } else if (l == LAYER_SEQ) {                        /* (V10.8.52) SEQ EDIT */
+    } else if (l == LAYER_SEQ) {                        /* (V10.8.52) SEQ EDIT (V10.8.92: no redraw forced: the roll's
+                                                         * view glides after the notes moved, pr_follow) */
         se_knob(k, s);
-        ui.force = 1;
     } else if (l == LAYER_SAVE) {                       /* KNOB 1: the song (in when SAVE lets go); 2..4: none */
         if (k == 0u) {
             char b[4];
@@ -1481,6 +1490,7 @@ static __attribute__((noinline)) void layer_cards(uint32_t l)
         engine_columns();
     } else if (l == LAYER_SEQ) {                        /* (V10.8.52) SEQ EDIT: START END (MOVE WIDTH), ACTION, AMOUNT */
         uint32_t lo, n, a = (uint32_t)se_st & 127u, on = (uint32_t)seq_sel(TSEL, &lo, &n, tl_len(TSEL)), mv = (uint32_t)se_st >> 7 & 1u;
+        (void)se_live(a);                               /* (V10.8.92: a move at rest, 0 / x1) */
         fmt_int(val, (int32_t)lo + 1);
         text_column(0, mv ? "MOVE" : "START", on ? val : "ALL", on ? VAL(0u) : T_DIM);
         fmt_int(val, (int32_t)(mv ? n : lo + n));
@@ -1663,7 +1673,7 @@ static __attribute__((noinline)) void draw_layer(void)
     else if (l == LAYER_SEQ)
         sig += (uint32_t)drum_track(TSEL) * 31u + ui.lane * 5u + (uint32_t)chain_busy() * 3u + steps_hash(TSEL) * 131u + song.sel * 977u +
                (uint16_t)cp_sel * 7u + ui.bank * 13u + ui.cursor * 17u + (song.playing ? pr_head_step(TSEL, 0) * 4099u : 0u) +
-               (uint32_t)TSEL->p[P_SLEN] * 65537u;
+               (uint32_t)TSEL->p[P_SLEN] * 65537u + (pr_follow(TSEL), proll.lo);   /* (V10.8.92: the roll's view, gliding) */
     else
         sig += snd_id() * 31u + (uint32_t)preset_favorite() * 13u + (uint32_t)chain_busy() * 3u + (uint32_t)(project_recall_slot() + 1) * 5u + dx_mute * 7919u +
                (uint32_t)drum_track(TSEL) * 11u + up_gen * 101u;

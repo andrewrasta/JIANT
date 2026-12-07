@@ -114,7 +114,7 @@ bt_prox_tick 52 bt bt_get bt_hw_rssi bt_hw_status bt_prox_feed
 bt_seg_enable 152 bt ble_enable ble_ll_scan fm1_ble_irqs_hold
 bt_seg_rssi 96 bt
 bt_seg_rxdiag 20 bt
-bt_seg_start 4588 bt ! ble_enable ble_ll_set_adv_data fm1_bbp fm1_bbp_win_rd fm1_bbp_win_wr fm1_ble_irqs_hold fm1_rf_cal_bank fm1_rf_field fm1_rfc_anl_field fm1_rfc_before_187 fm1_rfc_cal_att fm1_rfc_get fm1_rfc_is187 fm1_rfc_lut fm1_rfc_rn_en fm1_rfspi
+bt_seg_start 4590 bt ! ble_enable ble_ll_set_adv_data fm1_bbp fm1_bbp_win_rd fm1_bbp_win_wr fm1_ble_irqs_hold fm1_rf_cal_bank fm1_rf_field fm1_rfc_anl_field fm1_rfc_before_187 fm1_rfc_cal_att fm1_rfc_get fm1_rfc_is187 fm1_rfc_lut fm1_rfc_rn_en fm1_rfspi
 bt_seg_status 52 bt ble_midi_ready
 bt_set 72 text memset
 bt_start 292 text bt_get bt_hw_enable bt_hw_seg bt_seg_start bt_set fm1_adc_read fm1_wdt_feed irq_save memset seg_missing settings_save ui_message
@@ -1034,7 +1034,7 @@ memcmp 26 text
 memcpy 16 text
 memset 12 text
 menu_close 140 text ml_put ml_used settings_save ui_message ui_say
-menu_document 496 text cv_rect cv_text cv_text_r memcpy menu_lines menu_text
+menu_document 518 text cv_rect cv_text cv_text_r memcpy menu_lines menu_text
 menu_flag 28 text
 menu_get 438 text menu_flag vel_row
 menu_large 20 text
@@ -1504,7 +1504,7 @@ scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
 scene_drum_tick 272 text div_samples trk_note_off trk_note_on
-scene_follow 144 text * sc_track scene_follow_off trk_index
+scene_follow 144 text sc_track scene_follow_off trk_index
 scene_follow_off 82 text input_off mo_koff
 scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index
@@ -1621,13 +1621,13 @@ song_stage 1824 text eng_live fit_valid fm6_sanitize fm6_unpack memcpy memset pa
 sound_name 74 text str_cpy trk_engp user_of
 sound_put 338 text dx_kit_ok dx_take fm6_adopt fm6_set_patch fm6_unpack load_begin load_end memcpy param_desc_of param_fit param_kept proj_fm4 proj_phys_gone tsel_p
 sp_chain 56 text
-spl_cell 288 text form_isqrt heat_col og_cos og_line og_sin
+spl_cell 286 text form_isqrt heat_col og_cos og_line og_sin
 spl_disc 188 text og_plot
 spl_ease 40 text
-spl_lines 76 text cv_text_in
+spl_lines 84 text cv_text_in
 spl_pt 40 text
 spl_seg 92 text spl_disc
-splash_at 650 text cv_begin cv_blit heat_col spl_cell spl_disc spl_ease spl_lines spl_pt spl_seg
+splash_at 654 text cv_begin cv_blit heat_col spl_cell spl_disc spl_ease spl_lines spl_pt spl_seg
 split_cut 30 text
 split_field 34 text cur_page
 split_track 24 text

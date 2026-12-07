@@ -919,6 +919,67 @@
   :root[data-skin="ear"] .wavelines path { stroke: #1f3cff; }
   .fwcard.ear h3 { color: #1f3cff; }
   .fwcard.ear::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 4px; background: linear-gradient(90deg, #ffd21a 0 16.6%, #ff3d2e 0 33.3%, #ff8fd8 0 50%, #17b26a 0 66.6%, #5cc8ff 0 83.3%, #b9a2ff 0); }
+
+  /* ==== (EAR beta16) grains on the home, the idea, the sample manager ==== */
+  /* the hero on its ground (earHero): the type in ink on red and green, in paper on black */
+  :root[data-skin="ear"] .hero { background: #ff3d2e; }
+  :root[data-skin="ear"] .hero[data-ground="light"] h1 { color: #f2ecdc; text-shadow: -.045em .02em 0 rgba(255,61,46,.9), .04em -.015em 0 rgba(59,108,255,.8); }
+  :root[data-skin="ear"] .hero[data-ground="light"] .whisper, :root[data-skin="ear"] .hero[data-ground="light"] .eyebrow { color: #f2ecdc; }
+  :root[data-skin="ear"] .hero h1 .fw { color: #ffd21a; text-shadow: -.045em .02em 0 #141210, .04em -.015em 0 rgba(255,143,216,.85); }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .eyebrow { color: #141210; }
+  :root[data-skin="ear"] .hero .lead { color: inherit; } :root[data-skin="ear"] .hero[data-ground="light"] .lead { color: #e8e0cc; }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .lead { color: #141210; font-weight: 500; }
+  :root[data-skin="ear"] .hero[data-ground="light"] .herocta .btn:not(.ghost) { background: #f2ecdc; border-color: #f2ecdc; color: #141210; }
+  :root[data-skin="ear"] .hero[data-ground="light"] .herocta .btn.ghost { border-color: #f2ecdc; color: #f2ecdc; }
+  :root[data-skin="ear"] .heroveil { background: linear-gradient(180deg, transparent 0%, transparent 82%, var(--bg) 100%); }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .herocta .btn:not(.ghost) { background: #141210; border-color: #141210; color: #f2ecdc; }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .herocta .btn:not(.ghost):hover { background: #ffd21a; border-color: #ffd21a; color: #141210; }
+  /* the idea (EAR's home): three verbs */
+  .idea { margin: 18px 0 6px; padding: 22px; } .idea h3 { margin: 6px 0 8px; font: 900 clamp(22px, 3.4vw, 34px)/1.05 var(--display); text-transform: uppercase; }
+  .idea p { max-width: 760px; } .verbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0 6px; }
+  .verb { position: relative; padding: 16px 16px 16px 76px; border-radius: 18px; background: var(--panel); min-height: 92px; isolation: isolate; }
+  .verb::before, .verb::after { content: ""; position: absolute; left: 14px; top: 16px; width: 46px; height: 46px; border-radius: 50%; mix-blend-mode: multiply; }
+  .verb::before { background: var(--c1); } .verb::after { background: var(--c2); transform: translate(10px, 8px); }
+  /* on EAR's paper the idea is a black window full of confetti (the inks as specks, as grains) */
+  :root[data-skin="ear"] .card.idea { background: #141210; color: #f2ecdc; position: relative; overflow: hidden; isolation: isolate; }
+  :root[data-skin="ear"] .idea::before { content: ""; position: absolute; inset: 0; width: auto; height: auto; border: 0; z-index: -1; opacity: .9; background:
+      radial-gradient(circle at 8% 12%, #ffd21a 0 3px, transparent 4px), radial-gradient(circle at 91% 18%, #ff3d2e 0 5px, transparent 6px),
+      radial-gradient(circle at 77% 8%, #5cc8ff 0 2px, transparent 3px), radial-gradient(circle at 96% 62%, #ff8fd8 0 4px, transparent 5px),
+      radial-gradient(circle at 63% 26%, #f2ecdc 0 2px, transparent 3px), radial-gradient(circle at 84% 44%, #17b26a 0 3px, transparent 4px),
+      radial-gradient(circle at 52% 6%, #3b6cff 0 4px, transparent 5px), radial-gradient(circle at 98% 90%, #ffd21a 0 2px, transparent 3px),
+      radial-gradient(circle at 71% 92%, #f2ecdc 0 3px, transparent 4px), radial-gradient(circle at 40% 96%, #ff3d2e 0 2px, transparent 3px); }
+  :root[data-skin="ear"] .idea::after { content: ""; position: absolute; right: -60px; top: -80px; bottom: auto; width: 260px; height: 260px; border: 0; border-radius: 50%; z-index: -1;
+      background: repeating-conic-gradient(#ffd21a 0 4deg, transparent 4deg 13deg, #ff8fd8 13deg 16deg, transparent 16deg 25deg, #5cc8ff 25deg 28deg, transparent 28deg 36deg);
+      -webkit-mask: radial-gradient(circle, transparent 38%, #000 40%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 38%, #000 40%, #000 70%, transparent 72%); opacity: .8; }
+  :root[data-skin="ear"] .idea h3 { color: #f2ecdc; text-shadow: -.04em .02em 0 #ff3d2e, .04em -.015em 0 #3b6cff; } :root[data-skin="ear"] .idea p { color: #d9d1bd; }
+  :root[data-skin="ear"] .idea .eyebrow { color: #ffd21a; }
+  :root[data-skin="ear"] .idea .verb { background: #221f1a; } :root[data-skin="ear"] .idea .verb::before, :root[data-skin="ear"] .idea .verb::after { mix-blend-mode: screen; }
+  :root[data-skin="ear"] .idea .verb span { color: #b8af9a; }
+  :root[data-skin="ear"] .idea .btn:not(.ghost) { background: #ffd21a; border-color: #ffd21a; color: #141210; }
+  :root[data-skin="ear"] .idea .btn.ghost { border-color: rgba(242,236,220,.5); color: #f2ecdc; }
+  .verb b { display: block; font: 900 18px/1.1 var(--display); text-transform: uppercase; } .verb span { color: var(--dim); font-size: 13.5px; }
+  /* the sample manager */
+  .smpmeters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 14px; }
+  .smpmeter { font: 12px/1.3 var(--mono); color: var(--dim); } .smpmeter .bar { height: 10px; border-radius: 99px; background: var(--field); overflow: hidden; margin-top: 5px; }
+  .smpmeter .bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 99px; transition: width .3s; }
+  .smpkit { margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; } .smpkit h2 { margin: 0; } .smpkit span { color: var(--dim); font-size: 13px; }
+  .smpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .smpslot { position: relative; background: var(--panel); border-radius: 18px; padding: 12px 12px 10px; border: 2px solid transparent; isolation: isolate; overflow: hidden; }
+  .smpslot.drop { border-color: var(--fg); box-shadow: -4px 3px 0 0 var(--c), 4px -3px 0 0 var(--fg); }
+  .smpslot .sn { display: flex; align-items: center; gap: 8px; font: 900 15px/1 var(--display); text-transform: uppercase; }
+  .smpslot .sn i { width: 26px; height: 26px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font: 800 11px/1 var(--mono); font-style: normal; color: #141210; flex: none; }
+  .smpslot .st { margin-left: auto; font: 600 10px/1 var(--mono); letter-spacing: .08em; padding: 4px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .smpslot .st.ram { background: var(--e-yel); color: #141210; border-color: transparent; } .smpslot .st.saved { background: #141210; color: #f2ecdc; border-color: transparent; }
+  :root:not([data-skin="ear"]) .smpslot .st.saved { background: var(--e-cream); color: #111; }
+  .smpslot canvas { display: block; width: 100%; height: 54px; margin: 10px 0 6px; border-radius: 10px; background: var(--field); cursor: pointer; }
+  .smpslot .meta { font: 11px/1.3 var(--mono); color: var(--dim); }
+  .smpslot .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .smpslot .acts button { font: 700 11px/1 var(--mono); padding: 6px 9px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--fg); cursor: pointer; }
+  .smpslot .acts button:hover:not(:disabled) { border-color: var(--fg); } .smpslot .acts button:disabled { opacity: .4; cursor: default; }
+  .smpslot .acts button.hot { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .smpslot .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c); width: 0; transition: width .1s; }
+  .smpopts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 6px 0 4px; font-size: 13px; color: var(--dim); }
+  .smpopts select { margin-left: 6px; }
   /* flat: no veil over the world (the owner: everything flat, no shadows) */
   .heroveil, :root[data-skin="ear"] .heroveil { display: none; }
 </style>
@@ -944,6 +1005,7 @@
       <button data-go="pe" data-t="vPe"></button>
       <button data-go="proj" data-t="vProj"></button>
       <button data-go="wt" data-t="vWt"></button>
+      <button data-go="smp" data-t="vSmp"></button>
       <span class="navgrp" data-t="gLearn"></span>
       <button data-go="learn" data-t="vLearn"></button>
       <button data-go="docs" data-t="vDocs"></button>
@@ -996,6 +1058,17 @@
       <h3 data-t="newsT"></h3>
       <p data-t="newsP"></p>
       <div class="row"><a class="btn" href="smk37/index.html" data-t="newsSmk"></a><a class="btn ghost" href="https://github.com/juanjiant-bit/JIANT/releases" target="_blank" rel="noopener" data-t="newsMpc"></a><button class="btn ghost" type="button" data-go="ports" data-t="newsMore"></button></div>
+    </div>
+    <div class="card idea" id="earidea" hidden>
+      <span class="eyebrow" data-t="ideaE"></span>
+      <h3 data-t="ideaT"></h3>
+      <p data-t="ideaP"></p>
+      <div class="verbs">
+        <div class="verb" style="--c1:#ff8fd8;--c2:#5cc8ff"><b data-t="ideaV1"></b><span data-t="ideaV1T"></span></div>
+        <div class="verb" style="--c1:#ffd21a;--c2:#ff3d2e"><b data-t="ideaV2"></b><span data-t="ideaV2T"></span></div>
+        <div class="verb" style="--c1:#17b26a;--c2:#b9a2ff"><b data-t="ideaV3"></b><span data-t="ideaV3T"></span></div>
+      </div>
+      <div class="row"><button class="btn" type="button" data-go="smp" data-t="ideaSmp"></button><button class="btn ghost" type="button" data-go="emu" data-t="earEmu"></button><a class="btn ghost" href="ear/guia/" data-t="ideaGuide"></a></div>
     </div>
     <figure class="homevideo" id="homevideo" hidden>
       <video id="hvid" controls playsinline preload="metadata"></video>
@@ -1157,6 +1230,29 @@
         <button class="btn" id="wtsend" type="button" data-t="wtSend"></button><button class="btn ghost" id="wtload" type="button" data-t="wtLoad"></button></div>
       <div class="bkprog" id="wtprog" hidden><i id="wtbar"></i></div>
     </div>
+  </section>
+
+  <!-- ======================================================================================= samples (JIANT EAR) -->
+  <section class="view" id="v-smp" hidden>
+    <div class="viewhead"><div><p class="eyebrow" data-t="vSmp"></p><h1 data-t="smpTitle"></h1></div>
+      <div class="emuctl"><button class="btn" id="smpread" type="button" data-t="smpRead"></button><button class="btn ghost" id="smpsave" type="button" data-t="smpSave"></button></div></div>
+    <p class="lead" data-t="smpLead"></p>
+    <p class="projstat" id="smpstat" role="status"></p>
+    <div id="smpbody" hidden>
+      <div class="smpmeters">
+        <div class="smpmeter"><span id="smpram"></span><div class="bar"><i id="smprambar" style="--c:var(--e-yel)"></i></div></div>
+        <div class="smpmeter"><span id="smpbank"></span><div class="bar"><i id="smpbankbar" style="--c:var(--e-pink)"></i></div></div>
+      </div>
+      <div class="smpopts"><span data-t="smpOpts"></span>
+        <label><span data-t="smpRate"></span><select id="smprate"><option value="0">44.1 kHz</option><option value="1" selected>22 kHz</option><option value="2">11 kHz</option></select></label>
+        <label><span data-t="smpFmt"></span><select id="smpfmt"><option value="1">µ-law 8 bit</option><option value="0" selected>ADPCM 4 bit</option></select></label>
+      </div>
+      <div class="smpkit"><h2>KIT A</h2><span data-t="smpKitA"></span></div>
+      <div class="smpgrid" id="smpgridA"></div>
+      <div class="smpkit"><h2>KIT B</h2><span data-t="smpKitB"></span></div>
+      <div class="smpgrid" id="smpgridB"></div>
+    </div>
+    <input id="smpfile" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg" hidden>
   </section>
 
   <!-- ======================================================================================= analysis -->
@@ -1393,6 +1489,7 @@
   </div>
 </div>
 <footer><span data-t="foot"></span> · <a href="../">JIANT FM</a> (<a href="https://github.com/juanjiant-bit/JIANT">GitHub</a>) · <a href="../../JIANT-BYTE/">JIANT BYTE</a> (<a href="https://github.com/juanjiant-bit/JIANT-BYTE">GitHub</a>) · GPL-3.0</footer>
+<script src="ear/webapp/editor/smpwav.js"></script>
 <script type="module" src="studio.js"></script>
 </body>
 </html>

@@ -54,6 +54,8 @@ def local(path):
             return f.read_bytes() if f.is_file() else None
         if site == "/JIANT/" and rest.startswith("studio/"):
             f = HERE / (rest[len("studio/"):] or "index.html")
+            if f.is_dir():                                            # (a folder: its page, e.g. studio/ear/emu/)
+                f = f / "index.html"
             return f.read_bytes() if f.is_file() else None
         if rest.startswith("emu/"):
             f = repo / "build" / "emu" / (rest[len("emu/"):] or "index.html")

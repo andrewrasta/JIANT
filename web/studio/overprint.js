@@ -11,7 +11,7 @@ const COBALT = "#1f3cff", CREAM = "#f2ecdc", BG = "#08080a";
 const ease = (a, b, k) => a + (b - a) * k;
 
 let grainTile = null;
-function grain(g, W, H, t) {
+export function grain(g, W, H, t) {
   if (!grainTile) {
     grainTile = document.createElement("canvas"); grainTile.width = grainTile.height = 128;
     const x = grainTile.getContext("2d"), im = x.createImageData(128, 128);
@@ -114,7 +114,7 @@ export function drawOverprint(e, dt) {
     for (let k = 0; k < n; k++) {
       const d = s.discs[k], y = H * 0.82 - k * gap + d.y, sw = Math.sin(t * 0.8 + k * 0.4) * S * 0.03 * (1 + lv[k % 6]);
       g.fillStyle = d.c; g.beginPath(); g.ellipse(cx + sw, y, rw * (1 + lv[k % 6] * 0.25), rh, 0, 0, 6.283); g.fill();
-      g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(cx + sw, y + rh * 0.35, rw * (1 + lv[k % 6] * 0.25), rh * 0.65, 0, 0, Math.PI); g.fill();
+      
     }
   } else {                                                    // odots: a halftone; the dots' size from moving blobs
     g.globalCompositeOperation = LIGHT ? "multiply" : "source-over";
@@ -129,7 +129,6 @@ export function drawOverprint(e, dt) {
     }
   }
   g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
-  grain(g, W, H, t);
   g.restore();
   s.kick *= Math.pow(0.02, dt); s.snare *= Math.pow(0.02, dt); s.any *= Math.pow(0.05, dt);
 }

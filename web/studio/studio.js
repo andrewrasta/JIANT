@@ -2234,7 +2234,7 @@ function eyesNew(W, H) {
   return e;
 }
 {
-  const NAMES = { forest: "Bosque", night: "Noche", cave: "Cueva", corridor: "Pasillo", lines: "Líneas", cloud: "Escaneo", micro: "Microscopio", trails: "Estelas", block: "Bloque", radar: "BYTE · Radar", tunnel: "BYTE · Túnel", life: "BYTE · Life", scope: "BYTE · Scope", orbit: "BYTE · Orbit", fecho: "Pantalla · Eco", fpoints: "Pantalla · Puntos", fcut: "Pantalla · Capas", fslit: "Pantalla · Slit", oballs: "Imprenta · Pelotas", oframes: "Imprenta · Registro", obars: "Imprenta · Barras", owaves: "Imprenta · Ondas", oworm: "Imprenta · Gusano", odiscs: "Imprenta · Discos", odots: "Imprenta · Trama" };
+  const NAMES = { forest: "Bosque", night: "Noche", cave: "Cueva", corridor: "Pasillo", lines: "Líneas", cloud: "Escaneo", micro: "Microscopio", trails: "Estelas", block: "Bloque", radar: "BYTE · Radar", tunnel: "BYTE · Túnel", life: "BYTE · Life", scope: "BYTE · Scope", orbit: "BYTE · Orbit", fecho: "Pantalla · Eco", fpoints: "Pantalla · Puntos", fcut: "Pantalla · Capas", fslit: "Pantalla · Slit", oballs: "Imprenta · Pelotas", oframes: "Imprenta · Registro", obars: "Imprenta · Barras", owaves: "Imprenta · Ondas", oworm: "Imprenta · Gusano", odiscs: "Imprenta · Discos", odots: "Imprenta · Trama", shud: "Espécimen · HUD", schroma: "Espécimen · Esfera RGB", sglyph: "Espécimen · Texto", ssprinkle: "Espécimen · Granas", sburst: "Espécimen · Estallido", sdna: "Espécimen · ADN", sspectrum: "Espécimen · Espectro", sglow: "Espécimen · Brillo", sconfetti: "Espécimen · Confeti", sspeck: "Espécimen · Ventana", sfield: "Espécimen · Cosmos", slife: "Vida", slifec: "Vida · papel" };
   $("visworld").replaceChildren(new Option(t("visAny"), "-1"), ...EYE_SCENES.map(([sc, pal], i) => new Option(`${NAMES[sc] || sc} · ${pal}`, String(i))));
   $("visworld").onchange = () => { if (vis.on && vis.eyes) vis.eyes = eyesNew(vis.eyes.W, vis.eyes.H); };
 }
@@ -3673,9 +3673,9 @@ function heroRun() {
     cv.width = W; cv.height = H; cv.style.imageRendering = "auto"; cv.classList.remove("on");
   }
   if (!hero || hero.fw !== fw) {
-    const pool = fw === "ear" ? [["oballs", "ear"], ["obars", "ear"], ["owaves", "ear"], ["odiscs", "ear"], ["odots", "ear"]] : fw === "byte" ? [["tunnel", "byte"], ["radar", "byte"], ["orbit", "bytev"], ["scope", "byte"]] : [["oballs", "ear"], ["oframes", "ear"], ["obars", "ear"], ["owaves", "ear"], ["oworm", "ear"], ["odiscs", "ear"]];
+    const pool = fw === "ear" ? [["slifec", "ear"], ["slifec", "ear"], ["oballs", "ear"], ["obars", "ear"], ["owaves", "ear"], ["odots", "ear"]] : fw === "byte" ? [["tunnel", "byte"], ["radar", "byte"], ["orbit", "bytev"], ["scope", "byte"]] : [["slife", "ear"], ["slife", "ear"], ["oballs", "ear"], ["owaves", "ear"], ["obars", "ear"], ["oframes", "ear"], ["sconfetti", "ear"], ["ssprinkle", "ear"]];
     const pick = pool[Math.floor(Math.random() * pool.length)], idx = EYE_SCENES.findIndex(([a, b]) => a === pick[0] && b === pick[1]);
-    const op = pick[0][0] === "o", k = op ? Math.min(1.5, devicePixelRatio || 1) : 1;
+    const op = !pick[0].startsWith("f") || pick[0] === "forest", k = op ? Math.min(1.5, devicePixelRatio || 1) : 1;
     const W = op ? Math.round(cv.clientWidth * k) || 640 : 640, H = op ? Math.round(cv.clientHeight * k) || 360 : Math.round(640 * Math.max(0.5, Math.min(1.9, cv.clientHeight / Math.max(1, cv.clientWidth))));
     hero = { fw, e: new Eyes(W, H, (Math.random() * 1e6) | 0, idx), on: false, t0: performance.now(), next: 0 };
     hero.e.ocy = 0.36; hero.e.light = fw === "ear"; cv.style.imageRendering = op ? "auto" : "";

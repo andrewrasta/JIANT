@@ -60,12 +60,14 @@ check(`the generator's piece: the live music, the song index and sections (${bk.
   check("loop: a ZIP of them", out.zip.length > out.files.reduce((n, f) => n + f.data.length, 0) && new DataView(out.zip.buffer).getUint32(0, true) === 0x04034B50);
   const d2 = await deviceFromBackup(bytes, bk), all = renderPass(d2, 63, { mode: "loop", bars: 1, tail: 0.2 });
   check("every part left out: silence", peak(all.l) === 0 && peak(all.r) === 0);
-  const d3 = await deviceFromBackup(bytes, bk), one = renderPass(d3, 63 & ~(1 << 3), { mode: "loop", bars: 1, tail: 0.2 });
+  /* (V10.8.96) a part the loop sounds (the generator's staggered entry can leave T4 out of the live section): the first stem */
+  const so = Number((names.find((n) => /^T[1-6]\.wav$/.test(n)) || "T1.wav")[1]) - 1;
+  const d3 = await deviceFromBackup(bytes, bk), one = renderPass(d3, 63 & ~(1 << so), { mode: "loop", bars: 1, tail: 0.2 });
   const d4 = await deviceFromBackup(bytes, bk), mix = renderPass(d4, 0, { mode: "loop", bars: 1, tail: 0.2 });
   let diff = 0;
   for (let i = 0; i < Math.min(one.l.length, mix.l.length); i++) diff = Math.max(diff, Math.abs(one.l[i] - mix.l[i]));
-  check("T4 alone sounds and is not the mix; the passes line up (equal lengths)", peak(one.l) > 0.01 && diff > 0.01 && one.l.length === mix.l.length);
-  const d5 = await deviceFromBackup(bytes, bk), again = renderPass(d5, 63 & ~(1 << 3), { mode: "loop", bars: 1, tail: 0.2 });
+  check(`T${so + 1} alone sounds and is not the mix; the passes line up (equal lengths)`, peak(one.l) > 0.01 && diff > 0.01 && one.l.length === mix.l.length);
+  const d5 = await deviceFromBackup(bytes, bk), again = renderPass(d5, 63 & ~(1 << so), { mode: "loop", bars: 1, tail: 0.2 });
   let same = again.l.length === one.l.length;
   for (let i = 0; same && i < one.l.length; i++) same = one.l[i] === again.l[i];
   check("the same pass twice: the same samples (deterministic from the flash and the seed)", same);

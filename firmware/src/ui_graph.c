@@ -1283,7 +1283,7 @@ static void page_flash_draw(void)
 
 /* (0.6.61) the panels' cytoplasm: a few granules drifting behind the graph, as HOME's, so the screen breathes. LOAD
  * FULL and ANIM ON only, not on HOME (its own), the lists and the dense grids (the roll, the steps); (0.6.64) no
- * redraw of their own: they move when the panel redraws anyway (a knob, the LFO, the envelope), so they cost nothing */
+ * redraw of their own (V10.8.95: they do, graph_signature, every third tick: they must move) */
 #ifndef UI_NO_DRIFT
 #define UI_NO_DRIFT 0                                /* (tests/ui_test.c: 1, its frames compared pixel by pixel) */
 #endif
@@ -1292,23 +1292,33 @@ static int drift_on(void)
     uint32_t g = cur_page()->graph;
     if (UI_NO_DRIFT)
         return 0;
-    return !ui.home && !sys_load && !ANIM_OFF() && strip_kind() == SK_NONE && !roll_view(cur_page()) &&
+    return !ui.home && !sys_load && !ANIM_OFF() && !roll_view(cur_page()) &&   /* (V10.8.95: LARGE too) */
            !seq_roll_view(cur_page()) &&
            g != GR_ROLL && g != GR_COMP && g != GR_FUGUE &&   /* (0.8.3: LENTE's step, the
                                                          * heads; p2: LIVE's rails) */
            g != GR_STEPS && g != GR_BROWSE && g != GR_USER && g != GR_SLOTS && g != GR_EVENTS &&
            g != GR_SONG && g != GR_TOOLS && 1 && g != GR_CLAY;
 }
-static void graph_drift(void)
+/* (V10.8.95, the owner: "se agregan los puntitos de colores, no demasiados para no perder informacion, pero que ESTEN Y
+ * SE MUEVAN", "como seres microscopicos") the background's dust: n motes over rows y0 .. y0 + hgt, each one of five flat
+ * inks (yellow red cobalt teal cream) at 50 .. 70 % over the panel, wandering on its own like a microorganism: two slow
+ * sines on its own pace and phase, the pace itself swung (now a dart, now a pause, a twitch back), a slow drift, 1 .. 3 px
+ * breathing. Place, ink and size from its index and the clock alone (no RAM; ANIM OFF: the clock, so the dust, still) */
+static int32_t dust_w(uint32_t a, int32_t r) { return sine_i(a << 16) * r >> 15; }
+static void dust(uint32_t n, int32_t y0, uint32_t hgt)
 {
-    uint32_t k, gh = graph_h();
-    for (k = 0; k < 14u; k++) {
-        uint32_t h = k * 2654435761u + 0x9E37u;
-        int32_t gx = 10 + (int32_t)((h >> 8) % 220u + anim_fr * (1u + (h >> 28)) / 8u) % 220;
-        int32_t gy = 4 + (int32_t)(((h >> 16) % (gh - 8u)) + (uint32_t)(sine_i((anim_fr * 200u + h) << 16) >> 13)) % (int32_t)(gh - 8u);
-        cv_rect(gx, gy, 1 + (int32_t)(h >> 31), 1 + (int32_t)(h >> 31), ux_mix(T_SURF, T_THEME, 18 + (int32_t)(h >> 29) * 3));
+    static const uint16_t INK[5] = {0xFE83u, 0xF9E5u, 0x3A5Fu, 0x1531u, 0xF77Bu};
+    uint32_t k;
+    for (k = 0; k < n; k++) {
+        uint32_t h = k * 2654435761u + 0x9E37u, u = anim_fr * (96u + (h >> 25)), f = u + (uint32_t)dust_w((u >> 2) + h, 40960);
+        int32_t b = dust_w(f * 3u + (h >> 9), 2) > 0, s = 1 + ((h >> 30) != 0u) + b;
+        int32_t x = 10 + (int32_t)((h >> 8) % 220u + 40u + anim_fr * (1u + (h >> 28)) / 96u + (uint32_t)(dust_w(f + h, 18) +
+                    dust_w(f * 2u + (h >> 5), 6))) % 220;
+        int32_t y = y0 + (int32_t)((h >> 16) % hgt + hgt + (uint32_t)(dust_w(f * 3u / 2u + (h >> 11), 12) + dust_w(f / 2u + (h >> 3), 6))) % (int32_t)hgt;
+        cv_rect(x, y, s, s, ux_mix(T_SURF, INK[k % 5u], 55 + b * 15));
     }
 }
+static void graph_drift(void) { dust(16u, 4, graph_h() - 8u); }
 /* (0.8.5) SAVE > LIBRARY's picture of the other projects (ui_lzsave.c) */
 static struct {
     uint32_t gen;                                       /* lib_gen() when the scan began */
@@ -1392,6 +1402,8 @@ static __attribute__((noinline)) uint32_t graph_signature(void)
                                                       * held, or ANIM OFF, the band is not drawn again) */
         return h ^ (anim_fr / 2u) ^ (home_level() * 7u + home_set()) * 104729u;
     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+    if (drift_on())                                  /* (V10.8.95) the dust moves on its own: the panel drawn again */
+        h ^= anim_fr / 3u * 3266489917u;
     if (strip_kind() == SK_TITLE && pg->graph != GR_CLAY) /* MENU > LARGE: the page's title (its engine, its number); (V10.8) an
                                                       * EDIT page: the engine's creature, alive */
         return h ^ 0x5A17u ^ (pg->fam == FAM_EDIT ? anim_fr / 2u * 2654435761u : 0u) ^

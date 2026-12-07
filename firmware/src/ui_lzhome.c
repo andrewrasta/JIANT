@@ -243,17 +243,11 @@ static void lz_arc(int32_t cx, int32_t cy, int32_t r, int32_t w, int32_t f, uint
  * the theme's colour; a mutation landed, white) */
 static void graph_eco(void)
 {
-    uint32_t c, k, still = ANIM_OFF() != 0;
+    uint32_t c;
     int32_t bx[ECO_N], by[ECO_N], bot = eco_bot();
     (void)eco_step();                                   /* (the swim, once a frame) */
     (void)bg_energy();                                  /* (the output's level kept as it was read: once a frame) */
-    for (k = 0; k < 22u; k++) {                         /* the cytoplasm: granules drifting */
-        uint32_t h = k * 2654435761u;
-        int32_t gx = 10 + (int32_t)((h >> 8) % 220u + anim_fr * (1u + (h >> 28)) / 6u) % 220;   /* (still: where they were) */
-        int32_t gy = 6 + (int32_t)(((h >> 16) % (uint32_t)(bot + 6)) + (still ? 0 : (uint32_t)(bg_sin((uint32_t)(anim_fr * 300u + h)) >> 13))) %
-                         (uint32_t)(bot + 6);
-        cv_rect(gx, gy, 1 + (int32_t)(h >> 31), 1 + (int32_t)(h >> 31), ux_mix(T_SURF, T_THEME, 22 + (int32_t)(h >> 29) * 4));
-    }
+    dust(26u, 6, (uint32_t)(bot + 6));                  /* the cytoplasm: its motes wandering (ui_graph.c) */
     for (c = 0; c < ECO_N; c++) {
         eco_at(c, &bx[c], &by[c]);                      /* (codex/anim: between its last two steps) */
         bx[c] >>= 4;

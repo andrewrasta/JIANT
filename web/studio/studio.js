@@ -3185,7 +3185,9 @@ const DOCS = {
         extra: [["docNew", "docNewText", { es: "docs/guide/whats-new-v10.8.21.es.html", en: "docs/guide/whats-new-v10.8.21.html" }, null],
                 ["docMap", "docMapText", { es: "docs/navigation-map.es.png", en: "docs/navigation-map.png" }, "docs/navigation-map.png"],
                 ["docPorts", "docPortsText", { es: "docs/guide/smk37.html", en: "docs/guide/smk37.html" }, "studio/img/smk37.webp"]] },
-  byte: { inter: "manual/", full: { es: "docs/guide/manual.es.html" }, ctl: "docs/cheatsheet-byte-controls", snd: "docs/cheatsheet-byte-sound", extra: [] },
+  // (JIANT BYTE's full manual and cheat sheets are made with JIANT FM's docs too, so on its site; its interactive manual on its own)
+  byte: { inter: "manual/", docBase: `${SITE}JIANT/`, full: { es: "docs/guide/manual-byte.es.html", en: "docs/guide/manual-byte.html" },
+          ctl: "docs/cheatsheet-byte-controls", snd: "docs/cheatsheet-byte-sound", extra: [] },
   /* JIANT EAR: its guide travels with Studio (ear/guia/); its manual and cheat sheet are built with JIANT FM's docs, so
    * they live on JIANT FM's site (docBase; without one, a firmware's docs are on its own base) */
   ear: { inter: "guia/", docBase: `${SITE}JIANT/`, full: { es: "docs/guide/manual-ear.es.html", en: "docs/guide/manual-ear.html" },

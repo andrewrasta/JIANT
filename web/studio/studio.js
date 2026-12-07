@@ -81,8 +81,7 @@ const TEXT = {
     rdStarting: "Prendiendo…", rdEmuOn: "Prendiendo el emulador…",
     emuVer: "Versión", emuVerPinned: "La de este sitio (recomendada)", emuVerPublic: "pública", emuVerBeta: "Beta (lo último, para probar)", emuVerConfirm: "Cambiar de versión reinicia el emulador (cada versión guarda su propia memoria). ¿Seguir?",
     gPlay: "Tocar", gMake: "Crear", gLearn: "Aprender", gDevice: "Equipo",
-    heroEnter: "Entrar", heroInstall: "Instalar en mi FM-1", whisperFm: "Algo vive adentro del FM-1", whisperByte: "El tiempo, hecho sonido", newsE: "Nuevo · otros aparatos", newsT: "JIANT FM en el M-VAVE SMK-37 y la Akai MPC Sample", newsP: "Preview gratis: el SMK-37 Pro / Elite con sus 37 teclas, pads, faders y ruedas (instalador por USB, y la vuelta al firmware oficial cuando quieras), y la MPC Sample con motores de samples (SAMPLE, GRAIN) desde la microSD. Todavía en prueba en aparatos reales: contanos cómo te va.", newsSmk: "Instalar en el SMK-37", newsMpc: "Descargar para la MPC Sample", newsMore: "Ver otros aparatos",
-    earE: "Beta · firmware nuevo", earT: "JIANT EAR: samples en el FM-1", earP: "Un firmware aparte, basado en samples: grabá por USB o subí WAV desde el editor, cortá un loop en un kit con CHOP, tres bancos de fábrica, una pantalla de salas de colores con formas sobreimpresas, y GEN: un dado que tira batería, bajo, acordes y melodía en las seis pistas. Es una beta: probalo primero en el emulador y hacé un backup antes de instalar.", earEmu: "Probar en el emulador", earIns: "Instalar la beta", earEdi: "Editor", earMore: "Guía y qué trae",
+    heroEnter: "Entrar", heroInstall: "Instalar en mi FM-1", whisperFm: "BIO Synthetic System", whisperEar: "Todo lo que escucha, lo vuelve a imprimir", earSoon: "JIANT EAR: esta página se publica muy pronto.", leadEar: "Samples: grabá el mundo por USB, cortalo en golpes y volvé a imprimirlo en capas de color. Instalalo, manejá sus 16 samples y grabá, todo desde acá.", earPitch: "Samples como tintas: grabá por USB, cortá loops en kits con CHOP, subí tus WAV. DRUM-S, SAMPLER, GRAIN y EXT.", whisperByte: "El tiempo, hecho sonido", newsE: "Nuevo · otros aparatos", newsT: "JIANT FM en el M-VAVE SMK-37 y la Akai MPC Sample", newsP: "Preview gratis: el SMK-37 Pro / Elite con sus 37 teclas, pads, faders y ruedas (instalador por USB, y la vuelta al firmware oficial cuando quieras), y la MPC Sample con motores de samples (SAMPLE, GRAIN) desde la microSD. Todavía en prueba en aparatos reales: contanos cómo te va.", newsSmk: "Instalar en el SMK-37", newsMpc: "Descargar para la MPC Sample", newsMore: "Ver otros aparatos",
     pathFm1E: "Tengo un FM-1", pathFm1: "Conectarlo y usarlo", pathFm1T: "Instalar JIANT, editar los sonidos, guardar proyectos, grabar y mirar su pantalla.",
     pathTryE: "No tengo uno", pathTry: "Probarlo sin equipo", pathTryT: "La radio y el emulador: el FM-1 entero en el navegador, sonando ya.",
     pathLearnE: "Quiero aprender", pathLearn: "Cómo funciona", pathLearnT: "Cada motor, secuenciador y efecto, animado, y los manuales.",
@@ -181,14 +180,13 @@ const TEXT = {
     noMidi: "Este navegador no tiene Web MIDI: usá Chrome o Edge (en iPhone no hay).", denied: "El navegador no dio permiso para MIDI.",
     nowBusy: "Un instalador está escribiendo: la FM-1 quedó libre para él.",
     docsLeadEar: "Todo para aprender JIANT EAR: su guía de uso, en español (el panel, los cuatro motores, samplear, CHOP, guardar y GEN). Se va actualizando con cada beta.", docGuideEar: "Guía de uso", docInterTextEar: "Cómo se usa JIANT EAR, paso a paso: qué hace cada perilla, cómo samplear por USB, subir un WAV, cortar un loop en un kit con CHOP y guardar en la flash. Y qué trae cada beta.",
-    whisperEar: "Todo lo que escucha, lo vuelve a imprimir", leadEar: "Samples: grabá el mundo por USB, cortalo en golpes y volvé a imprimirlo en capas de color. Instalalo, manejá sus 16 samples y grabá, todo desde acá.",
-    earPitch: "Samples como tintas: grabá por USB, cortá loops en kits con CHOP, subí tus WAV. DRUM-S, SAMPLER, GRAIN y EXT.", instTitleEar: "JIANT EAR", lrTitleEar: "JIANT EAR por dentro",
+    instTitleEar: "JIANT EAR", lrTitleEar: "JIANT EAR por dentro",
     ideaE: "La idea · JIANT EAR", ideaT: "El oído del FM-1",
     ideaP: "BIO es algo que vive adentro del FM-1; BYTE es el tiempo hecho sonido. EAR es el que escucha. No inventa sus sonidos: los toma de afuera (tu voz, un disco, la calle, lo que suena en otra pista) y los vuelve a imprimir, como una imprenta de risografía. Cada sample es una tinta y cada pista una pasada; donde dos se cruzan aparece un color que no estaba en ninguna. Por eso su pantalla está hecha de tintas que se multiplican, con el registro corrido y el grano del papel.",
     ideaV1: "Escuchar", ideaV1T: "REC por USB, al compás: lo que entra desde la compu, lo que suena en el FM-1 (resample) o las dos cosas.",
     ideaV2: "Cortar", ideaV2T: "CHOP encuentra los golpes de un loop y los reparte en un kit de 8. SAMPLER lo rebana en teclas.",
     ideaV3: "Imprimir", ideaV3T: "El secuenciador, GEN y los cuatro motores vuelven a tocar lo cortado: en otro orden, en capas, en otra pista.",
-    ideaSmp: "Abrir los samples", ideaGuide: "Leer la guía",
+    ideaSmp: "Abrir los samples", earEmu: "Probar en el emulador", ideaGuide: "Leer la guía",
     vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "Los 16 samples de JIANT EAR: escuchalos, bajalos como WAV, reemplazalos con tus archivos y cortá loops en kits.", tourV_smpH: "Con JIANT EAR, en el equipo o en el emulador.",
     smpTitle: "Tus 16 samples", smpLead: "Los dos kits de JIANT EAR, slot por slot. Tocá una onda para escucharla; arrastrá un archivo de audio encima de un slot (o tocá Reemplazar) para poner el tuyo. Lo que subís queda en la RAM, en amarillo, hasta que tocás Guardar: ahí pasa a la flash y sobrevive al apagado.",
     smpRead: "Leer el equipo", smpSave: "Guardar en la flash", smpNoEar: "Los samples son de JIANT EAR: elegí EAR arriba.", smpNoDev: "Conectá el FM-1 con JIANT EAR, o prendé el emulador de EAR (pestaña Emulador) y elegí «Emulador» arriba.",
@@ -311,8 +309,7 @@ const TEXT = {
     rdStarting: "Starting…", rdEmuOn: "Switching the emulator on…",
     emuVer: "Version", emuVerPinned: "This site's (recommended)", emuVerPublic: "public", emuVerBeta: "Beta (the latest, to try)", emuVerConfirm: "Changing the version restarts the emulator (each version keeps its own memory). Go on?",
     gPlay: "Play", gMake: "Make", gLearn: "Learn", gDevice: "Device",
-    heroEnter: "Enter", heroInstall: "Install on my FM-1", whisperFm: "Something lives inside the FM-1", whisperByte: "Time, made into sound", newsE: "New · other devices", newsT: "JIANT FM on the M-VAVE SMK-37 and the Akai MPC Sample", newsP: "A free preview: the SMK-37 Pro / Elite with its 37 keys, pads, faders and wheels (a USB installer, and the way back to the official firmware whenever you like), and the MPC Sample with sample engines (SAMPLE, GRAIN) from the microSD card. Still being tried on real devices: tell us how it goes.", newsSmk: "Install on the SMK-37", newsMpc: "Download for the MPC Sample", newsMore: "See other devices",
-    earE: "Beta · a new firmware", earT: "JIANT EAR: samples on the FM-1", earP: "A separate, sample-based firmware: record over USB or upload WAVs from the editor, chop a loop into a kit with CHOP, three factory banks, a screen of coloured rooms with overprinted shapes, and GEN: a dice that throws drums, bass, chords and a melody on the six tracks. It is a beta: try it in the emulator first and make a backup before installing.", earEmu: "Try it in the emulator", earIns: "Install the beta", earEdi: "Editor", earMore: "What it has",
+    heroEnter: "Enter", heroInstall: "Install on my FM-1", whisperFm: "BIO Synthetic System", whisperEar: "Everything it hears, it prints again", earSoon: "JIANT EAR: this page is published very soon.", leadEar: "Samples: record the world over USB, cut it into hits and print it again in layers of colour. Install it, manage its 16 samples and record, all from here.", earPitch: "Samples as inks: record over USB, chop loops into kits, upload your WAVs. DRUM-S, SAMPLER, GRAIN and EXT.", whisperByte: "Time, made into sound", newsE: "New · other devices", newsT: "JIANT FM on the M-VAVE SMK-37 and the Akai MPC Sample", newsP: "A free preview: the SMK-37 Pro / Elite with its 37 keys, pads, faders and wheels (a USB installer, and the way back to the official firmware whenever you like), and the MPC Sample with sample engines (SAMPLE, GRAIN) from the microSD card. Still being tried on real devices: tell us how it goes.", newsSmk: "Install on the SMK-37", newsMpc: "Download for the MPC Sample", newsMore: "See other devices",
     pathFm1E: "I have an FM-1", pathFm1: "Connect it and use it", pathFm1T: "Install JIANT, edit the sounds, keep projects, record and watch its screen.",
     pathTryE: "I don't have one", pathTry: "Try it without one", pathTryT: "The radio and the emulator: the whole FM-1 in the browser, playing now.",
     pathLearnE: "I want to learn", pathLearn: "How it works", pathLearnT: "Every engine, sequencer and effect, animated, and the manuals.",
@@ -411,14 +408,13 @@ const TEXT = {
     noMidi: "This browser has no Web MIDI: use Chrome or Edge (none on iPhone).", denied: "The browser did not allow MIDI.",
     nowBusy: "An installer is writing: the FM-1 was let go for it.",
     docsLeadEar: "Everything to learn JIANT EAR: its user guide, in Spanish for now (the panel, the four engines, sampling, CHOP, saving and GEN). It grows with each beta.", docGuideEar: "User guide", docInterTextEar: "How to use JIANT EAR, step by step: what each knob does, how to sample over USB, upload a WAV, chop a loop into a kit and save to flash. And what each beta brings.",
-    whisperEar: "Everything it hears, it prints again", leadEar: "Samples: record the world over USB, cut it into hits and print it again in layers of colour. Install it, manage its 16 samples and record, all from here.",
-    earPitch: "Samples as inks: record over USB, chop loops into kits, upload your WAVs. DRUM-S, SAMPLER, GRAIN and EXT.", instTitleEar: "JIANT EAR", lrTitleEar: "Inside JIANT EAR",
+    instTitleEar: "JIANT EAR", lrTitleEar: "Inside JIANT EAR",
     ideaE: "The idea · JIANT EAR", ideaT: "The FM-1's ear",
     ideaP: "BIO is something living inside the FM-1; BYTE is time made into sound. EAR is the one that listens. It does not make up its sounds: it takes them from outside (your voice, a record, the street, what another track plays) and prints them again, like a risograph press. Each sample is an ink and each track a pass; where two cross, a colour appears that was in neither. That is why its screen is made of inks that multiply, out of register, with the grain of the paper.",
     ideaV1: "Listen", ideaV1T: "REC over USB, on the bar: what comes in from the computer, what the FM-1 plays (resample) or both.",
     ideaV2: "Cut", ideaV2T: "CHOP finds a loop's hits and lays them into a kit of 8. SAMPLER slices it across the keys.",
     ideaV3: "Print", ideaV3T: "The sequencer, GEN and the four engines play the cuts again: in another order, in layers, on another track.",
-    ideaSmp: "Open the samples", ideaGuide: "Read the guide (Spanish)",
+    ideaSmp: "Open the samples", earEmu: "Try it in the emulator", ideaGuide: "Read the guide (Spanish)",
     vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "JIANT EAR's 16 samples: hear them, download them as WAV, replace them with your files and chop loops into kits.", tourV_smpH: "With JIANT EAR, on the device or in the emulator.",
     smpTitle: "Your 16 samples", smpLead: "JIANT EAR's two kits, slot by slot. Tap a wave to hear it; drop an audio file on a slot (or tap Replace) to put yours there. What you upload stays in RAM, in yellow, until you tap Save: then it goes into the flash and survives power-off.",
     smpRead: "Read the device", smpSave: "Save to flash", smpNoEar: "Samples are JIANT EAR's: pick EAR above.", smpNoDev: "Connect the FM-1 with JIANT EAR, or switch EAR's emulator on (Emulator tab) and pick “Emulator” above.",
@@ -510,22 +506,21 @@ const SITE = ROOT !== null ? `${ROOT}/` : "https://juanjiant-bit.github.io/";
 const TOOLS = {
   fm: { base: `${SITE}JIANT/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
   byte: { base: `${SITE}JIANT-BYTE/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
-  /* JIANT EAR: its site travels with Studio (ear/: the installer, the editor, the emulator, the guide) */
+  /* JIANT EAR: its site travels with Studio (ear/: the installer, the editor, the emulator, the guide), in its own look */
   ear: { base: new URL("ear/", location.href).href, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
 };
-const FWS = ["fm", "byte", "ear"];
 const FWN = { fm: "JIANT FM", byte: "JIANT BYTE", ear: "JIANT EAR" };       // (the names)
 const FWS_ = { fm: "FM", byte: "BYTE", ear: "EAR" };
 const toolUrl = (fw, tool, q = "") => TOOLS[fw].base + TOOLS[fw][tool] + q;
 
 /* ------------------------------------------------------------------------------------------------ the state */
 const state = {
-  view: "home", fw: FWS.includes(QS.get("fw")) ? QS.get("fw") : "fm", target: QS.get("target") === "emu" ? "emu" : "fm1",
+  view: "home", fw: ["byte", "ear"].includes(QS.get("fw")) ? QS.get("fw") : "fm", target: QS.get("target") === "emu" ? "emu" : "fm1",
   dev: null,                    // {link, input, output, version, kind ("fm" | "byte"), engines}
   looking: false, busy: false,  // busy: an installer writes (jiant-midi)
   found: "",                    // the last result line
 };
-try { const f = localStorage.getItem("jiant.studio.fw"); if (!QS.get("fw") && FWS.includes(f)) state.fw = f; } catch (_) {}
+try { const f = localStorage.getItem("jiant.studio.fw"); if (!QS.get("fw") && (f === "fm" || f === "byte" || f === "ear")) state.fw = f; } catch (_) {}
 
 /* ------------------------------------------------------------------------------------- the USB link (SysEx) */
 const HDR = [0x7D, 0x46, 0x4C];
@@ -713,12 +708,12 @@ document.addEventListener("click", (e) => {
   if (tg) { setTarget(tg.dataset.target); }
 });
 function setFw(fw) {
-  if (!FWS.includes(fw)) return;
+  if (fw !== "fm" && fw !== "byte" && fw !== "ear") return;
   const changed = fw !== state.fw;
   state.fw = fw;
   try { localStorage.setItem("jiant.studio.fw", fw); } catch (_) {}
   document.documentElement.dataset.skin = fw;
-  document.querySelector('meta[name="theme-color"]').content = fw === "byte" ? "#000000" : fw === "ear" ? "#f2ecdc" : "#050409";
+  document.querySelector('meta[name="theme-color"]').content = fw === "byte" ? "#000000" : fw === "ear" ? "#f2ecdc" : "#08080a";
   if (changed) for (const k of Object.keys(frames)) frames[k].fw = null;   // the tools of the other firmware: loaded anew
   if (changed && window.smpForget) window.smpForget();
   showFrames();
@@ -753,6 +748,16 @@ function loadFrame(k) {
   if (f.fw === state.fw && f.el.src) return;
   f.fw = state.fw;
   const q = k === "editor" && state.target === "emu" ? "?emu=1" : MOCK && k === "editor" ? "?mock=1" : "";
+  if (state.fw === "ear") {                                       // JIANT EAR's pages: until they are published, say so
+    const url = toolUrl("ear", f.tool, q), fw = state.fw;
+    has(url).then((ok) => {                                     // (a GET let go at once: any server answers it, a HEAD not always)
+      if (state.fw !== fw) return;
+      if (ok) { f.el.removeAttribute("srcdoc"); f.el.src = url; return; }
+      f.el.removeAttribute("src");
+      f.el.srcdoc = `<body style="margin:0;display:grid;place-items:center;min-height:60vh;background:#f2ecdc;color:#111;font:800 18px/1.4 system-ui,sans-serif;text-align:center;padding:24px"><div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px">${["#ffd21a","#ff3d2e","#ff8fd8","#17b26a","#5cc8ff","#b9a2ff"].map((c) => `<i style="width:16px;height:16px;border-radius:50%;background:${c};display:block"></i>`).join("")}</div>${t("earSoon")}</div></body>`;
+    });
+    return;
+  }
   f.el.src = k === "emu" && state.emuVer ? (state.emuVer === "beta" ? `${TOOLS[state.fw].base}${BETA_PATH[state.fw]}` : `${TOOLS[state.fw].base}emu-v/${state.emuVer}/`) : toolUrl(state.fw, f.tool, q);   // another version: its own page (emu-v)
 }
 for (const [k, f] of Object.entries(frames)) f.el.addEventListener("load", () => { dress(f.el); if (k === "editor") editorLoaded(); });
@@ -766,7 +771,6 @@ const DRESS = {
          --jiant-heat:linear-gradient(90deg,#ff3b3b,#ff7a1a 40%,#ffb21a 60%,#a77bff)}
          body{background:#000;color:#f2f0f7;font-family:"IBM Plex Mono",monospace}
          h1,h2,.jiant-wordmark{font-family:"Silkscreen",monospace}`,
-  ear: "",                                              // (EAR's pages wear EAR's look already: ear.css)
 };
 /* inside Studio a tool's own wordmark, links to the other tools, support line and footer are Studio's already */
 const EMBEDDED = `h1.jiant-wordmark,.jiant-wordmark,p.kofi,.kofi,body>main>footer,body>footer,main>p.dim:first-of-type{display:none!important}
@@ -2230,7 +2234,7 @@ function eyesNew(W, H) {
   return e;
 }
 {
-  const NAMES = { forest: "Bosque", night: "Noche", cave: "Cueva", corridor: "Pasillo", lines: "Líneas", cloud: "Escaneo", micro: "Microscopio", trails: "Estelas", block: "Bloque", radar: "BYTE · Radar", tunnel: "BYTE · Túnel", life: "BYTE · Life", scope: "BYTE · Scope", orbit: "BYTE · Orbit", fecho: "Pantalla · Eco", fpoints: "Pantalla · Puntos", fcut: "Pantalla · Capas", fslit: "Pantalla · Slit" };
+  const NAMES = { forest: "Bosque", night: "Noche", cave: "Cueva", corridor: "Pasillo", lines: "Líneas", cloud: "Escaneo", micro: "Microscopio", trails: "Estelas", block: "Bloque", radar: "BYTE · Radar", tunnel: "BYTE · Túnel", life: "BYTE · Life", scope: "BYTE · Scope", orbit: "BYTE · Orbit", fecho: "Pantalla · Eco", fpoints: "Pantalla · Puntos", fcut: "Pantalla · Capas", fslit: "Pantalla · Slit", oballs: "Imprenta · Pelotas", oframes: "Imprenta · Registro", obars: "Imprenta · Barras", owaves: "Imprenta · Ondas", oworm: "Imprenta · Gusano", odiscs: "Imprenta · Discos", odots: "Imprenta · Trama" };
   $("visworld").replaceChildren(new Option(t("visAny"), "-1"), ...EYE_SCENES.map(([sc, pal], i) => new Option(`${NAMES[sc] || sc} · ${pal}`, String(i))));
   $("visworld").onchange = () => { if (vis.on && vis.eyes) vis.eyes = eyesNew(vis.eyes.W, vis.eyes.H); };
 }
@@ -2725,7 +2729,7 @@ async function renderLearn() {
     if (si >= 0) { lr.sec = si; lr.item = Math.max(0, secs0[si].items.findIndex((x) => x.id === lr.want.item)); }
     lr.want = null;
   }
-  $("lrtitle").textContent = t(fw === "byte" ? "lrTitleByte" : fw === "ear" ? "lrTitleEar" : "lrTitleFm");
+  $("lrtitle").textContent = t(fw === "byte" ? "lrTitleByte" : "lrTitleFm");
   $("lrintro").textContent = L(D.intro) || t("lrNone");
   const secs = (D.sectors || []).filter((x) => x.items && x.items.length);
   const chip = (label, n, on, f) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(on)); b.append(label);
@@ -3283,14 +3287,14 @@ function homeVideo() {
   tr.kind = "subtitles"; tr.src = src.replace(/\.mp4$/, ".vtt"); tr.srclang = src.match(/-(\w\w)\.mp4$/)[1]; tr.label = tr.srclang.toUpperCase(); v.append(tr);
 }
 function render() {
-  const d = state.dev, fwName = FWS_[state.fw];
+  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "FM";
   $("brandfw").textContent = fwName; $("herofw").textContent = fwName;
-  $("herolead").textContent = t({ fm: "leadFm", byte: "leadByte", ear: "leadEar" }[state.fw]);
-  $("herowhisper").textContent = t({ fm: "whisperFm", byte: "whisperByte", ear: "whisperEar" }[state.fw]);
-  $("earnews").hidden = state.fw === "ear"; $("earidea").hidden = state.fw !== "ear"; $("homenews").hidden = state.fw === "ear";
+  $("herolead").textContent = t(state.fw === "byte" ? "leadByte" : state.fw === "ear" ? "leadEar" : "leadFm");
+  $("herowhisper").textContent = t(state.fw === "byte" ? "whisperByte" : state.fw === "ear" ? "whisperEar" : "whisperFm");
   featsRender();
   homeVideo();
   $("sitelink").href = TOOLS[state.fw].base; $("sitelink").textContent = t("siteLink").replace("%s", FWN[state.fw]);
+  if ($("earidea")) { $("earidea").hidden = state.fw !== "ear"; if ($("earnews")) $("earnews").hidden = state.fw === "ear"; if ($("homenews")) $("homenews").hidden = state.fw === "ear"; }
   document.querySelectorAll("[data-fw]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fw === state.fw)));
   document.querySelectorAll("[data-install]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.install === state.fw)));
   document.querySelectorAll("[data-target]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.target === state.target)));
@@ -3661,18 +3665,20 @@ function heroRun() {
   const want = state.view === "home" && !document.hidden;
   if (!want) { if (hero) hero.on = false; return; }
   const fw = state.fw;
-  if (fw === "ear" && (!hero || hero.fw !== fw)) {          // (JIANT EAR: its own press, not an EYES world)
+  if (fw === "ear" && (!hero || hero.fw !== fw)) {          // (JIANT EAR: grains, its own press; the overprint scenes live on in JIANT EYES)
     const W = 720, H = Math.round(720 * Math.max(0.5, Math.min(1.9, cv.clientHeight / Math.max(1, cv.clientWidth))));
     const p = earHero(W, H, (Math.random() * 1e9) | 0);
     $("hero").dataset.ground = p.ground.text;
     hero = { fw, e: { input() {}, frame: (now) => p.frame(now), out: p.out }, on: false, t0: performance.now(), next: Infinity };
-    cv.width = W; cv.height = H; cv.classList.remove("on");
+    cv.width = W; cv.height = H; cv.style.imageRendering = "auto"; cv.classList.remove("on");
   }
   if (!hero || hero.fw !== fw) {
-    const pool = fw === "byte" ? [["tunnel", "byte"], ["radar", "byte"], ["orbit", "bytev"], ["scope", "byte"]] : [["night", "heat"], ["cave", "heat"], ["forest", "heat"], ["corridor", "bone"], ["trails", "heat"]];
+    const pool = fw === "ear" ? [["oballs", "ear"], ["obars", "ear"], ["owaves", "ear"], ["odiscs", "ear"], ["odots", "ear"]] : fw === "byte" ? [["tunnel", "byte"], ["radar", "byte"], ["orbit", "bytev"], ["scope", "byte"]] : [["oballs", "ear"], ["oframes", "ear"], ["obars", "ear"], ["owaves", "ear"], ["oworm", "ear"], ["odiscs", "ear"]];
     const pick = pool[Math.floor(Math.random() * pool.length)], idx = EYE_SCENES.findIndex(([a, b]) => a === pick[0] && b === pick[1]);
-    const W = 640, H = Math.round(640 * Math.max(0.5, Math.min(1.9, cv.clientHeight / Math.max(1, cv.clientWidth))));
+    const op = pick[0][0] === "o", k = op ? Math.min(1.5, devicePixelRatio || 1) : 1;
+    const W = op ? Math.round(cv.clientWidth * k) || 640 : 640, H = op ? Math.round(cv.clientHeight * k) || 360 : Math.round(640 * Math.max(0.5, Math.min(1.9, cv.clientHeight / Math.max(1, cv.clientWidth))));
     hero = { fw, e: new Eyes(W, H, (Math.random() * 1e6) | 0, idx), on: false, t0: performance.now(), next: 0 };
+    hero.e.ocy = 0.36; hero.e.light = fw === "ear"; cv.style.imageRendering = op ? "auto" : "";
     cv.width = W; cv.height = H; cv.classList.remove("on");
   }
   if (hero.on) return; hero.on = true;
@@ -3706,7 +3712,7 @@ try {
   const ok = QS.has("intro") || state.view === "home" && !QS.has("notour") && !QS.has("nointro") && !MOCK && !navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("jiant.studio.intro");
   if (ok) {
     introOn = true; sessionStorage.setItem("jiant.studio.intro", "1");
-    intro({ name: FWS_[state.fw], byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
+    intro({ name: state.fw === "byte" ? "BYTE" : state.fw === "ear" ? "EAR" : "FM", sub: state.fw === "fm" ? "BIO Synthetic System" : "", bg: state.fw === "ear" ? "#1f3cff" : "#000", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
   }
 } catch (_) {}
 
@@ -3895,7 +3901,7 @@ if (state.view === "smp") renderSmp();
  * and dashes in the six inks, turning; each hit (a drum's) blows it apart and it gathers again, as a sample cut into
  * grains and played back; loose confetti drifting round it. Grain over all of it */
 function earHero(W, H, seed) {
-  const EAR_GROUNDS = [{ bg: "#ff3d2e", sw: "#2b2f8f", text: "dark" }, { bg: "#17a34a", sw: "#1d1b4b", text: "dark" }, { bg: "#141210", sw: "#2b2f8f", text: "light" }];
+  const EAR_GROUNDS = [{ bg: "#0e0d0b", text: "light" }];     // (the owner: the black ground; no bands: transparencies)
   let r = seed >>> 0 || 1; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   const G = EAR_GROUNDS[(rnd() * EAR_GROUNDS.length) | 0], out = document.createElement("canvas"); out.width = W; out.height = H;
   const g = out.getContext("2d"), m = Math.min(W, H), wide = W > H * 1.2;
@@ -3911,20 +3917,31 @@ function earHero(W, H, seed) {
   { const gg = grain.getContext("2d"), im = gg.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = rnd() < 0.5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = rnd() < 0.09 ? 22 + rnd() * 34 : 0; } gg.putImageData(im, 0, 0); }
   const cx = W * (wide ? 0.76 : 0.55), cy = H * (wide ? 0.44 : 0.3), R = m * (wide ? 0.37 : 0.38);
   let next = 0, burst = 0, last = 0;
-  const swoosh = (t, k) => {                                        // (a crayon band: a fat stroke, its edge bitten by the grain)
-    g.strokeStyle = G.sw; g.lineCap = "round"; g.lineWidth = m * (0.12 - k * 0.035);
-    const wob = Math.sin(t * 0.15 + k * 2) * H * 0.03;
-    g.beginPath();
-    if (!k) { g.moveTo(-W * 0.1, H * 0.16 + wob); g.bezierCurveTo(W * 0.25, H * -0.04 + wob, W * 0.5, H * 0.3 - wob, W * 1.1, H * 0.06 + wob); }   // (over the top, above the name)
-    else { g.moveTo(W * (wide ? 0.5 : 0.62), H * 1.1); g.bezierCurveTo(W * (wide ? 0.62 : 0.7), H * 0.6 + wob, W * 0.86, H * 0.75 - wob, W * 1.1, H * 0.3 + wob); }   // (up the right, behind the sphere)
-    g.stroke();
+  /* the transparencies: big flat inks, half see-through, adding where they cross (a print's overlays, in the dark) */
+  const F = [
+    { k: "disc", c: "#ff3d2e", x: 0.62, y: 0.3, s: 0.3 }, { k: "disc", c: "#1f3cff", x: 0.86, y: 0.62, s: 0.26 },
+    { k: "half", c: "#ffd21a", x: 0.74, y: 0.78, s: 0.24 }, { k: "rect", c: "#ff8fd8", x: 0.9, y: 0.2, s: 0.18 },
+    { k: "disc", c: "#17b26a", x: 0.44, y: 0.08, s: 0.13 }, { k: "rect", c: "#5cc8ff", x: 0.5, y: 0.66, s: 0.12 },
+  ].map((o) => ({ ...o, ph: rnd() * 6.28, sp: 0.04 + rnd() * 0.06, hit: 0 }));
+  const fields = (t) => {
+    g.globalCompositeOperation = "screen";
+    for (const o of F) {
+      o.hit *= 0.94;
+      const x = (o.x + Math.sin(t * o.sp + o.ph) * 0.05) * W, y = (o.y + Math.cos(t * o.sp * 0.8 + o.ph) * 0.05) * H, r = o.s * m * (1 + o.hit * 0.1);
+      g.globalAlpha = 0.62; g.fillStyle = o.c; g.beginPath();
+      if (o.k === "disc") g.arc(x, y, r, 0, 6.2832);
+      else if (o.k === "half") { g.arc(x, y, r, Math.PI, 2 * Math.PI); g.closePath(); }
+      else { g.save(); g.translate(x, y); g.rotate(0.3 * Math.sin(t * 0.1 + o.ph)); g.rect(-r, -r, r * 2, r * 2); g.restore(); }
+      g.fill();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
   };
   return { out, ground: G, frame(now) {
     const t = now / 1000, dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    if (now > next) { burst = 1; next = now + 1500 + rnd() * 2400; }
+    if (now > next) { burst = 1; F[(rnd() * F.length) | 0].hit = 1; next = now + 1500 + rnd() * 2400; }
     burst *= Math.pow(0.12, dt);
     g.fillStyle = G.bg; g.fillRect(0, 0, W, H);
-    swoosh(t, 0); swoosh(t, 1);
+    fields(t);
     for (const c of C) {                                            // (the confetti: drifting, wobbling)
       c.y -= c.v * dt * 6; if (c.y < -0.02) { c.y = 1.02; c.x = rnd(); }
       g.fillStyle = c.c; g.beginPath(); g.ellipse((c.x + Math.sin(t * 0.3 + c.a) * 0.01) * W, c.y * H, c.s * m / 220, c.s * m / 250, c.a, 0, 6.2832); g.fill();

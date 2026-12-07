@@ -48,7 +48,7 @@
 
   /* backdrops: FM's horizon grid; BYTE's stars and stripes (both behind everything, never under the frames' clicks) */
   .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-  :root[data-skin="fm"] .backdrop::after { content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 42vh;
+  :root[data-skin="fm"] .backdrop::after, :root[data-skin="ear"] .backdrop::after { content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 42vh;
     background: repeating-linear-gradient(90deg, rgba(157,107,255,.16) 0 1px, transparent 1px 64px),
                 repeating-linear-gradient(0deg, rgba(157,107,255,.14) 0 1px, transparent 1px 32px);
     transform: perspective(380px) rotateX(62deg); transform-origin: bottom; mask-image: linear-gradient(to top, #000, transparent); }
@@ -323,21 +323,21 @@
   @font-face { font-family: "Inter EAR"; font-weight: 900; src: url(fonts/Inter-Black-ear.woff) format("woff"); font-display: swap; }
   @font-face { font-family: "Inter EAR"; font-weight: 800; src: url(fonts/Inter-ExtraBold-ear.woff) format("woff"); font-display: swap; }
   :root { --e-yel: #ffd21a; --e-red: #ff3d2e; --e-pink: #ff8fd8; --e-green: #17b26a; --e-sky: #5cc8ff; --e-lilac: #b9a2ff; --e-cream: #f2ecdc; }
-  :root[data-skin="fm"] { --display: "Inter EAR", "Arial Black", system-ui, sans-serif; }
-  :root[data-skin="fm"] h1, :root[data-skin="fm"] .brand { font-weight: 900; text-transform: uppercase; letter-spacing: .01em; }
-  :root[data-skin="fm"] h1 { text-shadow: none; }
-  :root[data-skin="fm"] h2, :root[data-skin="fm"] h3 { font-family: var(--display); font-weight: 800; }
-  :root[data-skin="fm"] .eyebrow::before { border-radius: 50%; box-shadow: none; background: var(--e-red); }
-  :root[data-skin="fm"] .btn { border-radius: 999px; font-family: var(--display); font-weight: 800; }
-  :root[data-skin="fm"] .card, :root[data-skin="fm"] .pathcard { border-radius: 22px; }
-  :root[data-skin="fm"] .num { border-radius: 50%; }
+  :root[data-skin="fm"], :root[data-skin="ear"] { --display: "Inter EAR", "Arial Black", system-ui, sans-serif; }
+  :root[data-skin="fm"] h1, :root[data-skin="fm"] .brand, :root[data-skin="ear"] h1, :root[data-skin="ear"] .brand { font-weight: 900; text-transform: uppercase; letter-spacing: .01em; }
+  :root[data-skin="fm"] h1, :root[data-skin="ear"] h1 { text-shadow: none; }
+  :root[data-skin="fm"] h2, :root[data-skin="fm"] h3, :root[data-skin="ear"] h2, :root[data-skin="ear"] h3 { font-family: var(--display); font-weight: 800; }
+  :root[data-skin="fm"] .eyebrow::before, :root[data-skin="ear"] .eyebrow::before { border-radius: 50%; box-shadow: none; background: var(--e-red); }
+  :root[data-skin="fm"] .btn, :root[data-skin="ear"] .btn { border-radius: 999px; font-family: var(--display); font-weight: 800; }
+  :root[data-skin="fm"] .card, :root[data-skin="fm"] .pathcard, :root[data-skin="ear"] .card, :root[data-skin="ear"] .pathcard { border-radius: 22px; }
+  :root[data-skin="fm"] .num, :root[data-skin="ear"] .num { border-radius: 50%; }
   .balls { display: flex; gap: 8px; margin: 0 0 14px; } .balls i { width: 14px; height: 14px; border-radius: 50%; display: block; }
   .balls i:nth-child(1) { background: var(--e-yel); } .balls i:nth-child(2) { background: var(--e-red); } .balls i:nth-child(3) { background: var(--e-pink); }
   .balls i:nth-child(4) { background: var(--e-green); } .balls i:nth-child(5) { background: var(--e-sky); } .balls i:nth-child(6) { background: var(--e-lilac); }
   :root[data-skin="byte"] .balls i { border-radius: 0; } :root[data-skin="byte"] .balls i:nth-child(odd) { background: #ff7a1a; } :root[data-skin="byte"] .balls i:nth-child(3n) { background: #a77bff; }
-  :root[data-skin="fm"] .hero h1 .fw { background: none; color: var(--e-yel); }
-  :root[data-skin="fm"] .hero .herocta .btn:not(.ghost) { background: var(--e-red); border-color: var(--e-red); color: #111; }
-  :root[data-skin="fm"] .hero .herocta .btn.ghost { border: 2px solid var(--e-cream); color: var(--e-cream); }
+  :root[data-skin="fm"] .hero h1 .fw, :root[data-skin="ear"] .hero h1 .fw { background: none; color: var(--e-yel); }
+  :root[data-skin="fm"] .hero .herocta .btn:not(.ghost), :root[data-skin="ear"] .hero .herocta .btn:not(.ghost) { background: var(--e-red); border-color: var(--e-red); color: #111; }
+  :root[data-skin="fm"] .hero .herocta .btn.ghost, :root[data-skin="ear"] .hero .herocta .btn.ghost { border: 2px solid var(--e-cream); color: var(--e-cream); }
   .feats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; max-width: 760px; }
   .feat { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px;
     border: 1.5px solid rgba(242,236,220,.28); color: var(--e-cream); font: 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .02em;
@@ -742,7 +742,7 @@
 
   /* ---- HUD (the JIANT visuals' look, on both skins): a blueprint grid and scanlines behind, cards framed by corner
      brackets, labels as data tags, buttons with cut corners, the deep blue of the readouts ---- */
-  :root[data-skin="fm"] { --bg: #03030c; --panel: #070818; --field: #05061a; --line: rgba(120,140,255,.22); --frame: #5d7bff; --hud: #e9f25a; }
+  :root[data-skin="fm"], :root[data-skin="ear"] { --bg: #03030c; --panel: #070818; --field: #05061a; --line: rgba(120,140,255,.22); --frame: #5d7bff; --hud: #e9f25a; }
   :root[data-skin="byte"] { --hud: #ffb21a; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     background: repeating-linear-gradient(0deg, rgba(93,123,255,.06) 0 1px, transparent 1px 48px), repeating-linear-gradient(90deg, rgba(93,123,255,.06) 0 1px, transparent 1px 48px); }
@@ -753,9 +753,9 @@
   .card::after { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
   .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--hud); }
   .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--hud); box-shadow: 0 0 8px var(--hud); }
-  :root[data-skin="fm"] .btn { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); letter-spacing: .04em; }
-  :root[data-skin="fm"] .btn:not(.ghost) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  :root[data-skin="fm"] .btn.ghost { background: rgba(93,123,255,.06); }
+  :root[data-skin="fm"] .btn, :root[data-skin="ear"] .btn { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); letter-spacing: .04em; }
+  :root[data-skin="fm"] .btn:not(.ghost), :root[data-skin="ear"] .btn:not(.ghost) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  :root[data-skin="fm"] .btn.ghost, :root[data-skin="ear"] .btn.ghost { background: rgba(93,123,255,.06); }
   .btn:not(:disabled):hover { box-shadow: 0 0 0 1px var(--hud) inset, 0 0 18px color-mix(in srgb, var(--hud) 35%, transparent); }
   h1 { text-shadow: 0 0 28px color-mix(in srgb, var(--frame) 45%, transparent); }
   header.top { background: color-mix(in srgb, var(--bg) 82%, transparent); }
@@ -763,7 +763,7 @@
 
   /* ==== OVERPRINT (JIANT EAR's references, kept in JIANT BIO's dark): flat colour fields that add where they cross,
      frames out of register, a blurred colour field behind a fine grid, stacked wave lines, soft paper grain ==== */
-  :root[data-skin="fm"] { --bg: #08080a; --panel: #111114; --field: #0c0c0f; --fg: #f2ecdc; --dim: #a8a293; --line: rgba(242,236,220,.14);
+  :root[data-skin="fm"], :root[data-skin="ear"] { --bg: #08080a; --panel: #111114; --field: #0c0c0f; --fg: #f2ecdc; --dim: #a8a293; --line: rgba(242,236,220,.14);
     --accent: #b9a2ff; --on-accent: #111; --frame: #5cc8ff; --hud: #ffd21a; --radius: 22px; --radius-s: 14px;
     --heat: linear-gradient(90deg, #1f3cff, #b9a2ff 25%, #ff8fd8 50%, #ff3d2e 75%, #ffd21a); }
   /* the grain, over everything (both skins), never in the way */
@@ -772,45 +772,45 @@
   @keyframes grain { 0% { background-position: 0 0; } 25% { background-position: -53px 37px; } 50% { background-position: 71px -19px; } 75% { background-position: -23px -61px; } 100% { background-position: 0 0; } }
   @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
   /* the backdrop: no horizon; two colour fields, blurred, adding, behind a fine grid */
-  :root[data-skin="fm"] .backdrop::after { content: none; }
-  :root[data-skin="fm"] .backdrop { background:
+  :root[data-skin="fm"] .backdrop::after, :root[data-skin="ear"] .backdrop::after { content: none; }
+  :root[data-skin="fm"] .backdrop, :root[data-skin="ear"] .backdrop { background:
       repeating-linear-gradient(90deg, rgba(242,236,220,.035) 0 1px, transparent 1px 96px),
       repeating-linear-gradient(0deg, rgba(242,236,220,.035) 0 1px, transparent 1px 96px); }
-  :root[data-skin="fm"] .backdrop::before { content: ""; position: absolute; inset: 0; opacity: .2;
+  :root[data-skin="fm"] .backdrop::before, :root[data-skin="ear"] .backdrop::before { content: ""; position: absolute; inset: 0; opacity: .2;
     background: radial-gradient(38% 34% at 18% 22%, #1f3cff, transparent), radial-gradient(34% 38% at 84% 70%, #ff3d2e, transparent),
                 radial-gradient(28% 26% at 60% 18%, #ff8fd8, transparent); }
   /* the bar: flat; the views as pills; the firmware and target as pills */
-  :root[data-skin="fm"] header.top { background: color-mix(in srgb, #08080a 90%, transparent); }
-  :root[data-skin="fm"] .brand .fw { background: none; color: var(--e-yel); -webkit-text-fill-color: currentColor; }
-  :root[data-skin="fm"] nav.views { gap: 4px; padding: 6px 12px; }
-  :root[data-skin="fm"] nav.views button { border: 0; border-radius: 999px; padding: 7px 13px; font: 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
-  :root[data-skin="fm"] nav.views button[aria-current="page"] { background: var(--e-cream); color: #111; }
-  :root[data-skin="fm"] nav.views .navradio { color: var(--e-red); }
-  :root[data-skin="fm"] nav.views .navradio[aria-current="page"] { background: var(--e-red); color: #111; }
-  :root[data-skin="fm"] .seg { border: 2px solid var(--e-cream); border-radius: 999px; }
-  :root[data-skin="fm"] .seg button { font: 800 12px/1 var(--display); text-transform: uppercase; padding: 8px 13px; color: var(--e-cream); }
-  :root[data-skin="fm"] .seg button[aria-pressed="true"] { background: var(--e-cream); color: #111; }
+  :root[data-skin="fm"] header.top, :root[data-skin="ear"] header.top { background: color-mix(in srgb, #08080a 90%, transparent); }
+  :root[data-skin="fm"] .brand .fw, :root[data-skin="ear"] .brand .fw { background: none; color: var(--e-yel); -webkit-text-fill-color: currentColor; }
+  :root[data-skin="fm"] nav.views, :root[data-skin="ear"] nav.views { gap: 4px; padding: 6px 12px; }
+  :root[data-skin="fm"] nav.views button, :root[data-skin="ear"] nav.views button { border: 0; border-radius: 999px; padding: 7px 13px; font: 800 13px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  :root[data-skin="fm"] nav.views button[aria-current="page"], :root[data-skin="ear"] nav.views button[aria-current="page"] { background: var(--e-cream); color: #111; }
+  :root[data-skin="fm"] nav.views .navradio, :root[data-skin="ear"] nav.views .navradio { color: var(--e-red); }
+  :root[data-skin="fm"] nav.views .navradio[aria-current="page"], :root[data-skin="ear"] nav.views .navradio[aria-current="page"] { background: var(--e-red); color: #111; }
+  :root[data-skin="fm"] .seg, :root[data-skin="ear"] .seg { border: 2px solid var(--e-cream); border-radius: 999px; }
+  :root[data-skin="fm"] .seg button, :root[data-skin="ear"] .seg button { font: 800 12px/1 var(--display); text-transform: uppercase; padding: 8px 13px; color: var(--e-cream); }
+  :root[data-skin="fm"] .seg button[aria-pressed="true"], :root[data-skin="ear"] .seg button[aria-pressed="true"] { background: var(--e-cream); color: #111; }
   /* type: titles cream, out of register (a cobalt and a red print slipping under) */
-  :root[data-skin="fm"] h1 { color: var(--e-cream); text-shadow: -.045em .02em 0 rgba(31,60,255,.75), .04em -.015em 0 rgba(255,61,46,.6); }
-  :root[data-skin="fm"] .hero h1 .fw { text-shadow: -.045em .02em 0 rgba(31,60,255,.7), .04em -.015em 0 rgba(255,61,46,.55); }
-  :root[data-skin="fm"] .eyebrow { color: var(--e-yel); }
+  :root[data-skin="fm"] h1, :root[data-skin="ear"] h1 { color: var(--e-cream); text-shadow: -.045em .02em 0 rgba(31,60,255,.75), .04em -.015em 0 rgba(255,61,46,.6); }
+  :root[data-skin="fm"] .hero h1 .fw, :root[data-skin="ear"] .hero h1 .fw { text-shadow: -.045em .02em 0 rgba(31,60,255,.7), .04em -.015em 0 rgba(255,61,46,.55); }
+  :root[data-skin="fm"] .eyebrow, :root[data-skin="ear"] .eyebrow { color: var(--e-yel); }
   /* cards: flat fields; on hover their frame slips out of register in two colours */
-  :root[data-skin="fm"] .card, :root[data-skin="fm"] .pathcard, :root[data-skin="fm"] .tool, :root[data-skin="fm"] .fwcard { border-color: transparent; background: var(--panel); }
-  :root[data-skin="fm"] .pathcard, :root[data-skin="fm"] .fwcard, :root[data-skin="fm"] .news { isolation: isolate; transition: box-shadow .25s; }
-  :root[data-skin="fm"] .pathcard:hover, :root[data-skin="fm"] .fwcard:hover, :root[data-skin="fm"] .tool:hover {
+  :root[data-skin="fm"] .card, :root[data-skin="fm"] .pathcard, :root[data-skin="fm"] .tool, :root[data-skin="fm"] .fwcard, :root[data-skin="ear"] .card, :root[data-skin="ear"] .pathcard, :root[data-skin="ear"] .tool, :root[data-skin="ear"] .fwcard { border-color: transparent; background: var(--panel); }
+  :root[data-skin="fm"] .pathcard, :root[data-skin="fm"] .fwcard, :root[data-skin="fm"] .news, :root[data-skin="ear"] .pathcard, :root[data-skin="ear"] .fwcard, :root[data-skin="ear"] .news { isolation: isolate; transition: box-shadow .25s; }
+  :root[data-skin="fm"] .pathcard:hover, :root[data-skin="fm"] .fwcard:hover, :root[data-skin="fm"] .tool:hover, :root[data-skin="ear"] .pathcard:hover, :root[data-skin="ear"] .fwcard:hover, :root[data-skin="ear"] .tool:hover {
     border-color: transparent; box-shadow: -5px 4px 0 -1px #1f3cff, 5px -4px 0 -1px #ff3d2e, 0 0 0 2px var(--e-cream); }
-  :root[data-skin="fm"] .news { border-left: 0; background: linear-gradient(90deg, rgba(31,60,255,.22), rgba(255,61,46,.12)); }
-  :root[data-skin="fm"] .pathcard .eyebrow::before, :root[data-skin="fm"] .news .eyebrow::before { background: var(--e-pink); }
-  :root[data-skin="fm"] .pathcard:nth-child(2) .eyebrow::before { background: var(--e-sky); } :root[data-skin="fm"] .pathcard:nth-child(3) .eyebrow::before { background: var(--e-green); }
-  :root[data-skin="fm"] .btn { border-width: 2px; }
-  :root[data-skin="fm"] .btn:not(.ghost) { background: var(--e-cream); border-color: var(--e-cream); color: #111; }
-  :root[data-skin="fm"] .btn:not(.ghost):hover { background: var(--e-yel); border-color: var(--e-yel); }
-  :root[data-skin="fm"] .btn.ghost { border-color: rgba(242,236,220,.45); }
-  :root[data-skin="fm"] .btn.ghost:hover { border-color: var(--e-cream); }
-  :root[data-skin="fm"] select, :root[data-skin="fm"] input[type=text], :root[data-skin="fm"] input[type=number] { border-radius: 12px; }
-  :root[data-skin="fm"] input[type=range], :root[data-skin="fm"] input[type=checkbox] { accent-color: var(--e-red); }
-  :root[data-skin="fm"] .num { background: var(--e-cream); color: #111; border: 0; font-weight: 900; }
-  :root[data-skin="fm"] .step.now .num { background: var(--e-red); }
+  :root[data-skin="fm"] .news, :root[data-skin="ear"] .news { border-left: 0; background: linear-gradient(90deg, rgba(31,60,255,.22), rgba(255,61,46,.12)); }
+  :root[data-skin="fm"] .pathcard .eyebrow::before, :root[data-skin="fm"] .news .eyebrow::before, :root[data-skin="ear"] .pathcard .eyebrow::before, :root[data-skin="ear"] .news .eyebrow::before { background: var(--e-pink); }
+  :root[data-skin="fm"] .pathcard:nth-child(2) .eyebrow::before, :root[data-skin="ear"] .pathcard:nth-child(2) .eyebrow::before { background: var(--e-sky); } :root[data-skin="fm"] .pathcard:nth-child(3) .eyebrow::before, :root[data-skin="ear"] .pathcard:nth-child(3) .eyebrow::before { background: var(--e-green); }
+  :root[data-skin="fm"] .btn, :root[data-skin="ear"] .btn { border-width: 2px; }
+  :root[data-skin="fm"] .btn:not(.ghost), :root[data-skin="ear"] .btn:not(.ghost) { background: var(--e-cream); border-color: var(--e-cream); color: #111; }
+  :root[data-skin="fm"] .btn:not(.ghost):hover, :root[data-skin="ear"] .btn:not(.ghost):hover { background: var(--e-yel); border-color: var(--e-yel); }
+  :root[data-skin="fm"] .btn.ghost, :root[data-skin="ear"] .btn.ghost { border-color: rgba(242,236,220,.45); }
+  :root[data-skin="fm"] .btn.ghost:hover, :root[data-skin="ear"] .btn.ghost:hover { border-color: var(--e-cream); }
+  :root[data-skin="fm"] select, :root[data-skin="fm"] input[type=text], :root[data-skin="fm"] input[type=number], :root[data-skin="ear"] select, :root[data-skin="ear"] input[type=text], :root[data-skin="ear"] input[type=number] { border-radius: 12px; }
+  :root[data-skin="fm"] input[type=range], :root[data-skin="fm"] input[type=checkbox], :root[data-skin="ear"] input[type=range], :root[data-skin="ear"] input[type=checkbox] { accent-color: var(--e-red); }
+  :root[data-skin="fm"] .num, :root[data-skin="ear"] .num { background: var(--e-cream); color: #111; border: 0; font-weight: 900; }
+  :root[data-skin="fm"] .step.now .num, :root[data-skin="ear"] .step.now .num { background: var(--e-red); }
   /* the hero: three colour fields crossing over the world, adding where they meet; stacked wave lines at its foot */
   .ovp { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: screen; opacity: .5; }
   .ovp i { position: absolute; display: block; mix-blend-mode: screen; }
@@ -822,15 +822,123 @@
   @media (max-width: 640px) { .ovp { opacity: .38; } .ovp i:nth-child(1) { left: 66%; width: 22%; } }
   @media (prefers-reduced-motion: reduce) { .ovp i, .backdrop::before { animation: none !important; } }
   /* the HUD's leftovers off in BIO: no brackets, no cut corners, no glow, no scan lines */
-  :root[data-skin="fm"] .card::before, :root[data-skin="fm"] .card::after { content: none; }
-  :root[data-skin="fm"] .card { background: var(--panel); border-radius: var(--radius); }
-  :root[data-skin="fm"] body::before { content: none; }
-  :root[data-skin="fm"] .btn { clip-path: none; border-radius: 999px; letter-spacing: .01em; }
-  :root[data-skin="fm"] .btn.ghost { background: transparent; }
-  :root[data-skin="fm"] .btn:not(:disabled):hover { box-shadow: -3px 2px 0 0 #1f3cff, 3px -2px 0 0 #ff3d2e; }
-  :root[data-skin="fm"] .eyebrow::before { box-shadow: none; }
+  :root[data-skin="fm"] .card::before, :root[data-skin="fm"] .card::after, :root[data-skin="ear"] .card::before, :root[data-skin="ear"] .card::after { content: none; }
+  :root[data-skin="fm"] .card, :root[data-skin="ear"] .card { background: var(--panel); border-radius: var(--radius); }
+  :root[data-skin="fm"] body::before, :root[data-skin="ear"] body::before { content: none; }
+  :root[data-skin="fm"] .btn, :root[data-skin="ear"] .btn { clip-path: none; border-radius: 999px; letter-spacing: .01em; }
+  :root[data-skin="fm"] .btn.ghost, :root[data-skin="ear"] .btn.ghost { background: transparent; }
+  :root[data-skin="fm"] .btn:not(:disabled):hover, :root[data-skin="ear"] .btn:not(:disabled):hover { box-shadow: -3px 2px 0 0 #1f3cff, 3px -2px 0 0 #ff3d2e; }
+  :root[data-skin="fm"] .eyebrow::before, :root[data-skin="ear"] .eyebrow::before { box-shadow: none; }
   .wavelines { display: block; width: 100%; height: 64px; margin: 6px 0 18px; }
   :root[data-skin="byte"] .wavelines path { stroke: #ff7a1a; }
+  /* ==== JIANT EAR: the same prints in daylight. Paper, black ink, the six inks multiplying where they cross, grain ==== */
+  :root[data-skin="ear"] { color-scheme: light; --bg: #f2ecdc; --panel: #fbf6ea; --field: #ebe3cf; --fg: #141210; --dim: #6b6458;
+    --line: rgba(20,18,16,.16); --accent: #ff3d2e; --accent-2: #1f3cff; --ok: #138f55; --warn: #b07a00; --bad: #d92a1c; --on-accent: #141210;
+    --frame: #ff3d2e; --hud: #ff3d2e; --radius: 22px; --radius-s: 14px; --border: 1px;
+    --heat: linear-gradient(90deg, #ff8fd8, #ff3d2e 35%, #ffd21a 65%, #5cc8ff);
+    --display: "Inter EAR", "Arial Black", system-ui, sans-serif; --body: "Instrument Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+  :root[data-skin="ear"] html, :root[data-skin="ear"] { color-scheme: light; }
+  :root[data-skin="ear"] body::after { mix-blend-mode: multiply; opacity: .13; }
+  :root[data-skin="ear"] .backdrop { background:
+      repeating-linear-gradient(90deg, rgba(20,18,16,.05) 0 1px, transparent 1px 96px), repeating-linear-gradient(0deg, rgba(20,18,16,.05) 0 1px, transparent 1px 96px); }
+  :root[data-skin="ear"] .backdrop::before { opacity: .22; mix-blend-mode: multiply;
+    background: radial-gradient(38% 34% at 18% 22%, #ff8fd8, transparent), radial-gradient(34% 38% at 84% 70%, #5cc8ff, transparent), radial-gradient(28% 26% at 60% 18%, #ffd21a, transparent); }
+  :root[data-skin="ear"] header.top { background: color-mix(in srgb, #f2ecdc 90%, transparent); }
+  :root[data-skin="ear"] .brand .fw { color: var(--e-red); }
+  :root[data-skin="ear"] nav.views button { color: var(--fg); }
+  :root[data-skin="ear"] nav.views button[aria-current="page"] { background: #141210; color: #f2ecdc; }
+  :root[data-skin="ear"] nav.views .navradio[aria-current="page"] { background: var(--e-red); color: #141210; }
+  :root[data-skin="ear"] .seg { border-color: #141210; } :root[data-skin="ear"] .seg button { color: #141210; }
+  :root[data-skin="ear"] .seg button[aria-pressed="true"] { background: #141210; color: #f2ecdc; }
+  :root[data-skin="ear"] h1 { color: #141210; text-shadow: -.045em .02em 0 rgba(255,143,216,.85), .04em -.015em 0 rgba(92,200,255,.7); }
+  :root[data-skin="ear"] .hero h1 .fw { color: var(--e-red); text-shadow: -.045em .02em 0 rgba(255,210,26,.9), .04em -.015em 0 rgba(255,143,216,.7); }
+  :root[data-skin="ear"] .eyebrow { color: var(--e-red); }
+  :root[data-skin="ear"] .pathcard:hover, :root[data-skin="ear"] .fwcard:hover, :root[data-skin="ear"] .tool:hover { box-shadow: -5px 4px 0 -1px #ff8fd8, 5px -4px 0 -1px #5cc8ff, 0 0 0 2px #141210; }
+  :root[data-skin="ear"] .news { background: linear-gradient(90deg, rgba(255,143,216,.35), rgba(255,210,26,.3)); }
+  :root[data-skin="ear"] .btn:not(.ghost) { background: #141210; border-color: #141210; color: #f2ecdc; }
+  :root[data-skin="ear"] .btn:not(.ghost):hover { background: var(--e-red); border-color: var(--e-red); color: #141210; }
+  :root[data-skin="ear"] .btn.ghost { border-color: rgba(20,18,16,.45); color: #141210; } :root[data-skin="ear"] .btn.ghost:hover { border-color: #141210; }
+  :root[data-skin="ear"] .btn:not(:disabled):hover { box-shadow: -3px 2px 0 0 #ff8fd8, 3px -2px 0 0 #5cc8ff; }
+  :root[data-skin="ear"] .num { background: #141210; color: #f2ecdc; } :root[data-skin="ear"] .step.now .num { background: var(--e-red); color: #141210; }
+  :root[data-skin="ear"] select, :root[data-skin="ear"] input { background: var(--panel); color: var(--fg); border: 1px solid var(--line); }
+  :root[data-skin="ear"] .chip { color: var(--fg); border-color: var(--line); }
+  /* the hero: paper, the inks printed by the canvas (earHero), the type in black ink */
+  :root[data-skin="ear"] .hero { background: #f2ecdc; }
+  :root[data-skin="ear"] .heroveil { background: linear-gradient(180deg, rgba(242,236,220,0) 40%, rgba(242,236,220,.55) 72%, var(--bg) 100%); }
+  :root[data-skin="ear"] .ovp { display: none; }
+  :root[data-skin="ear"] #herocv { image-rendering: auto; }
+  :root[data-skin="ear"] #herocv.on { opacity: 1; }
+  :root[data-skin="ear"] .hero .whisper { color: #141210; opacity: .85; }
+  :root[data-skin="ear"] .hero .lead { color: #2a2620; }
+  :root[data-skin="ear"] .hero .herocta .btn:not(.ghost) { background: #141210; border-color: #141210; color: #f2ecdc; }
+  :root[data-skin="ear"] .hero .herocta .btn.ghost { border: 2px solid #141210; color: #141210; }
+  :root[data-skin="ear"] .feat { color: #141210; border-color: rgba(20,18,16,.35); background: rgba(251,246,234,.7); }
+  :root[data-skin="ear"] .wavelines path { stroke: #ff3d2e; }
+  /* the hero on its ground (earHero): the type in ink on red and green, in paper on black */
+  :root[data-skin="ear"] .hero { background: #ff3d2e; }
+  :root[data-skin="ear"] .hero[data-ground="light"] h1 { color: #f2ecdc; text-shadow: -.045em .02em 0 rgba(255,61,46,.9), .04em -.015em 0 rgba(59,108,255,.8); }
+  :root[data-skin="ear"] .hero[data-ground="light"] .whisper, :root[data-skin="ear"] .hero[data-ground="light"] .eyebrow { color: #f2ecdc; }
+  :root[data-skin="ear"] .hero h1 .fw { color: #ffd21a; text-shadow: -.045em .02em 0 #141210, .04em -.015em 0 rgba(255,143,216,.85); }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .eyebrow { color: #141210; }
+  :root[data-skin="ear"] .hero .lead { color: inherit; } :root[data-skin="ear"] .hero[data-ground="light"] .lead { color: #e8e0cc; }
+  :root[data-skin="ear"] .hero[data-ground="dark"] .lead { color: #141210; font-weight: 500; }
+  :root[data-skin="ear"] .hero[data-ground="light"] .herocta .btn:not(.ghost) { background: #f2ecdc; border-color: #f2ecdc; color: #141210; }
+  :root[data-skin="ear"] .hero[data-ground="light"] .herocta .btn.ghost { border-color: #f2ecdc; color: #f2ecdc; }
+  :root[data-skin="ear"] .heroveil { background: linear-gradient(180deg, transparent 0%, transparent 82%, var(--bg) 100%); }
+  /* the firmware card */
+  .fwcard.ear { background: #f2ecdc; border: 0; color: #141210; border-radius: 22px; }
+  .fwcard.ear h3 { font: 900 26px/1.05 "Inter EAR", "Arial Black", sans-serif; text-transform: uppercase; color: #141210; text-shadow: -2px 1px 0 #ff8fd8, 2px -1px 0 #5cc8ff; }
+  .fwcard.ear p { color: #4a443a; font: 14px/1.45 "Instrument Sans", sans-serif; }
+  .fwcard.ear .tag { color: #ff3d2e; }
+  .fwcard.ear::after { content: ""; position: absolute; right: -20px; bottom: -26px; width: 120px; height: 120px; border-radius: 50%; background: #ffd21a; mix-blend-mode: multiply; box-shadow: -46px 10px 0 -18px #ff8fd8; }
+  :root[data-skin] .fwcard.ear { background: #f2ecdc; } :root[data-skin] .fwcard.ear:hover { box-shadow: -5px 4px 0 -1px #ff8fd8, 5px -4px 0 -1px #5cc8ff, 0 0 0 2px #141210; }
+  :root[data-skin="ear"] .fwcard.fm { background: #0d0b14; } :root[data-skin="ear"] .fwcard.byte { background: #000; border: 2px solid #a77bff; }
+  /* the idea (EAR's home): three verbs */
+  .idea { margin: 18px 0 6px; padding: 22px; } .idea h3 { margin: 6px 0 8px; font: 900 clamp(22px, 3.4vw, 34px)/1.05 var(--display); text-transform: uppercase; }
+  .idea p { max-width: 760px; } .verbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0 6px; }
+  .verb { position: relative; padding: 16px 16px 16px 76px; border-radius: 18px; background: var(--panel); min-height: 92px; isolation: isolate; }
+  .verb::before, .verb::after { content: ""; position: absolute; left: 14px; top: 16px; width: 46px; height: 46px; border-radius: 50%; mix-blend-mode: multiply; }
+  .verb::before { background: var(--c1); } .verb::after { background: var(--c2); transform: translate(10px, 8px); }
+  /* on EAR's paper the idea is a black window full of confetti (the inks as specks, as grains) */
+  :root[data-skin="ear"] .idea { background: #141210; color: #f2ecdc; position: relative; overflow: hidden; isolation: isolate; }
+  :root[data-skin="ear"] .idea::before { content: ""; position: absolute; inset: 0; width: auto; height: auto; border: 0; z-index: -1; opacity: .9; background:
+      radial-gradient(circle at 8% 12%, #ffd21a 0 3px, transparent 4px), radial-gradient(circle at 91% 18%, #ff3d2e 0 5px, transparent 6px),
+      radial-gradient(circle at 77% 8%, #5cc8ff 0 2px, transparent 3px), radial-gradient(circle at 96% 62%, #ff8fd8 0 4px, transparent 5px),
+      radial-gradient(circle at 63% 26%, #f2ecdc 0 2px, transparent 3px), radial-gradient(circle at 84% 44%, #17b26a 0 3px, transparent 4px),
+      radial-gradient(circle at 52% 6%, #3b6cff 0 4px, transparent 5px), radial-gradient(circle at 98% 90%, #ffd21a 0 2px, transparent 3px),
+      radial-gradient(circle at 71% 92%, #f2ecdc 0 3px, transparent 4px), radial-gradient(circle at 40% 96%, #ff3d2e 0 2px, transparent 3px); }
+  :root[data-skin="ear"] .idea::after { content: ""; position: absolute; right: -60px; top: -80px; bottom: auto; width: 260px; height: 260px; border: 0; border-radius: 50%; z-index: -1;
+      background: repeating-conic-gradient(#ffd21a 0 4deg, transparent 4deg 13deg, #ff8fd8 13deg 16deg, transparent 16deg 25deg, #5cc8ff 25deg 28deg, transparent 28deg 36deg);
+      -webkit-mask: radial-gradient(circle, transparent 38%, #000 40%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 38%, #000 40%, #000 70%, transparent 72%); opacity: .8; }
+  :root[data-skin="ear"] .idea h3 { color: #f2ecdc; text-shadow: -.04em .02em 0 #ff3d2e, .04em -.015em 0 #3b6cff; } :root[data-skin="ear"] .idea p { color: #d9d1bd; }
+  :root[data-skin="ear"] .idea .eyebrow { color: #ffd21a; }
+  :root[data-skin="ear"] .idea .verb { background: #221f1a; } :root[data-skin="ear"] .idea .verb::before, :root[data-skin="ear"] .idea .verb::after { mix-blend-mode: screen; }
+  :root[data-skin="ear"] .idea .verb span { color: #b8af9a; }
+  :root[data-skin="ear"] .idea .btn:not(.ghost) { background: #ffd21a; border-color: #ffd21a; color: #141210; }
+  :root[data-skin="ear"] .idea .btn.ghost { border-color: rgba(242,236,220,.5); color: #f2ecdc; }
+  .verb b { display: block; font: 900 18px/1.1 var(--display); text-transform: uppercase; } .verb span { color: var(--dim); font-size: 13.5px; }
+  /* the sample manager */
+  .smpmeters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 14px; }
+  .smpmeter { font: 12px/1.3 var(--mono); color: var(--dim); } .smpmeter .bar { height: 10px; border-radius: 99px; background: var(--field); overflow: hidden; margin-top: 5px; }
+  .smpmeter .bar i { display: block; height: 100%; background: var(--c, var(--accent)); border-radius: 99px; transition: width .3s; }
+  .smpkit { margin: 18px 0 8px; display: flex; align-items: baseline; gap: 10px; } .smpkit h2 { margin: 0; } .smpkit span { color: var(--dim); font-size: 13px; }
+  .smpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .smpslot { position: relative; background: var(--panel); border-radius: 18px; padding: 12px 12px 10px; border: 2px solid transparent; isolation: isolate; overflow: hidden; }
+  .smpslot.drop { border-color: var(--fg); box-shadow: -4px 3px 0 0 var(--c), 4px -3px 0 0 var(--fg); }
+  .smpslot .sn { display: flex; align-items: center; gap: 8px; font: 900 15px/1 var(--display); text-transform: uppercase; }
+  .smpslot .sn i { width: 26px; height: 26px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font: 800 11px/1 var(--mono); font-style: normal; color: #141210; flex: none; }
+  .smpslot .st { margin-left: auto; font: 600 10px/1 var(--mono); letter-spacing: .08em; padding: 4px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .smpslot .st.ram { background: var(--e-yel); color: #141210; border-color: transparent; } .smpslot .st.saved { background: #141210; color: #f2ecdc; border-color: transparent; }
+  :root:not([data-skin="ear"]) .smpslot .st.saved { background: var(--e-cream); color: #111; }
+  .smpslot canvas { display: block; width: 100%; height: 54px; margin: 10px 0 6px; border-radius: 10px; background: var(--field); cursor: pointer; }
+  .smpslot .meta { font: 11px/1.3 var(--mono); color: var(--dim); }
+  .smpslot .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .smpslot .acts button { font: 700 11px/1 var(--mono); padding: 6px 9px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--fg); cursor: pointer; }
+  .smpslot .acts button:hover:not(:disabled) { border-color: var(--fg); } .smpslot .acts button:disabled { opacity: .4; cursor: default; }
+  .smpslot .acts button.hot { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .smpslot .prog { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--c); width: 0; transition: width .1s; }
+  .smpopts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 6px 0 4px; font-size: 13px; color: var(--dim); }
+  .smpopts select { margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -854,6 +962,7 @@
       <button data-go="pe" data-t="vPe"></button>
       <button data-go="proj" data-t="vProj"></button>
       <button data-go="wt" data-t="vWt"></button>
+      <button data-go="smp" data-t="vSmp"></button>
       <span class="navgrp" data-t="gLearn"></span>
       <button data-go="learn" data-t="vLearn"></button>
       <button data-go="docs" data-t="vDocs"></button>
@@ -865,7 +974,7 @@
     </nav><button class="navarrow r" id="navr" type="button" aria-label="→" tabindex="-1">›</button></div>
     <div class="controls">
       <span class="seg" role="group" aria-label="Firmware" id="fwseg">
-        <button data-fw="fm" aria-pressed="true">FM</button><button data-fw="byte" aria-pressed="false">BYTE</button>
+        <button data-fw="fm" aria-pressed="true">FM</button><button data-fw="byte" aria-pressed="false">BYTE</button><button data-fw="ear" aria-pressed="false">EAR</button>
       </span>
       <span class="seg" role="group" id="targetseg" data-t-label="target">
         <button data-target="fm1" aria-pressed="true" data-t="tFm1"></button><button data-target="emu" aria-pressed="false" data-t="tEmu"></button>
@@ -913,6 +1022,17 @@
       <p data-t="earP"></p>
       <div class="row"><a class="btn" href="ear/emu/" data-t="earEmu"></a><a class="btn ghost" href="ear/webapp/installer/" data-t="earIns"></a><a class="btn ghost" href="ear/webapp/editor/" data-t="earEdi"></a><a class="btn ghost" href="ear/" data-t="earMore"></a></div>
     </div>
+    <div class="card idea" id="earidea" hidden>
+      <span class="eyebrow" data-t="ideaE"></span>
+      <h3 data-t="ideaT"></h3>
+      <p data-t="ideaP"></p>
+      <div class="verbs">
+        <div class="verb" style="--c1:#ff8fd8;--c2:#5cc8ff"><b data-t="ideaV1"></b><span data-t="ideaV1T"></span></div>
+        <div class="verb" style="--c1:#ffd21a;--c2:#ff3d2e"><b data-t="ideaV2"></b><span data-t="ideaV2T"></span></div>
+        <div class="verb" style="--c1:#17b26a;--c2:#b9a2ff"><b data-t="ideaV3"></b><span data-t="ideaV3T"></span></div>
+      </div>
+      <div class="row"><button class="btn" type="button" data-go="smp" data-t="ideaSmp"></button><button class="btn ghost" type="button" data-go="emu" data-t="earEmu"></button><a class="btn ghost" href="ear/guia/" data-t="ideaGuide"></a></div>
+    </div>
     <figure class="homevideo" id="homevideo" hidden>
       <video id="hvid" controls playsinline preload="metadata"></video>
       <figcaption id="hvidcap"></figcaption>
@@ -942,6 +1062,7 @@
           <div class="fwcards">
             <button class="fwcard fm" data-install="fm" aria-pressed="false"><span class="tag">FM-1</span><h3>JIANT FM</h3><p data-t="fmPitch"></p></button>
             <button class="fwcard byte" data-install="byte" aria-pressed="false"><span class="tag">FM-1</span><h3>JIANT BYTE</h3><p data-t="bytePitch"></p></button>
+            <button class="fwcard ear" data-install="ear" aria-pressed="false"><span class="tag">FM-1 · BETA</span><h3>JIANT EAR</h3><p data-t="earPitch"></p></button>
           </div>
         </div>
       </div>
@@ -970,7 +1091,7 @@
   <!-- ======================================================================================= install -->
   <section class="view" id="v-install" hidden>
     <div class="viewhead"><div><p class="eyebrow" data-t="vInstall"></p><h1 id="insttitle"></h1></div>
-      <span class="seg" role="group" aria-label="Firmware"><button data-fw="fm" aria-pressed="true">JIANT FM</button><button data-fw="byte" aria-pressed="false">JIANT BYTE</button></span></div>
+      <span class="seg" role="group" aria-label="Firmware"><button data-fw="fm" aria-pressed="true">JIANT FM</button><button data-fw="byte" aria-pressed="false">JIANT BYTE</button><button data-fw="ear" aria-pressed="false">JIANT EAR</button></span></div>
     <p class="note safe" data-t="instSafe"></p>
     <div class="framebox"><iframe id="f-install" title="Installer" loading="lazy"></iframe></div>
   </section>
@@ -1072,6 +1193,29 @@
         <button class="btn" id="wtsend" type="button" data-t="wtSend"></button><button class="btn ghost" id="wtload" type="button" data-t="wtLoad"></button></div>
       <div class="bkprog" id="wtprog" hidden><i id="wtbar"></i></div>
     </div>
+  </section>
+
+  <!-- ======================================================================================= samples (JIANT EAR) -->
+  <section class="view" id="v-smp" hidden>
+    <div class="viewhead"><div><p class="eyebrow" data-t="vSmp"></p><h1 data-t="smpTitle"></h1></div>
+      <div class="emuctl"><button class="btn" id="smpread" type="button" data-t="smpRead"></button><button class="btn ghost" id="smpsave" type="button" data-t="smpSave"></button></div></div>
+    <p class="lead" data-t="smpLead"></p>
+    <p class="projstat" id="smpstat" role="status"></p>
+    <div id="smpbody" hidden>
+      <div class="smpmeters">
+        <div class="smpmeter"><span id="smpram"></span><div class="bar"><i id="smprambar" style="--c:var(--e-yel)"></i></div></div>
+        <div class="smpmeter"><span id="smpbank"></span><div class="bar"><i id="smpbankbar" style="--c:var(--e-pink)"></i></div></div>
+      </div>
+      <div class="smpopts"><span data-t="smpOpts"></span>
+        <label><span data-t="smpRate"></span><select id="smprate"><option value="0">44.1 kHz</option><option value="1" selected>22 kHz</option><option value="2">11 kHz</option></select></label>
+        <label><span data-t="smpFmt"></span><select id="smpfmt"><option value="1">µ-law 8 bit</option><option value="0" selected>ADPCM 4 bit</option></select></label>
+      </div>
+      <div class="smpkit"><h2>KIT A</h2><span data-t="smpKitA"></span></div>
+      <div class="smpgrid" id="smpgridA"></div>
+      <div class="smpkit"><h2>KIT B</h2><span data-t="smpKitB"></span></div>
+      <div class="smpgrid" id="smpgridB"></div>
+    </div>
+    <input id="smpfile" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg" hidden>
   </section>
 
   <!-- ======================================================================================= analysis -->
@@ -1308,6 +1452,7 @@
   </div>
 </div>
 <footer><span data-t="foot"></span> · <a href="../">JIANT FM</a> (<a href="https://github.com/juanjiant-bit/JIANT">GitHub</a>) · <a href="../../JIANT-BYTE/">JIANT BYTE</a> (<a href="https://github.com/juanjiant-bit/JIANT-BYTE">GitHub</a>) · GPL-3.0</footer>
+<script src="ear/webapp/editor/smpwav.js"></script>
 <script type="module" src="studio.js"></script>
 </body>
 </html>

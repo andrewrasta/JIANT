@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant)
-// JIANT Studio (index.html): one page for JIANT FM and JIANT BYTE. What it does itself: finds the FM-1 and says which
+// JIANT Studio (index.html): one page for JIANT FM, JIANT BYTE and JIANT EAR (its site in ear/, its samples in Samples). What it does itself: finds the FM-1 and says which
 // firmware it runs (INFO: BYTE's engines include MATH), shows its screen big (78 SCREEN / 79 SCREEN_DATA, as the editor's
 // mirror) or the emulator's, and records audio (the FM-1's USB audio: stereo, or the 8 channels of USB > STEMS; or the
 // emulator's output) and MIDI. The installer, the editor and the emulator are the sites' own pages in frames (one origin:
@@ -180,6 +180,25 @@ const TEXT = {
     found: "Encontrada: ", foundNot: "No aparece ninguna FM-1 con JIANT. Si tiene otro firmware o el oficial, instalá JIANT FM o JIANT BYTE desde el paso 2.",
     noMidi: "Este navegador no tiene Web MIDI: usá Chrome o Edge (en iPhone no hay).", denied: "El navegador no dio permiso para MIDI.",
     nowBusy: "Un instalador está escribiendo: la FM-1 quedó libre para él.",
+    docsLeadEar: "Todo para aprender JIANT EAR: su guía de uso, en español (el panel, los cuatro motores, samplear, CHOP, guardar y GEN). Se va actualizando con cada beta.", docGuideEar: "Guía de uso", docInterTextEar: "Cómo se usa JIANT EAR, paso a paso: qué hace cada perilla, cómo samplear por USB, subir un WAV, cortar un loop en un kit con CHOP y guardar en la flash. Y qué trae cada beta.",
+    whisperEar: "Todo lo que escucha, lo vuelve a imprimir", leadEar: "Samples: grabá el mundo por USB, cortalo en golpes y volvé a imprimirlo en capas de color. Instalalo, manejá sus 16 samples y grabá, todo desde acá.",
+    earPitch: "Samples como tintas: grabá por USB, cortá loops en kits con CHOP, subí tus WAV. DRUM-S, SAMPLER, GRAIN y EXT.", instTitleEar: "JIANT EAR", lrTitleEar: "JIANT EAR por dentro",
+    ideaE: "La idea · JIANT EAR", ideaT: "El oído del FM-1",
+    ideaP: "BIO es algo que vive adentro del FM-1; BYTE es el tiempo hecho sonido. EAR es el que escucha. No inventa sus sonidos: los toma de afuera (tu voz, un disco, la calle, lo que suena en otra pista) y los vuelve a imprimir, como una imprenta de risografía. Cada sample es una tinta y cada pista una pasada; donde dos se cruzan aparece un color que no estaba en ninguna. Por eso su pantalla está hecha de tintas que se multiplican, con el registro corrido y el grano del papel.",
+    ideaV1: "Escuchar", ideaV1T: "REC por USB, al compás: lo que entra desde la compu, lo que suena en el FM-1 (resample) o las dos cosas.",
+    ideaV2: "Cortar", ideaV2T: "CHOP encuentra los golpes de un loop y los reparte en un kit de 8. SAMPLER lo rebana en teclas.",
+    ideaV3: "Imprimir", ideaV3T: "El secuenciador, GEN y los cuatro motores vuelven a tocar lo cortado: en otro orden, en capas, en otra pista.",
+    ideaSmp: "Abrir los samples", ideaGuide: "Leer la guía",
+    vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "Los 16 samples de JIANT EAR: escuchalos, bajalos como WAV, reemplazalos con tus archivos y cortá loops en kits.", tourV_smpH: "Con JIANT EAR, en el equipo o en el emulador.",
+    smpTitle: "Tus 16 samples", smpLead: "Los dos kits de JIANT EAR, slot por slot. Tocá una onda para escucharla; arrastrá un archivo de audio encima de un slot (o tocá Reemplazar) para poner el tuyo. Lo que subís queda en la RAM, en amarillo, hasta que tocás Guardar: ahí pasa a la flash y sobrevive al apagado.",
+    smpRead: "Leer el equipo", smpSave: "Guardar en la flash", smpNoEar: "Los samples son de JIANT EAR: elegí EAR arriba.", smpNoDev: "Conectá el FM-1 con JIANT EAR, o prendé el emulador de EAR (pestaña Emulador) y elegí «Emulador» arriba.",
+    smpOld: "El equipo no respondió a SAMPLES: hace falta JIANT EAR.", smpOldRead: "Este JIANT EAR no deja escuchar ni cortar desde acá: actualizalo a la beta16 o posterior (Instalar).", smpAsk: "Leé el equipo para ver sus samples.", smpReading: "Leyendo…",
+    smpRam: "RAM de grabación: %f libres de %t", smpBank: "Flash de samples: %f libres de %t", smpOpts: "Al subir un archivo:", smpRate: "Calidad", smpFmt: "Formato",
+    smpKitA: "slots 1–8 · el KIT A de DRUM-S", smpKitB: "slots 9–16 · el KIT B", smpFactory: "FÁBRICA", smpInRam: "EN RAM", smpSavedTag: "GUARDADO",
+    smpPlay: "▶ Escuchar", smpWav: "WAV", smpReplace: "Reemplazar", smpChop: "CHOP", smpReset: "Fábrica",
+    smpChopAsk: "CHOP corta «%s» en golpes y los pone en el otro kit (slots %k), en lugar de lo que haya ahí. ¿Seguir?", smpChopDone: "CHOP: %n cortes en los slots %a–%b (en RAM: Guardar los conserva).", smpChopNone: "CHOP no encontró golpes en «%s».",
+    smpResetAsk: "¿Volver el slot %n a su sonido de fábrica? Se pierde lo que tiene.", smpSaveAsk: "Se guardan en la flash los samples que están en RAM; la música se detiene un momento. ¿Seguir?", smpSavedOk: "Guardado en la flash.",
+    smpUp: "Subiendo «%s»… %p %", smpUpDone: "«%s» en el slot %n. Está en RAM: Guardar lo conserva.", smpCut: " Se cortó al lugar libre.", smpErr: "No se pudo: %s", smpBusy: "Esperá a que termine lo anterior.", smpGet: "Trayendo el slot %n… %p %",
     instTitleFm: "JIANT FM", instTitleByte: "JIANT BYTE",
     instSafe: "Mientras el instalador escribe, el editor, la pantalla y el emulador de esta página (y de otras pestañas) sueltan la FM-1 y esperan. No desenchufes ni apagues la FM-1 hasta que termine.",
     edTarget: "Destino: ", edEmuNote: "Editando el emulador: el editor habla con la FM-1 del navegador (pestaña Emulador). Prendelo ahí primero.",
@@ -391,6 +410,25 @@ const TEXT = {
     found: "Found: ", foundNot: "No FM-1 with JIANT answers. If it runs other or official firmware, install JIANT FM or JIANT BYTE in step 2.",
     noMidi: "This browser has no Web MIDI: use Chrome or Edge (none on iPhone).", denied: "The browser did not allow MIDI.",
     nowBusy: "An installer is writing: the FM-1 was let go for it.",
+    docsLeadEar: "Everything to learn JIANT EAR: its user guide, in Spanish for now (the panel, the four engines, sampling, CHOP, saving and GEN). It grows with each beta.", docGuideEar: "User guide", docInterTextEar: "How to use JIANT EAR, step by step: what each knob does, how to sample over USB, upload a WAV, chop a loop into a kit and save to flash. And what each beta brings.",
+    whisperEar: "Everything it hears, it prints again", leadEar: "Samples: record the world over USB, cut it into hits and print it again in layers of colour. Install it, manage its 16 samples and record, all from here.",
+    earPitch: "Samples as inks: record over USB, chop loops into kits, upload your WAVs. DRUM-S, SAMPLER, GRAIN and EXT.", instTitleEar: "JIANT EAR", lrTitleEar: "Inside JIANT EAR",
+    ideaE: "The idea · JIANT EAR", ideaT: "The FM-1's ear",
+    ideaP: "BIO is something living inside the FM-1; BYTE is time made into sound. EAR is the one that listens. It does not make up its sounds: it takes them from outside (your voice, a record, the street, what another track plays) and prints them again, like a risograph press. Each sample is an ink and each track a pass; where two cross, a colour appears that was in neither. That is why its screen is made of inks that multiply, out of register, with the grain of the paper.",
+    ideaV1: "Listen", ideaV1T: "REC over USB, on the bar: what comes in from the computer, what the FM-1 plays (resample) or both.",
+    ideaV2: "Cut", ideaV2T: "CHOP finds a loop's hits and lays them into a kit of 8. SAMPLER slices it across the keys.",
+    ideaV3: "Print", ideaV3T: "The sequencer, GEN and the four engines play the cuts again: in another order, in layers, on another track.",
+    ideaSmp: "Open the samples", ideaGuide: "Read the guide (Spanish)",
+    vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "JIANT EAR's 16 samples: hear them, download them as WAV, replace them with your files and chop loops into kits.", tourV_smpH: "With JIANT EAR, on the device or in the emulator.",
+    smpTitle: "Your 16 samples", smpLead: "JIANT EAR's two kits, slot by slot. Tap a wave to hear it; drop an audio file on a slot (or tap Replace) to put yours there. What you upload stays in RAM, in yellow, until you tap Save: then it goes into the flash and survives power-off.",
+    smpRead: "Read the device", smpSave: "Save to flash", smpNoEar: "Samples are JIANT EAR's: pick EAR above.", smpNoDev: "Connect the FM-1 with JIANT EAR, or switch EAR's emulator on (Emulator tab) and pick “Emulator” above.",
+    smpOld: "The device did not answer SAMPLES: this needs JIANT EAR.", smpOldRead: "This JIANT EAR cannot be heard or chopped from here: update it to beta16 or later (Install).", smpAsk: "Read the device to see its samples.", smpReading: "Reading…",
+    smpRam: "Recording RAM: %f free of %t", smpBank: "Sample flash: %f free of %t", smpOpts: "When uploading a file:", smpRate: "Quality", smpFmt: "Format",
+    smpKitA: "slots 1–8 · DRUM-S's KIT A", smpKitB: "slots 9–16 · KIT B", smpFactory: "FACTORY", smpInRam: "IN RAM", smpSavedTag: "SAVED",
+    smpPlay: "▶ Listen", smpWav: "WAV", smpReplace: "Replace", smpChop: "CHOP", smpReset: "Factory",
+    smpChopAsk: "CHOP cuts “%s” into hits and lays them in the other kit (slots %k), replacing what is there. Go on?", smpChopDone: "CHOP: %n cuts in slots %a–%b (in RAM: Save keeps them).", smpChopNone: "CHOP found no hits in “%s”.",
+    smpResetAsk: "Bring slot %n's factory sound back? What it holds is lost.", smpSaveAsk: "The samples in RAM are saved into the flash; the music stops for a moment. Go on?", smpSavedOk: "Saved to flash.",
+    smpUp: "Uploading “%s”… %p %", smpUpDone: "“%s” in slot %n. It is in RAM: Save keeps it.", smpCut: " Cut to the room left.", smpErr: "Could not: %s", smpBusy: "Wait for the last thing to finish.", smpGet: "Fetching slot %n… %p %",
     instTitleFm: "JIANT FM", instTitleByte: "JIANT BYTE",
     instSafe: "While the installer writes, the editor, the screen and the emulator on this page (and in other tabs) let the FM-1 go and wait. Do not unplug or switch off the FM-1 until it has finished.",
     edTarget: "Target: ", edEmuNote: "Editing the emulator: the editor talks to the FM-1 in the browser (Emulator tab). Switch it on there first.",
@@ -472,17 +510,22 @@ const SITE = ROOT !== null ? `${ROOT}/` : "https://juanjiant-bit.github.io/";
 const TOOLS = {
   fm: { base: `${SITE}JIANT/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
   byte: { base: `${SITE}JIANT-BYTE/`, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
+  /* JIANT EAR: its site travels with Studio (ear/: the installer, the editor, the emulator, the guide) */
+  ear: { base: new URL("ear/", location.href).href, installer: "webapp/installer/", editor: "webapp/editor/", emu: "emu/" },
 };
+const FWS = ["fm", "byte", "ear"];
+const FWN = { fm: "JIANT FM", byte: "JIANT BYTE", ear: "JIANT EAR" };       // (the names)
+const FWS_ = { fm: "FM", byte: "BYTE", ear: "EAR" };
 const toolUrl = (fw, tool, q = "") => TOOLS[fw].base + TOOLS[fw][tool] + q;
 
 /* ------------------------------------------------------------------------------------------------ the state */
 const state = {
-  view: "home", fw: QS.get("fw") === "byte" ? "byte" : "fm", target: QS.get("target") === "emu" ? "emu" : "fm1",
+  view: "home", fw: FWS.includes(QS.get("fw")) ? QS.get("fw") : "fm", target: QS.get("target") === "emu" ? "emu" : "fm1",
   dev: null,                    // {link, input, output, version, kind ("fm" | "byte"), engines}
   looking: false, busy: false,  // busy: an installer writes (jiant-midi)
   found: "",                    // the last result line
 };
-try { const f = localStorage.getItem("jiant.studio.fw"); if (!QS.get("fw") && (f === "fm" || f === "byte")) state.fw = f; } catch (_) {}
+try { const f = localStorage.getItem("jiant.studio.fw"); if (!QS.get("fw") && FWS.includes(f)) state.fw = f; } catch (_) {}
 
 /* ------------------------------------------------------------------------------------- the USB link (SysEx) */
 const HDR = [0x7D, 0x46, 0x4C];
@@ -534,7 +577,7 @@ function parseInfo(a) {
   for (let k = 0; k < n && i < a.length; k++) engines.push(str());
   /* JIANT BYTE names itself ("JIANT BYTE v0.16"); JIANT FM does not ("JIANT V10.8.24"). (Not by its engines: JIANT FM has
      MATH too since V10.8.21) */
-  return { version, engines, pe0, pcount, gcount, nstep, kind: /\bBYTE\b/i.test(version) ? "byte" : "fm", jiant: /^(JIANT|FELUCCA)\b/i.test(version) };
+  return { version, engines, pe0, pcount, gcount, nstep, kind: /\bBYTE\b/i.test(version) ? "byte" : /\bEAR\b/i.test(version) ? "ear" : "fm", jiant: /^(JIANT|FELUCCA)\b/i.test(version) };
 }
 const PORT_RE = /felucca|jiant|skiff|fm[ _-]*1|smk[ _-]*37|m[ _-]*vave|cuvave|composite|sinco|usb[ _-]*midi|usb audio/i;
 let access = null;
@@ -599,8 +642,8 @@ function clampLeads() {
   });
 }
 addEventListener("resize", () => requestAnimationFrame(clampLeads));
-const devName = (d) => `${d.kind === "byte" ? "JIANT BYTE" : "JIANT FM"} ${d.version.replace(/^(JIANT|FELUCCA)\s+/i, "").replace(/^(BYTE|FM)\s+/i, "")}`;
-const tp = (k) => (state.fw === "byte" ? t(k).replace(/el FM-1|the FM-1/g, (m) => m.slice(0, -4) + "JIANT BYTE").replace(/FM-1/g, "JIANT BYTE") : t(k));   // the project editor's texts name the device that is connected
+const devName = (d) => `${FWN[d.kind] || "JIANT FM"} ${d.version.replace(/^(JIANT|FELUCCA)\s+/i, "").replace(/^(BYTE|FM|EAR)\s+/i, "")}`;
+const tp = (k) => (state.fw !== "fm" ? t(k).replace(/el FM-1|the FM-1/g, (m) => m.slice(0, -4) + FWN[state.fw]).replace(/FM-1/g, FWN[state.fw]) : t(k));   // the project editor's texts name the device that is connected
 function letGo() {
   const d = state.dev;
   if (!d) return;
@@ -644,7 +687,7 @@ try {
   window.navShow = () => { const b = nv.querySelector('[aria-current="page"]'); if (b) nv.scrollTo({ left: b.offsetLeft - (nv.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); edges(); };
   setTimeout(edges, 50);
 }
-const VIEWS = ["home", "install", "editor", "screen", "emu", "rec", "ed", "proj", "pe", "wt", "radio", "an", "vis", "learn", "docs", "rescue", "ports"];
+const VIEWS = ["home", "install", "editor", "screen", "emu", "rec", "ed", "proj", "pe", "wt", "smp", "radio", "an", "vis", "learn", "docs", "rescue", "ports"];
 function go(view, push = true) {
   if (!VIEWS.includes(view)) view = "home";
   state.view = view;
@@ -670,19 +713,21 @@ document.addEventListener("click", (e) => {
   if (tg) { setTarget(tg.dataset.target); }
 });
 function setFw(fw) {
-  if (fw !== "fm" && fw !== "byte") return;
+  if (!FWS.includes(fw)) return;
   const changed = fw !== state.fw;
   state.fw = fw;
   try { localStorage.setItem("jiant.studio.fw", fw); } catch (_) {}
   document.documentElement.dataset.skin = fw;
-  document.querySelector('meta[name="theme-color"]').content = fw === "byte" ? "#000000" : "#050409";
+  document.querySelector('meta[name="theme-color"]').content = fw === "byte" ? "#000000" : fw === "ear" ? "#f2ecdc" : "#050409";
   if (changed) for (const k of Object.keys(frames)) frames[k].fw = null;   // the tools of the other firmware: loaded anew
+  if (changed && window.smpForget) window.smpForget();
   showFrames();
   render();
   heroRun();
 }
 function setTarget(target) {
   state.target = target === "emu" ? "emu" : "fm1";
+  if (window.smpForget) window.smpForget();
   if (frames.editor.fw) frames.editor.fw = null;                            // the editor anew, for the other target
   screenStop(false);
   showFrames();
@@ -702,7 +747,7 @@ function showFrames() {
   if (k) loadFrame(k);
   if (state.view === "screen" && state.target === "emu") loadFrame("emu");
 }
-const BETA_PATH = { fm: "preview/emu/", byte: "emu/beta/" };   // each firmware's beta emulator, beside its public one
+const BETA_PATH = { fm: "preview/emu/", byte: "emu/beta/", ear: "emu/beta/" };   // each firmware's beta emulator, beside its public one
 function loadFrame(k) {
   const f = frames[k];
   if (f.fw === state.fw && f.el.src) return;
@@ -721,6 +766,7 @@ const DRESS = {
          --jiant-heat:linear-gradient(90deg,#ff3b3b,#ff7a1a 40%,#ffb21a 60%,#a77bff)}
          body{background:#000;color:#f2f0f7;font-family:"IBM Plex Mono",monospace}
          h1,h2,.jiant-wordmark{font-family:"Silkscreen",monospace}`,
+  ear: "",                                              // (EAR's pages wear EAR's look already: ear.css)
 };
 /* inside Studio a tool's own wordmark, links to the other tools, support line and footer are Studio's already */
 const EMBEDDED = `h1.jiant-wordmark,.jiant-wordmark,p.kofi,.kofi,body>main>footer,body>footer,main>p.dim:first-of-type{display:none!important}
@@ -865,7 +911,7 @@ const PROFILES = {
   stems: { ch: 8, lanes: [["T1", 1], ["T2", 2], ["T3", 3], ["T4", 4], ["T5", 5], ["T6", 6], ["FX L", 7, -1], ["FX R", 7, 1]] },
   stemsin: { ch: 10, lanes: [["T1", 1], ["T2", 2], ["T3", 3], ["T4", 4], ["T5", 5], ["T6", 6], ["FX L", 7, -1], ["FX R", 7, 1], ["VOX", 8], ["DRY", 9]] },
 };
-const LANE_COLORS = { fm: ["#efe6c8", "#9d97ff", "#d39bff", "#ff9fd2", "#ff9a8a", "#ffc07a", "#fff3a8", "#3fe0e6", "#7be0a8", "#a39bb6"],
+const LANE_COLORS = { ear: ["#141210", "#ff3d2e", "#ffd21a", "#ff8fd8", "#17b26a", "#5cc8ff", "#b9a2ff", "#ff3d2e", "#17b26a", "#6b6458"], fm: ["#efe6c8", "#9d97ff", "#d39bff", "#ff9fd2", "#ff9a8a", "#ffc07a", "#fff3a8", "#3fe0e6", "#7be0a8", "#a39bb6"],
   byte: ["#f2f0f7", "#ff7a1a", "#a77bff", "#ff3b3b", "#6bc8ff", "#ffd23f", "#f2f0f7", "#ff6fae", "#6bff9e", "#9d94b8"] };
 const rec = { on: false, mon: false, stream: null, ac: null, node: null, chunks: [], ch: 2, rate: 44100, t0: 0, midi: [], takes: [], clock: 0,
   profile: "master", engines: [] };
@@ -1080,7 +1126,7 @@ async function stemsFrom(archiveOrNull, mixOnly, midiOnly) {
       planes.push(m); lanes.push({ name: f.name.replace(".wav", ""), sub: k ? t("laneTrack").replace(", mono", "") : "MIX", color: k ? col[n] : col[0], pan: 0 });
       rec.rate = rate;
     }
-    const name = `${state.fw === "byte" ? "JIANT-BYTE" : "JIANT-FM"}-${v === "live" ? "live" : "song" + (+v + 1)}-stems`;
+    const name = `${FWN[state.fw].replace(" ", "-")}-${v === "live" ? "live" : "song" + (+v + 1)}-stems`;
     const take = { name, secs: out.seconds, planes, rate: rec.rate, lanes, files: [{ label: t("recStemsZip"), name: name + ".zip", blob: new Blob([out.zip], { type: "application/zip" }) },
       ...files.map((f) => ({ label: f.name.replace(".wav", ""), name: `${name}-${f.name}`, blob: new Blob([f.data], { type: "audio/wav" }), small: true }))],
       /* the song's notes (the renderer's, samples at 44.1 kHz): the take's MIDI, as recorded MIDI is (ms) */
@@ -1126,7 +1172,7 @@ function makeTake() {
   let o = 0;
   for (const c of rec.chunks) { for (let k = 0; k < ch; k++) planes[k].set(c[k] || c[0], o); o += c[0].length; }
   const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19);
-  const name = `${state.fw === "byte" ? "JIANT-BYTE" : "JIANT-FM"}-${state.target === "emu" ? "emu" : "fm1"}-${stamp}`;
+  const name = `${FWN[state.fw].replace(" ", "-")}-${state.target === "emu" ? "emu" : "fm1"}-${stamp}`;
   const lanes = lanesFor(rec.profile, ch);
   const take = { name, secs: n / rec.rate, files: [], planes, rate: rec.rate, lanes, midi: rec.midi.slice() };
   if (n) {
@@ -1456,7 +1502,7 @@ async function backupNow() {
   await exclusive(async () => {
     try {
       projSay(t("bkWorking"));
-      const fw = state.target === "emu" ? `${state.fw === "byte" ? "JIANT BYTE" : "JIANT FM"} (emulator)` : L.name;
+      const fw = state.target === "emu" ? `${FWN[state.fw]} (emulator)` : L.name;
       let file;
       try { file = await captureBackup(bkRequest(L.link), fw, (d, n) => { progress(d, n); projSay(t("bkWorking") + `${Math.round(d / n * 100)} %`); }); }
       catch (e) {   // (another firmware's list of objects: kept whole, restored with its own editor)
@@ -1878,7 +1924,7 @@ function renderRadio() {
   if (!$("rdgo")) return;
   rdVis();
   $("rdgo").textContent = rd.starting ? t("rdStarting") : "▶ " + t("rdStart"); $("rdgo").disabled = !!rd.starting;
-  $("rdfwtag").textContent = state.fw === "byte" ? "BYTE" : "FM";
+  $("rdfwtag").textContent = FWS_[state.fw];
   const live = rd.on && !!rd.info;
   $("rdcard").hidden = !live; $("rdintro").hidden = live;
   if (!rd.info) return;
@@ -1965,7 +2011,7 @@ function rdAsk(vote) {
   const G = rdGen(); if (!G || !rd.on || !rd.info) return;
   if (rd.vis) rd.vis.event(["down", "up"][+(vote > 0)]);
   const [, g, seed, mood, energy, form] = rd.info;
-  rd.pending = { device: state.fw === "byte" ? "BYTE" : "FM", version: rd.version, genre: rdGenre(g), seed, mood, energy,
+  rd.pending = { device: FWS_[state.fw], version: rd.version, genre: rdGenre(g), seed, mood, energy,
     form: RD_FORMS[form] || "SONG", listened_s: Math.round((Date.now() - rd.since) / 1000), vote, client: rdClient(), parts: 0, ...(rd.rs != null ? { resound: rd.rs } : {}) };
   $("rdpartsq").textContent = t(vote > 0 ? "rdLiked" : "rdDisliked");
   $("rdparts").replaceChildren(...RD_PARTS.map((k, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost rdchip"; b.textContent = t(k); b.setAttribute("aria-pressed", "false");
@@ -2679,7 +2725,7 @@ async function renderLearn() {
     if (si >= 0) { lr.sec = si; lr.item = Math.max(0, secs0[si].items.findIndex((x) => x.id === lr.want.item)); }
     lr.want = null;
   }
-  $("lrtitle").textContent = t(fw === "byte" ? "lrTitleByte" : "lrTitleFm");
+  $("lrtitle").textContent = t(fw === "byte" ? "lrTitleByte" : fw === "ear" ? "lrTitleEar" : "lrTitleFm");
   $("lrintro").textContent = L(D.intro) || t("lrNone");
   const secs = (D.sectors || []).filter((x) => x.items && x.items.length);
   const chip = (label, n, on, f) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(on)); b.append(label);
@@ -2769,7 +2815,7 @@ const TOUR = [
   { k: "Target", sel: "#targetseg" },
   { k: "Dev", sel: "#devchip", view: "home" },
   { k: "Find", sel: "#find", view: "home" },
-  ...["install", "editor", "screen", "emu", "rec", "proj", "pe", "wt", "radio", "an", "vis", "learn", "docs", "rescue", "ports"].map((v) => ({ k: "V_" + v, sel: `nav.views [data-go="${v}"]`, view: v })),
+  ...["install", "editor", "screen", "emu", "rec", "proj", "pe", "wt", "smp", "radio", "an", "vis", "learn", "docs", "rescue", "ports"].map((v) => ({ k: "V_" + v, sel: `nav.views [data-go="${v}"]`, view: v })),
   { k: "Lang", sel: "#lang" },
   { k: "End", sel: "#tourbtn" },
 ];
@@ -3071,7 +3117,7 @@ async function rsUse(bytes, name) {
 }
 /* the published package of a firmware: its site's firmware/versions.json, the first (the installer's) */
 async function rsPublished(fw) {
-  const name = fw === "byte" ? "JIANT BYTE" : "JIANT FM", base = `${TOOLS[fw].base}firmware/`;
+  const name = FWN[fw], base = `${TOOLS[fw].base}firmware/`;
   rs.fw = null; rsSay("rsfwst", t("rsFwGet").replace("%s", name)); rsRender();
   try {
     const v = await (await fetch(base + "versions.json", { cache: "no-cache" })).json();
@@ -3136,6 +3182,7 @@ const DOCS = {
                 ["docMap", "docMapText", { es: "docs/navigation-map.es.png", en: "docs/navigation-map.png" }, "docs/navigation-map.png"],
                 ["docPorts", "docPortsText", { es: "docs/guide/smk37.html", en: "docs/guide/smk37.html" }, "studio/img/smk37.webp"]] },
   byte: { inter: "manual/", full: { es: "docs/guide/manual.es.html" }, ctl: "docs/cheatsheet-byte-controls", snd: "docs/cheatsheet-byte-sound", extra: [] },
+  ear: { inter: "guia/", full: { es: "guia/" }, ctl: null, snd: null, extra: [] },     // (JIANT EAR: its guide, for now)
 };
 const docHas = new Map();   // url -> Promise<bool>
 const has = (url) => {
@@ -3146,9 +3193,9 @@ const has = (url) => {
   return docHas.get(url);
 };
 function renderDocs() {
-  const fw = state.fw, D = DOCS[fw], base = TOOLS[fw].base, name = fw === "byte" ? "JIANT BYTE" : "JIANT FM";
+  const fw = state.fw, D = DOCS[fw], base = TOOLS[fw].base, name = FWN[fw];
   $("docstitle").textContent = name;
-  $("docslead").textContent = t(fw === "byte" ? "docsLeadByte" : "docsLeadFm");
+  $("docslead").textContent = t({ fm: "docsLeadFm", byte: "docsLeadByte", ear: "docsLeadEar" }[fw]);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const link = (text, href, go) => { const a = el("a", "btn" + (go ? "" : " ghost"), text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
   // a card: its picture (an image that opens large, or a word), title, text, its links once the site has them
@@ -3168,15 +3215,15 @@ function renderDocs() {
   };
   const full = D.full[lang] || D.full.es || D.full.en;
   const cards = [
-    card({ wide: true, title: t("docInter"), text: t(fw === "byte" ? "docInterTextByte" : "docInterText"), glyph: `${name} · ${t("docInter")}`,
+    card({ wide: true, title: t(fw === "ear" ? "docGuideEar" : "docInter"), text: t({ fm: "docInterText", byte: "docInterTextByte", ear: "docInterTextEar" }[fw]), glyph: `${name} · ${t(fw === "ear" ? "docGuideEar" : "docInter")}`,
       img: fw === "fm" ? "img/manual-fm.webp" : null, check: base + D.inter, links: () => {
         const here = el("button", "btn", t("docOpenHere")); here.type = "button";
-        here.addEventListener("click", () => openManual(base + D.inter, `${name} · ${t("docInter")}`));
+        here.addEventListener("click", () => openManual(base + D.inter, `${name} · ${t(fw === "ear" ? "docGuideEar" : "docInter")}`));
         return [here, link(t("docNewTab"), base + D.inter)];
       } }),
-    card({ title: t("docFull"), text: t("docFullText"), glyph: name, check: base + full,
-      links: () => Object.entries(D.full).map(([l, h], i) => link(Object.keys(D.full).length > 1 ? (l === "es" ? "Español" : "English") : t("docNewTab"), base + h, l === lang || (i === 0 && !D.full[lang]))) }),
-    ...[["docCtl", "docCtlText", D.ctl], ["docSnd", "docSndText", D.snd]].map(([k, tx, f]) =>
+    ...(fw === "ear" ? [] : [card({ title: t("docFull"), text: t("docFullText"), glyph: name, check: base + full,
+      links: () => Object.entries(D.full).map(([l, h], i) => link(Object.keys(D.full).length > 1 ? (l === "es" ? "Español" : "English") : t("docNewTab"), base + h, l === lang || (i === 0 && !D.full[lang]))) })]),
+    ...[["docCtl", "docCtlText", D.ctl], ["docSnd", "docSndText", D.snd]].filter((x) => x[2]).map(([k, tx, f]) =>
       card({ title: t(k), text: t(tx), img: base + f + ".png", check: base + f + ".png",
         links: () => { const v = el("button", "btn", t("docView")); v.type = "button";
           v.addEventListener("click", () => openShot({ name: "", shots: [[base + f + ".png", ""]], title: t(k) }, 0));
@@ -3236,13 +3283,14 @@ function homeVideo() {
   tr.kind = "subtitles"; tr.src = src.replace(/\.mp4$/, ".vtt"); tr.srclang = src.match(/-(\w\w)\.mp4$/)[1]; tr.label = tr.srclang.toUpperCase(); v.append(tr);
 }
 function render() {
-  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : "FM";
+  const d = state.dev, fwName = FWS_[state.fw];
   $("brandfw").textContent = fwName; $("herofw").textContent = fwName;
-  $("herolead").textContent = t(state.fw === "byte" ? "leadByte" : "leadFm");
-  $("herowhisper").textContent = t(state.fw === "byte" ? "whisperByte" : "whisperFm");
+  $("herolead").textContent = t({ fm: "leadFm", byte: "leadByte", ear: "leadEar" }[state.fw]);
+  $("herowhisper").textContent = t({ fm: "whisperFm", byte: "whisperByte", ear: "whisperEar" }[state.fw]);
+  $("earnews").hidden = state.fw === "ear"; $("earidea").hidden = state.fw !== "ear"; $("homenews").hidden = state.fw === "ear";
   featsRender();
   homeVideo();
-  $("sitelink").href = TOOLS[state.fw].base; $("sitelink").textContent = t("siteLink").replace("%s", state.fw === "byte" ? "JIANT BYTE" : "JIANT FM");
+  $("sitelink").href = TOOLS[state.fw].base; $("sitelink").textContent = t("siteLink").replace("%s", FWN[state.fw]);
   document.querySelectorAll("[data-fw]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fw === state.fw)));
   document.querySelectorAll("[data-install]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.install === state.fw)));
   document.querySelectorAll("[data-target]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.target === state.target)));
@@ -3258,13 +3306,13 @@ function render() {
   $("findres").textContent = state.found;
   $("step1").classList.toggle("now", !d); $("step3").classList.toggle("now", !!d);
   // install
-  $("insttitle").textContent = t(state.fw === "byte" ? "instTitleByte" : "instTitleFm");
+  $("insttitle").textContent = t({ fm: "instTitleFm", byte: "instTitleByte", ear: "instTitleEar" }[state.fw]);
   // editor
-  $("edtitle").textContent = state.fw === "byte" ? "JIANT BYTE" : "JIANT FM";
+  $("edtitle").textContent = FWN[state.fw];
   $("edtarget").textContent = t("edTarget") + t(state.target === "emu" ? "tEmu" : "tFm1");
   $("ednote").hidden = state.target !== "emu"; $("ednote").textContent = t("edEmuNote");
   // emulator
-  $("emutitle").textContent = state.fw === "byte" ? "JIANT BYTE" : "JIANT FM";
+  $("emutitle").textContent = FWN[state.fw];
   // screen
   $("scrgo").textContent = t(scr.on ? "scrStop" : "scrStart");
   const noMirror = state.target === "fm1" && d && d.screen === false;
@@ -3298,6 +3346,8 @@ function render() {
   if (state.view === "vis") { visSources(); if (!vis.on) $("visgo").textContent = t("visStart"); }
   if (state.view === "radio" || rd.vis) renderRadio();
   document.querySelector('nav.views [data-go="wt"]').hidden = state.fw !== "byte";
+  document.querySelector('nav.views [data-go="smp"]').hidden = state.fw !== "ear";
+  if (state.view === "smp") renderSmp();
   if (state.view === "learn") renderLearn();
   if (state.view === "rescue") { if (!rsStarted) rs.src = state.fw; rsRender(); }
   if (state.view === "docs" && docsFor !== state.fw + lang) { docsFor = state.fw + lang; renderDocs(); }
@@ -3516,7 +3566,7 @@ go(QS.get("view") || (VIEWS.includes(fromHash) ? fromHash : state.view), false);
 /* ------------------------------------------------------------------------------------------------ the six spaces */
 const SPACES = [
   { k: "Listen", v: ["radio", "vis", "screen"], ic: '<path d="M4 13a8 8 0 0 1 16 0v5h-3v-5M4 13v5h3v-5"/>' },
-  { k: "Create", v: ["emu", "pe", "editor", "wt"], ic: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>' },
+  { k: "Create", v: ["emu", "pe", "editor", "wt", "smp"], ic: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/>' },
   { k: "Rec", v: ["rec", "ed"], ic: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6"/>' },
   { k: "Manage", v: ["proj"], ic: '<path d="M4 6h6l2 2h8v10H4z"/>' },
   { k: "Device", v: ["install", "an", "rescue", "ports"], ic: '<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M8 10h3M8 14h8"/>' },
@@ -3524,7 +3574,7 @@ const SPACES = [
 ];
 const spaceOf = (v) => SPACES.findIndex((s) => s.v.includes(v));
 const spLast = {};
-const VNAME = { radio: "vRadio", home: "vHome", emu: "vEmu", screen: "vScreen", rec: "vRec", ed: "vEd", vis: "vVis", editor: "vEditor", pe: "vPe", proj: "vProj", wt: "vWt", learn: "vLearn", docs: "vDocs", install: "vInstall", an: "vAn", rescue: "vRescue", ports: "vPorts" };
+const VNAME = { smp: "vSmp", radio: "vRadio", home: "vHome", emu: "vEmu", screen: "vScreen", rec: "vRec", ed: "vEd", vis: "vVis", editor: "vEditor", pe: "vPe", proj: "vProj", wt: "vWt", learn: "vLearn", docs: "vDocs", install: "vInstall", an: "vAn", rescue: "vRescue", ports: "vPorts" };
 function renderSpaces() {
   if (!$("spaces")) return;                                      // (the tab strip as before: the spaces only as sheets)
   const cur = spaceOf(state.view);
@@ -3611,6 +3661,13 @@ function heroRun() {
   const want = state.view === "home" && !document.hidden;
   if (!want) { if (hero) hero.on = false; return; }
   const fw = state.fw;
+  if (fw === "ear" && (!hero || hero.fw !== fw)) {          // (JIANT EAR: its own press, not an EYES world)
+    const W = 720, H = Math.round(720 * Math.max(0.5, Math.min(1.9, cv.clientHeight / Math.max(1, cv.clientWidth))));
+    const p = earHero(W, H, (Math.random() * 1e9) | 0);
+    $("hero").dataset.ground = p.ground.text;
+    hero = { fw, e: { input() {}, frame: (now) => p.frame(now), out: p.out }, on: false, t0: performance.now(), next: Infinity };
+    cv.width = W; cv.height = H; cv.classList.remove("on");
+  }
   if (!hero || hero.fw !== fw) {
     const pool = fw === "byte" ? [["tunnel", "byte"], ["radar", "byte"], ["orbit", "bytev"], ["scope", "byte"]] : [["night", "heat"], ["cave", "heat"], ["forest", "heat"], ["corridor", "bone"], ["trails", "heat"]];
     const pick = pool[Math.floor(Math.random() * pool.length)], idx = EYE_SCENES.findIndex(([a, b]) => a === pick[0] && b === pick[1]);
@@ -3641,14 +3698,15 @@ var FEATS = [["emu", "vEmu"], ["screen", "vScreen"], ["rec", "vRec"], ["ed", "vE
 var FEATC = ["var(--e-yel)", "var(--e-red)", "var(--e-pink)", "var(--e-green)", "var(--e-sky)", "var(--e-lilac)"];
 function featsRender() {
   const box = $("feats"); if (!box || !FEATS) return; const key = state.fw + t("vEmu"); if (box.dataset.k === key) return; box.dataset.k = key;
-  box.replaceChildren(...FEATS.map(([v, k], i) => { const b = document.createElement("button"); b.type = "button"; b.className = "feat"; b.dataset.go = v; b.textContent = t(k); b.style.setProperty("--c", FEATC[i % 6]); b.style.animationDelay = (0.25 + i * 0.07) + "s"; return b; }));
+  const F = state.fw === "ear" ? [["smp", "vSmp"], ...FEATS] : FEATS;
+  box.replaceChildren(...F.map(([v, k], i) => { const b = document.createElement("button"); b.type = "button"; b.className = "feat"; b.dataset.go = v; b.textContent = t(k); b.style.setProperty("--c", FEATC[i % 6]); b.style.animationDelay = (0.25 + i * 0.07) + "s"; return b; }));
 }
 var introOn = false;
 try {
   const ok = QS.has("intro") || state.view === "home" && !QS.has("notour") && !QS.has("nointro") && !MOCK && !navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("jiant.studio.intro");
   if (ok) {
     introOn = true; sessionStorage.setItem("jiant.studio.intro", "1");
-    intro({ name: state.fw === "byte" ? "BYTE" : "FM", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
+    intro({ name: FWS_[state.fw], byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
   }
 } catch (_) {}
 
@@ -3662,3 +3720,229 @@ try {
 try { const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d"), im = g.createImageData(160, 160);
   for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); document.documentElement.style.setProperty("--grain", `url(${c.toDataURL("image/png")})`); } catch (_) {}
+
+/* ------------------------------------------------------------------------- JIANT EAR: the sample manager (Samples)
+ * The 16 slots over the editor's SysEx (cmd 110, EAR's firmware/src/editor_smp.c; the codec and the requests are EAR's own
+ * smpwav.js, loaded beside this page as window.EarSmp): LIST, READ a slot (hear it, its wave, a WAV), a file into a slot
+ * (BEGIN / DATA / END), CHOP a loop into the other kit, RESET, SAVE into the flash bank. Each slot's wave is fetched once
+ * (on the emulator all of them at once; on the FM-1 when it is touched) and kept while the slot stays the same */
+const smp = { list: null, busy: false, wave: {}, src: null, ac: null, playing: null, old: false };
+const SMP_INK = ["#ffd21a", "#ff3d2e", "#ff8fd8", "#17b26a", "#5cc8ff", "#b9a2ff", "#ff8a1f", "#1f3cff"];
+const smpKey = (s) => [s.name, s.fr, s.fmt, s.sh, s.user, s.saved].join("|");
+const kb = (n) => (n >= 1024 ? (n / 1024).toFixed(n >= 10240 ? 0 : 1) + " KB" : n + " B");
+const smpSend = (L, ms = 1500) => ([cmd, args]) => L.link.request(cmd, args, ms);
+function smpSay(x) { $("smpstat").textContent = x || ""; }
+function renderSmp() {
+  if (!window.__smpReady || !$("v-smp")) return;
+  const E = window.EarSmp, L = projLink();
+  $("smpread").disabled = $("smpsave").disabled = state.fw !== "ear" || !L || smp.busy;
+  if (state.fw !== "ear") { $("smpbody").hidden = true; smpSay(t("smpNoEar")); return; }
+  if (!L) { $("smpbody").hidden = true; smpSay(t("smpNoDev")); return; }
+  if (!smp.list) { $("smpbody").hidden = true; if (!smp.busy && !$("smpstat").textContent) smpSay(t("smpAsk")); if (!smp.busy && !smp.tried) { smp.tried = true; smpRead(); } return; }
+  $("smpbody").hidden = false;
+  const l = smp.list, ramT = 50940, bankT = 188 * 1024;
+  $("smpram").textContent = t("smpRam").replace("%f", kb(l.arenaFree)).replace("%t", kb(ramT));
+  $("smpbank").textContent = t("smpBank").replace("%f", kb(l.bankFree)).replace("%t", kb(bankT));
+  $("smprambar").style.width = (100 * (1 - l.arenaFree / ramT)).toFixed(1) + "%";
+  $("smpbankbar").style.width = (100 * (1 - l.bankFree / bankT)).toFixed(1) + "%";
+  for (const [g, a] of [["smpgridA", 0], ["smpgridB", 8]]) {
+    const box = $(g);
+    while (box.children.length < 8) box.append(smpCard(a + box.children.length));
+    for (let k = a; k < a + 8; k++) smpCardFill(box.children[k - a], k);
+  }
+  if (!E) smpSay("smpwav.js?");
+}
+function smpCard(k) {
+  const c = document.createElement("div"); c.className = "smpslot"; c.style.setProperty("--c", SMP_INK[k % 8]); c.dataset.k = k;
+  c.innerHTML = `<div class="sn"><i>${k + 1}</i><span class="nm"></span><span class="st"></span></div><canvas width="460" height="108"></canvas><div class="meta"></div>
+    <div class="acts"><button data-a="play"></button><button data-a="wav"></button><button data-a="rep"></button><button data-a="chop"></button><button data-a="reset"></button></div><div class="prog"></div>`;
+  c.querySelector("canvas").onclick = () => smpPlay(k);
+  c.querySelector(".acts").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return;
+    ({ play: () => smpPlay(k), wav: () => smpWav(k), rep: () => { smp.target = k; $("smpfile").value = ""; $("smpfile").click(); }, chop: () => smpChop(k), reset: () => smpReset(k) })[b.dataset.a](); };
+  c.addEventListener("dragover", (e) => { e.preventDefault(); c.classList.add("drop"); });
+  c.addEventListener("dragleave", () => c.classList.remove("drop"));
+  c.addEventListener("drop", (e) => { e.preventDefault(); c.classList.remove("drop"); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) smpUpload(k, f); });
+  return c;
+}
+function smpCardFill(c, k) {
+  const s = smp.list.slots[k], w = smp.wave[k], rate = 44100 >> s.sh, secs = s.fr / rate;
+  c.querySelector(".nm").textContent = s.name || "—";
+  const st = c.querySelector(".st"); st.className = "st" + (s.user ? (s.saved ? " saved" : " ram") : "");
+  st.textContent = t(s.user ? (s.saved ? "smpSavedTag" : "smpInRam") : "smpFactory");
+  c.querySelector(".meta").textContent = `${secs.toFixed(secs < 1 ? 2 : 1)} s · ${(rate / 1000).toFixed(rate % 1000 ? 1 : 0)} kHz · ${s.fmt ? "µ-law" : "ADPCM"} · ${kb(window.EarSmp ? EarSmp.bytesOf(s.fr, s.fmt) : 0)}`;
+  const B = (a, k2) => { const b = c.querySelector(`[data-a="${a}"]`); b.textContent = t(k2); return b; };
+  B("play", "smpPlay").classList.toggle("hot", smp.playing === k);
+  B("wav", "smpWav"); B("rep", "smpReplace");
+  B("chop", "smpChop").disabled = smp.old || s.fr < 8 * 4 * 32;
+  B("reset", "smpReset").disabled = !s.user;
+  c.querySelectorAll("button").forEach((b) => { if (smp.busy) b.disabled = true; else if (b.dataset.a !== "chop" && b.dataset.a !== "reset") b.disabled = smp.old && (b.dataset.a === "play" || b.dataset.a === "wav"); });
+  smpDraw(c.querySelector("canvas"), w && w.key === smpKey(s) ? w.pcm : null, SMP_INK[k % 8], k);
+}
+/* the wave as a print: the ink's envelope, mirrored, and a black line slipping out of register over it */
+function smpDraw(cv, pcm, ink, k) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, ear = state.fw === "ear";
+  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
+  if (!pcm) { g.fillStyle = ink; g.globalAlpha = 0.35; g.fillRect(0, H / 2 - 1, W, 2); g.globalAlpha = 1; return; }
+  const n = pcm.length, col = (x) => { let m = 0; const a = Math.floor(x * n / W), b = Math.max(a + 1, Math.floor((x + 1) * n / W)); for (let i = a; i < b; i++) { const v = Math.abs(pcm[i]); if (v > m) m = v; } return m / 32768; };
+  const env = new Float32Array(W); for (let x = 0; x < W; x++) env[x] = col(x);
+  g.globalCompositeOperation = ear ? "multiply" : "screen";
+  g.fillStyle = ink; g.beginPath(); g.moveTo(0, H / 2);
+  for (let x = 0; x < W; x++) g.lineTo(x, H / 2 - env[x] * H * 0.46);
+  for (let x = W - 1; x >= 0; x--) g.lineTo(x, H / 2 + env[x] * H * 0.46);
+  g.fill();
+  g.strokeStyle = ear ? "#141210" : "#f2ecdc"; g.lineWidth = 1.4; g.beginPath();
+  for (let x = 0; x < W; x++) g.lineTo(x + 3, H / 2 - env[x] * H * 0.4 + 2);
+  g.stroke(); g.globalCompositeOperation = "source-over";
+}
+async function smpRead() {
+  const L = projLink(), E = window.EarSmp;
+  if (!L || !E || state.fw !== "ear") return renderSmp();
+  if (smp.busy) return smpSay(t("smpBusy"));
+  smp.busy = true; smpSay(t("smpReading")); renderSmp();
+  try {
+    const a = await smpSend(L)(E.req.list()), l = E.parseList(a);
+    if (!l) throw new Error("list");
+    smp.list = l; smpSay("");
+    smp.old = false;
+    try { const r = await smpSend(L)(E.req.read(0, 0, 0)); smp.old = r[1] !== 0; } catch (_) { smp.old = true; }
+    if (smp.old) smpSay(t("smpOldRead"));
+  } catch (e) { smp.list = null; smpSay(t("smpOld")); }
+  smp.busy = false; renderSmp();
+  smpWaves();
+}
+async function smpFetch(k, quiet) {
+  const s = smp.list && smp.list.slots[k], w = smp.wave[k];
+  if (!s) return null;
+  if (w && w.key === smpKey(s)) return w;
+  const L = projLink(); if (!L || smp.old) return null;
+  const c = document.querySelector(`.smpslot[data-k="${k}"] .prog`);
+  try {
+    const r = await EarSmp.download(smpSend(L), k, s, (f) => { if (c) c.style.width = (f * 100).toFixed(0) + "%"; if (!quiet) smpSay(t("smpGet").replace("%n", k + 1).replace("%p", Math.round(f * 100))); });
+    smp.wave[k] = { key: smpKey(s), pcm: r.pcm, rate: r.rate };
+    if (!quiet) smpSay("");
+  } catch (e) { smpSay(t("smpErr").replace("%s", e.message)); }
+  if (c) c.style.width = "0";
+  renderSmp();
+  return smp.wave[k] || null;
+}
+async function smpPlay(k) {
+  if (smp.src) { try { smp.src.stop(); } catch (_) {} smp.src = null; if (smp.playing === k) { smp.playing = null; renderSmp(); return; } }
+  const w = await smpFetch(k); if (!w) return;
+  const ac = smp.ac || (smp.ac = new AudioContext()), b = ac.createBuffer(1, w.pcm.length, w.rate), d = b.getChannelData(0);
+  for (let i = 0; i < w.pcm.length; i++) d[i] = w.pcm[i] / 32768;
+  const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start();
+  smp.src = src; smp.playing = k; renderSmp();
+  src.onended = () => { if (smp.src === src) { smp.src = null; smp.playing = null; renderSmp(); } };
+}
+async function smpWav(k) {
+  const w = await smpFetch(k); if (!w) return;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([EarSmp.wavOf(w.pcm, w.rate)], { type: "audio/wav" }));
+  a.download = `EAR-${String(k + 1).padStart(2, "0")}-${(smp.list.slots[k].name || "SMP").trim()}.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function smpOp(fn) {
+  if (smp.busy) return smpSay(t("smpBusy"));
+  const L = projLink(); if (!L) return smpSay(t("smpNoDev"));
+  smp.busy = true; renderSmp();
+  try { await fn(L); } catch (e) { smpSay(t("smpErr").replace("%s", e.message)); }
+  try { smp.list = EarSmp.parseList(await smpSend(L)(EarSmp.req.list())) || smp.list; } catch (_) {}
+  smp.busy = false; renderSmp();
+  smpWaves();
+}
+/* on the emulator (quick): every slot's wave that is not here yet */
+async function smpWaves() {
+  if (!smp.list || smp.old || state.target !== "emu" || smp.filling) return;
+  smp.filling = true;
+  for (let k = 0; k < 16; k++) { if (state.view !== "smp" || !smp.list || smp.busy) break; await smpFetch(k, true); }
+  smp.filling = false;
+}
+function smpUpload(k, file) {
+  return smpOp(async (L) => {
+    const E = EarSmp, ac = smp.ac || (smp.ac = new AudioContext());
+    const buf = await ac.decodeAudioData(await file.arrayBuffer()), ch = [];
+    for (let i = 0; i < buf.numberOfChannels; i++) ch.push(buf.getChannelData(i));
+    const s = smp.list.slots[k], room = smp.list.arenaFree + (s.user && !s.saved ? E.bytesOf(s.fr, s.fmt) : 0);
+    const p = E.prepare(E.toMono(ch), buf.sampleRate, { sh: +$("smprate").value, fmt: +$("smpfmt").value, room });
+    const name = file.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9 ]/g, "").slice(0, 5) || "SMP";
+    await E.upload(smpSend(L, 2500), k, p, name, 60, (f) => smpSay(t("smpUp").replace("%s", file.name).replace("%p", Math.round(f * 100))));
+    smp.wave[k] = null;
+    smpSay(t("smpUpDone").replace("%s", file.name).replace("%n", k + 1) + (p.cut ? t("smpCut") : ""));
+  });
+}
+$("smpfile").onchange = () => { const f = $("smpfile").files[0]; if (f && smp.target != null) smpUpload(smp.target, f); };
+function smpChop(k) {
+  const s = smp.list.slots[k], d0 = k < 8 ? 8 : 0;
+  if (!confirm(t("smpChopAsk").replace("%s", s.name).replace("%k", `${d0 + 1}–${d0 + 8}`))) return;
+  return smpOp(async (L) => {
+    const a = await smpSend(L, 4000)(EarSmp.req.chop(k));
+    if (a[1] === 6) { smpSay(t("smpChopNone").replace("%s", s.name)); return; }
+    if (a[1] !== 0) throw new Error(EarSmp.RC[a[1]] || "rc " + a[1]);
+    for (let j = 0; j < 8; j++) smp.wave[a[3] + j] = null;
+    smpSay(t("smpChopDone").replace("%n", a[2]).replace("%a", a[3] + 1).replace("%b", a[3] + a[2]));
+  });
+}
+function smpReset(k) {
+  if (!confirm(t("smpResetAsk").replace("%n", k + 1))) return;
+  return smpOp(async (L) => { const a = await smpSend(L)(EarSmp.req.reset(k)); if (a[1]) throw new Error(EarSmp.RC[a[1]]); smp.wave[k] = null; smpSay(""); });
+}
+$("smpread").onclick = () => { smp.list = null; smp.wave = {}; smpRead(); };
+$("smpsave").onclick = () => { if (!smp.list || !confirm(t("smpSaveAsk"))) return;
+  smpOp(async (L) => { const a = await smpSend(L, 9000)(EarSmp.req.save()); if (a[1]) throw new Error(EarSmp.RC[a[1]]); smpSay(t("smpSavedOk")); }); };
+window.__smpReady = true; window.smpForget = () => { smp.list = null; smp.tried = false; smp.wave = {}; smp.old = false; $("smpstat").textContent = ""; };
+if (state.view === "smp") renderSmp();
+
+/* ------------------------------------------------------------------------- JIANT EAR's entrance: grains
+ * A plain ground (red, green or ink black, as a poster's) with a crayon swoosh across it; on it a sphere of grains, dots
+ * and dashes in the six inks, turning; each hit (a drum's) blows it apart and it gathers again, as a sample cut into
+ * grains and played back; loose confetti drifting round it. Grain over all of it */
+function earHero(W, H, seed) {
+  const EAR_GROUNDS = [{ bg: "#ff3d2e", sw: "#2b2f8f", text: "dark" }, { bg: "#17a34a", sw: "#1d1b4b", text: "dark" }, { bg: "#141210", sw: "#2b2f8f", text: "light" }];
+  let r = seed >>> 0 || 1; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const G = EAR_GROUNDS[(rnd() * EAR_GROUNDS.length) | 0], out = document.createElement("canvas"); out.width = W; out.height = H;
+  const g = out.getContext("2d"), m = Math.min(W, H), wide = W > H * 1.2;
+  const INK = G.text === "light" ? ["#ffd21a", "#ff3d2e", "#ff8fd8", "#3b6cff", "#f2ecdc", "#17b26a"] : G.bg === "#17a34a"
+    ? ["#ffd21a", "#ff6a3d", "#f2ecdc", "#1d1b4b", "#8a3cc9", "#20c4e8"] : ["#ffd21a", "#f2ecdc", "#2b2f8f", "#141210", "#ff8fd8", "#20c4e8"];
+  const N = 1200, P = [];
+  for (let i = 0; i < N; i++) {                                  // (a Fibonacci sphere: even grains)
+    const y = 1 - (i + 0.5) * 2 / N, rr = Math.sqrt(1 - y * y), th = i * 2.39996;
+    P.push({ x: Math.cos(th) * rr, y, z: Math.sin(th) * rr, c: INK[(rnd() * INK.length) | 0], dash: rnd() < 0.45, s: 0.7 + rnd() * 0.8, f: 0.4 + rnd() * 1.2, a: rnd() * 6.28 });
+  }
+  const C = Array.from({ length: 150 }, () => ({ x: rnd(), y: rnd(), s: 0.4 + rnd() * rnd() * 3.2, c: INK[(rnd() * INK.length) | 0], v: 0.002 + rnd() * 0.01, a: rnd() * 6.28 }));
+  const grain = document.createElement("canvas"); grain.width = grain.height = 128;
+  { const gg = grain.getContext("2d"), im = gg.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = rnd() < 0.5 ? 0 : 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = rnd() < 0.09 ? 22 + rnd() * 34 : 0; } gg.putImageData(im, 0, 0); }
+  const cx = W * (wide ? 0.76 : 0.55), cy = H * (wide ? 0.44 : 0.3), R = m * (wide ? 0.37 : 0.38);
+  let next = 0, burst = 0, last = 0;
+  const swoosh = (t, k) => {                                        // (a crayon band: a fat stroke, its edge bitten by the grain)
+    g.strokeStyle = G.sw; g.lineCap = "round"; g.lineWidth = m * (0.12 - k * 0.035);
+    const wob = Math.sin(t * 0.15 + k * 2) * H * 0.03;
+    g.beginPath();
+    if (!k) { g.moveTo(-W * 0.1, H * 0.16 + wob); g.bezierCurveTo(W * 0.25, H * -0.04 + wob, W * 0.5, H * 0.3 - wob, W * 1.1, H * 0.06 + wob); }   // (over the top, above the name)
+    else { g.moveTo(W * (wide ? 0.5 : 0.62), H * 1.1); g.bezierCurveTo(W * (wide ? 0.62 : 0.7), H * 0.6 + wob, W * 0.86, H * 0.75 - wob, W * 1.1, H * 0.3 + wob); }   // (up the right, behind the sphere)
+    g.stroke();
+  };
+  return { out, ground: G, frame(now) {
+    const t = now / 1000, dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    if (now > next) { burst = 1; next = now + 1500 + rnd() * 2400; }
+    burst *= Math.pow(0.12, dt);
+    g.fillStyle = G.bg; g.fillRect(0, 0, W, H);
+    swoosh(t, 0); swoosh(t, 1);
+    for (const c of C) {                                            // (the confetti: drifting, wobbling)
+      c.y -= c.v * dt * 6; if (c.y < -0.02) { c.y = 1.02; c.x = rnd(); }
+      g.fillStyle = c.c; g.beginPath(); g.ellipse((c.x + Math.sin(t * 0.3 + c.a) * 0.01) * W, c.y * H, c.s * m / 220, c.s * m / 250, c.a, 0, 6.2832); g.fill();
+    }
+    const ry = t * 0.25, cs = Math.cos(ry), sn = Math.sin(ry), tilt = 0.35, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const pts = P.map((p) => {
+      let x = p.x * cs + p.z * sn, z = -p.x * sn + p.z * cs, y = p.y;
+      const y2 = y * ct - z * st; z = y * st + z * ct; y = y2;
+      const k = 1 + burst * p.f * 1.1 + 0.02 * Math.sin(t * 2 + p.a);
+      return { p, X: cx + x * R * k, Y: cy + y * R * k, z, x, y };
+    }).sort((a, b) => a.z - b.z);
+    for (const q of pts) {
+      const d = 0.55 + 0.45 * (q.z + 1) / 2, sz = q.p.s * m / 150 * d;
+      g.globalAlpha = 0.35 + 0.65 * (q.z + 1) / 2; g.fillStyle = g.strokeStyle = q.p.c;
+      if (q.p.dash) { const L = sz * (2.2 + burst * 3), a = Math.atan2(q.y, q.x) + (q.p.a > 3 ? 1.57 : 0);
+        g.lineWidth = sz * 1.1; g.lineCap = "round"; g.beginPath(); g.moveTo(q.X - Math.cos(a) * L, q.Y - Math.sin(a) * L); g.lineTo(q.X + Math.cos(a) * L, q.Y + Math.sin(a) * L); g.stroke(); }
+      else { g.beginPath(); g.arc(q.X, q.Y, sz, 0, 6.2832); g.fill(); }
+    }
+    g.globalAlpha = 1; g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, W, H);
+  } };
+}

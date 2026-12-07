@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Juan Ignacio Antonucci (Juan Jiant)
 """V10.6l: the power-on logo. (Bootcaps, the owner: "cambiá la animación de inicio para que sea mayúsculas"; the name
-back to JIANT FM, "BIO Synthetic Synth" its tagline) "JIANT" over "FM" in capitals: geometric, a round pen, an even
+back to JIANT FM, "BIO Synthetic System" its tagline) "JIANT" over "FM" in capitals: geometric, a round pen, an even
 stroke (the splash's spl_seg), lines and circular arcs, each stroke in the order and direction a pen writes it, its
 corners kept, resampled every ~STEP px at the splash's scale (each line or arc in equal steps). (V10.6l..V10.8.94: the
 owner's handwritten "jiant fm" / "jiant bio", read off his screen recording.) Out: firmware/src/ui_signature.h, SIG_PTS

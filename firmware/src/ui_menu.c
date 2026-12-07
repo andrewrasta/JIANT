@@ -156,7 +156,7 @@ static int32_t menu_document(int32_t y, int draw)
     if (draw) {
         cv_text(6, y + 2, &AF_L, "JIANT FM", T_THEME);  /* (Bootcaps: the name back, its tagline under it, the
                                                          * lines above the QR closer) */
-        cv_text(6, y + 31, &AF_S, "BIO Synthetic Synth", T_MID);
+        cv_text(6, y + 31, &AF_S, "BIO Synthetic System", T_MID);
         cv_text(6, y + 48, &AF_S, "Firmware for the MVAVE FM-1", T_TEXT);
         cv_text(6, y + 65, &AF_M, FELUCCA_VERSION, T_THEME);
         cv_text_r(232, y + 68, &AF_S, __DATE__, T_MID, T_BG);

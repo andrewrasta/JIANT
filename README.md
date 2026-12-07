@@ -1,6 +1,6 @@
 # JIANT FM
 
-*BIO Synthetic Synth*
+*BIO Synthetic System*
 
 **Bio-synthetic operating system for the M-VAVE FM-1** — synthesis, sequencing, mutation, performance.
 

@@ -1884,7 +1884,7 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = "BIO Synthetic Synth|" FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the
+        static const char WANT[] = "BIO Synthetic System|" FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the
                                                    * signature; Bootcaps: the tagline first) */
         splash_seen[0] = 0;
         in_splash = 1;

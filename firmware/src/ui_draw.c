@@ -1815,7 +1815,7 @@ static void draw_columns(void)
 #define SPL_BY 156                                  /* the band under it: the tagline at +6, the dots at +32, the lines */
 #define SPL_CX (120 * 16)                           /* the first cell's centre (Q4): the logo's */
 #define SPL_CY ((SPL_SY + 6 + SIG_H / 2) * 16)
-static const char *const SPLASH_LINES[] = {"BIO Synthetic Synth", FELUCCA_VERSION, "by Juan Jiant"};
+static const char *const SPLASH_LINES[] = {"BIO Synthetic System", FELUCCA_VERSION, "by Juan Jiant"};
 static uint8_t spl_anim, spl_end;                   /* main.c: 1 = the splash animated (splash_write); 1 = its last picture drawn */
 /* an antialiased disc: centre (cx, cy) and radius r in Q4 (1/16 px), c over the canvas at strength a (0..256) */
 static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c, int32_t a)
@@ -1831,7 +1831,7 @@ static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r
         }
 }
 /* (V10.8.20, the owner: the version always seen) the version and "by Juan Jiant" at canvas y + 36, + 52, from the first
- * frame; (Bootcaps, the name back to JIANT FM) its tagline "BIO Synthetic Synth" at y, under the logo, as the version */
+ * frame; (Bootcaps, the name back to JIANT FM) its tagline "BIO Synthetic System" at y, under the logo, as the version */
 static __attribute__((noinline)) void spl_lines(int32_t y)
 {
     uint32_t k;

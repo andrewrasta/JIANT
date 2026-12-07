@@ -1,6 +1,6 @@
 # JIANT FM — User Manual
 
-*BIO Synthetic Synth*
+*BIO Synthetic System*
 
 **JIANT FM V10.7.23 for the M-VAVE FM-1**
 

@@ -154,7 +154,7 @@ static uint64_t *l2_h;
 static int life2(void)
 {
     int bad = 0, ok;
-    static const uint64_t L0 = 0xfda0aebca55b162full;   /* (V10.8.89's render of this groove, LIFE off, cc -O1; GEN2's groove:
+    static const uint64_t L0 = 0x03b5b45ac34ba3c9ull;   /* (GEN3's groove, recorded again: this tree with 6115d1a9's gen.c, gen_tables.c and gen_loop.c renders fda0aebca55b162f; V10.8.89's render of this groove, LIFE off, cc -O1; GEN2's groove:
                                                          * V10.8.92's mix with GEN2 renders the same, its old groove the old) */
     uint32_t i, k, mid = 0;
     double first, later;
@@ -279,7 +279,7 @@ static void l3_zero(void)
 static int life3(void)
 {
     int bad = 0, ok;
-    static const uint64_t F50 = 0xa58deaa445b5c6f4ull;  /* (V10.8.90's render of this groove, FILTER 50 FX 0, cc -O1; GEN2's
+    static const uint64_t F50 = 0x62eb9efef1d1792aull;  /* (GEN3's groove, recorded again: with 6115d1a9's generator a58deaa445b5c6f4; V10.8.90's render of this groove, FILTER 50 FX 0, cc -O1; GEN2's
                                                          * groove, recorded as L0) */
     uint32_t th[3], k, e, st = 0, fo = 0;
     uint64_t h[2];

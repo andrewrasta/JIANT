@@ -26,6 +26,7 @@ const $ = (id) => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
 const MOCK = QS.get("mock") === "1";
 let mockSel = 0;                                               // (the simulated FM-1's selected track)
+const LIB = { data: null, loading: false, folder: 0, src: null, playing: null, cache: new Map(), drawn: "" };   // (the sample library: Samples tab)
 
 /* ------------------------------------------------------------------------------------------------- the words */
 const TEXT = {
@@ -190,6 +191,7 @@ const TEXT = {
     ideaV3: "Imprimir", ideaV3T: "El secuenciador, GEN y los cuatro motores vuelven a tocar lo cortado: en otro orden, en capas, en otra pista.",
     ideaSmp: "Abrir los samples", earEmu: "Probar en el emulador", ideaGuide: "Leer la guía",
     vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "Los 16 samples de JIANT EAR: escuchalos, bajalos como WAV, reemplazalos con tus archivos y cortá loops en kits.", tourV_smpH: "Con JIANT EAR, en el equipo o en el emulador.",
+    libTitle: "Librería", libLead: "«Stems, Loops, and Samples», la librería libre de Guido1291 (compartida en Reddit, r/WeAreTheMusicMakers): percusión de objetos, loops de batería y stems de sus temas. Tocá ▶ para escuchar; para ponerlo en el FM-1, arrastralo sobre un slot de arriba o elegí el slot.", libTo: "A un slot…", libGet: "Bajar", libNeed: "Para mandarlo a un slot, conectá el FM-1 con EAR (o usá el emulador) y leé los slots.", libLoading: "Cargando la librería…", libSent: "«%s» va al slot %n…", libItems: "%n sonidos",
     smpTitle: "Tus 16 samples", smpLead: "Los dos kits de JIANT EAR, slot por slot. Tocá una onda para escucharla; arrastrá un archivo de audio encima de un slot (o tocá Reemplazar) para poner el tuyo. Lo que subís queda en la RAM, en amarillo, hasta que tocás Guardar: ahí pasa a la flash y sobrevive al apagado.",
     smpRead: "Leer el equipo", smpSave: "Guardar en la flash", smpNoEar: "Los samples son de JIANT EAR: elegí EAR arriba.", smpNoDev: "Conectá el FM-1 con JIANT EAR, o prendé el emulador de EAR (pestaña Emulador) y elegí «Emulador» arriba.",
     smpOld: "El equipo no respondió a SAMPLES: hace falta JIANT EAR.", smpOldRead: "Este JIANT EAR no deja escuchar ni cortar desde acá: actualizalo a la beta16 o posterior (Instalar).", smpAsk: "Leé el equipo para ver sus samples.", smpReading: "Leyendo…",
@@ -420,6 +422,7 @@ const TEXT = {
     ideaV3: "Print", ideaV3T: "The sequencer, GEN and the four engines play the cuts again: in another order, in layers, on another track.",
     ideaSmp: "Open the samples", earEmu: "Try it in the emulator", ideaGuide: "Read the guide (Spanish)",
     vSmp: "Samples", tourV_smpT: "Samples", tourV_smp: "JIANT EAR's 16 samples: hear them, download them as WAV, replace them with your files and chop loops into kits.", tourV_smpH: "With JIANT EAR, on the device or in the emulator.",
+    libTitle: "Library", libLead: "“Stems, Loops, and Samples”, Guido1291's free library (shared on Reddit, r/WeAreTheMusicMakers): found-object percussion, drum loops and stems from his tracks. Tap ▶ to hear one; to put it on the FM-1, drag it onto a slot above or pick the slot.", libTo: "To a slot…", libGet: "Download", libNeed: "To send it to a slot, connect the FM-1 with EAR (or use the emulator) and read the slots.", libLoading: "Loading the library…", libSent: "“%s” to slot %n…", libItems: "%n sounds",
     smpTitle: "Your 16 samples", smpLead: "JIANT EAR's two kits, slot by slot. Tap a wave to hear it; drop an audio file on a slot (or tap Replace) to put yours there. What you upload stays in RAM, in yellow, until you tap Save: then it goes into the flash and survives power-off.",
     smpRead: "Read the device", smpSave: "Save to flash", smpNoEar: "Samples are JIANT EAR's: pick EAR above.", smpNoDev: "Connect the FM-1 with JIANT EAR, or switch EAR's emulator on (Emulator tab) and pick “Emulator” above.",
     smpOld: "The device did not answer SAMPLES: this needs JIANT EAR.", smpOldRead: "This JIANT EAR cannot be heard or chopped from here: update it to beta16 or later (Install).", smpAsk: "Read the device to see its samples.", smpReading: "Reading…",
@@ -3756,6 +3759,7 @@ const kb = (n) => (n >= 1024 ? (n / 1024).toFixed(n >= 10240 ? 0 : 1) + " KB" : 
 const smpSend = (L, ms = 1500) => ([cmd, args]) => L.link.request(cmd, args, ms);
 function smpSay(x) { $("smpstat").textContent = x || ""; }
 function renderSmp() {
+  libLoad(); libRender();
   if (!window.__smpReady || !$("v-smp")) return;
   const E = window.EarSmp, L = projLink();
   $("smpread").disabled = $("smpsave").disabled = state.fw !== "ear" || !L || smp.busy;
@@ -3784,7 +3788,8 @@ function smpCard(k) {
     ({ play: () => smpPlay(k), wav: () => smpWav(k), rep: () => { smp.target = k; $("smpfile").value = ""; $("smpfile").click(); }, chop: () => smpChop(k), reset: () => smpReset(k) })[b.dataset.a](); };
   c.addEventListener("dragover", (e) => { e.preventDefault(); c.classList.add("drop"); });
   c.addEventListener("dragleave", () => c.classList.remove("drop"));
-  c.addEventListener("drop", (e) => { e.preventDefault(); c.classList.remove("drop"); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) smpUpload(k, f); });
+  c.addEventListener("drop", (e) => { e.preventDefault(); c.classList.remove("drop"); const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) smpUpload(k, f); else { const l = e.dataTransfer.getData("text/x-jiant-lib"); if (l) libToSlot(k, ...JSON.parse(l)); } });
   return c;
 }
 function smpCardFill(c, k) {
@@ -3890,6 +3895,59 @@ function smpUpload(k, file) {
     smp.wave[k] = null;
     smpSay(t("smpUpDone").replace("%s", file.name).replace("%n", k + 1) + (p.cut ? t("smpCut") : ""));
   });
+}
+/* the library: Guido1291's "Stems, Loops, and Samples" (lib/library.json), to hear, to download and to send to a slot */
+async function libLoad() {
+  if (LIB.data || LIB.loading) return;
+  LIB.loading = true; $("libstat").textContent = t("libLoading");
+  try { LIB.data = await (await fetch("lib/library.json")).json(); $("libstat").textContent = ""; }
+  catch (e) { $("libstat").textContent = t("smpErr").replace("%s", e.message); }
+  LIB.loading = false; LIB.drawn = ""; libRender();
+}
+async function libBlob(f) {
+  if (!LIB.cache.has(f)) LIB.cache.set(f, fetch("lib/" + f).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }));
+  return LIB.cache.get(f);
+}
+async function libPlay(f) {
+  if (LIB.src) { try { LIB.src.stop(); } catch (_) {} LIB.src = null; const was = LIB.playing; LIB.playing = null; LIB.drawn = ""; libRender(); if (was === f) return; }
+  if (smp.src) { try { smp.src.stop(); } catch (_) {} }
+  LIB.playing = f; LIB.drawn = ""; libRender();
+  try {
+    const ac = smp.ac || (smp.ac = new AudioContext()), buf = await ac.decodeAudioData(await (await libBlob(f)).arrayBuffer());
+    if (LIB.playing !== f) return;
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start(); LIB.src = src;
+    src.onended = () => { if (LIB.src === src) { LIB.src = null; LIB.playing = null; LIB.drawn = ""; libRender(); } };
+  } catch (e) { LIB.playing = null; LIB.drawn = ""; libRender(); $("libstat").textContent = t("smpErr").replace("%s", e.message); }
+}
+async function libToSlot(k, f, n) {
+  if (!smp.list || !projLink()) { $("libstat").textContent = t("libNeed"); return; }
+  smpSay(t("libSent").replace("%s", n).replace("%n", k + 1));
+  try { const b = await libBlob(f); await smpUpload(k, new File([b], n.replace(/\.[^.]+$/, "") + "." + f.split(".").pop(), { type: b.type })); }
+  catch (e) { smpSay(t("smpErr").replace("%s", e.message)); }
+}
+async function libGet(f, n) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await libBlob(f)); a.download = n.replace(/\.[^.]+$/, "") + "." + f.split(".").pop(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function libRender() {
+  const D = LIB.data, box = $("liblist"), tabs = $("libtabs");
+  if (!D || !box) return;
+  const can = !!(smp.list && projLink() && state.fw === "ear"), key = [LIB.folder, LIB.playing, can, lang, smp.busy].join("|");
+  if (LIB.drawn === key) return; LIB.drawn = key;
+  tabs.replaceChildren(...D.folders.map((fo, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = fo.name;
+    b.title = t("libItems").replace("%n", fo.items.length); b.setAttribute("aria-pressed", String(i === LIB.folder));
+    b.onclick = () => { LIB.folder = i; LIB.drawn = ""; libRender(); }; return b; }));
+  const fo = D.folders[LIB.folder] || D.folders[0], opts = `<option value="">${t("libTo")}</option>` + Array.from({ length: 16 }, (_, k) => `<option value="${k}">${k + 1}</option>`).join("");
+  box.replaceChildren(...fo.items.map((it) => {
+    const r = document.createElement("div"); r.className = "librow"; r.draggable = true;
+    r.innerHTML = `<button type="button" class="lp${LIB.playing === it.f ? " hot" : ""}">${LIB.playing === it.f ? "■" : "▶"}</button><span class="ln"></span><span class="ld">${it.d < 10 ? it.d.toFixed(1) : Math.round(it.d)} s</span><button type="button" class="lg"></button><select class="ls"${can && !smp.busy ? "" : " disabled"}>${opts}</select>`;
+    r.querySelector(".ln").textContent = it.n; r.querySelector(".lg").textContent = t("libGet");
+    r.querySelector(".lp").onclick = () => libPlay(it.f);
+    r.querySelector(".lg").onclick = () => libGet(it.f, it.n);
+    r.querySelector(".ls").onchange = (e) => { const k = e.target.value; e.target.value = ""; if (k !== "") libToSlot(+k, it.f, it.n); };
+    r.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/x-jiant-lib", JSON.stringify([it.f, it.n])));
+    return r;
+  }));
 }
 $("smpfile").onchange = () => { const f = $("smpfile").files[0]; if (f && smp.target != null) smpUpload(smp.target, f); };
 function smpChop(k) {

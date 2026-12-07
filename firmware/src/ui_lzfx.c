@@ -93,11 +93,13 @@ static void fxg_slicer(int32_t x, int32_t y, int32_t w, int32_t h)
     int32_t cw = w / 16, x0 = x + (w - 16 * cw) / 2, lw;
     char b[32];
     const char *u;
+    GFX_HOOK_DECOR(1);                                  /* (the pills: a picture, not cells) */
     for (i = 0; i < 16u; i++) {
         int on = ((pat >> i) & 1u) && mode;
         int32_t cx = x0 + (int32_t)i * cw;
-        cv_rect(cx + 1, y + 12, cw - 2, h - 18, i == play ? (on ? HUD_YE : T_MID) : on ? FXG_H(102 + song.g[G_SLDEP] * 128 / 127) : T_SURF);
+        cv_rrect(cx + 1, y + 12, cw - 2, h - 18, cw > 17 ? 8 : (cw - 2) / 2, i == play ? (on ? HUD_YE : T_MID) : on ? FXG_H(102 + song.g[G_SLDEP] * 128 / 127) : T_SURF, cv_bg);   /* (V10.8.95: pills) */
     }
+    GFX_HOOK_DECOR(0);
     str_cpy(b, mode == SL_OFF ? "OFF" : mode == SL_STUT ? "STUT" : "GATE", sizeof b);
     str_cat(b, " ", 2);
     if (w > 120) str_cat(b, "\xB7 PAT ", 8);
@@ -133,7 +135,7 @@ static void fxg_curve(uint32_t type, int32_t x, int32_t y, int32_t s, int32_t d,
     for (i = 0; i < s; i++) {
         int32_t yy = clamp(cy - tk_dist_y(type, (i - hx) * (bip ? 131072 : 32768) / (bip ? s / 2 : s), g, d) * sc / 32767, y + 1, y + s - 2);
         if (i) cv_line_t(x + i - 1, py, x + i, yy, FXG_TC, 2);
-        if (i == lx) { cv_rect(x + i, y, 1, s, HUD_YE); cv_rect(x + i - 2, yy - 2, 5, 5, HUD_YE); }
+        if (i == lx) { cv_rect(x + i, y, 1, s, HUD_YE); cv_rrect(x + i - 3, yy - 3, 7, 7, 3, HUD_YE, cv_bg); }
         py = yy;
     }
 }
@@ -142,8 +144,7 @@ static void fxg_master(int32_t x, int32_t y, int32_t w, int32_t h)
     int32_t en = bg_energy(), lvl = song.playing || en > 2 ? 128 + en / 2 : 26, i, py = 0, duck = song.g[G_DUCK];
     int32_t rel = song.g[G_DREL], cy = y + 30, ch = h - 32;
     char b[24];
-    for (i = 0; i < w / 5; i++)                         /* (the meter a matrix) */
-        cv_rect(x + i * 5, y + 2, 4, 9, i * 5 < w * lvl / 256 ? FXG_H(40 + i * 5 * 216 / (w ? w : 1)) : T_SURF);
+    gx_pill(x, y + 3, w, lvl * 1000 / 256, 0);         /* (V10.8.95: the meter a pill) */
     str_cpy(b, "CLIP ", sizeof b);
     fmt_int(b + 5, song.g[G_CLIP]);
     if (w > 120) {
@@ -156,9 +157,8 @@ static void fxg_master(int32_t x, int32_t y, int32_t w, int32_t h)
                                                          * PUNCH's bar (its push on the peaks now), then the duck */
         int32_t s = ch;
         fxg_curve(DT_SOFT, x, cy, s, song.g[G_CLIP] * 127 / 100, lvl * 256 / 320, 0);
-        cv_rect(x + s + 6, cy, 6, s, T_RAISE);
         i = song.g[G_PUNCH] * s / 100 * (lvl - 26) / 230;
-        if (i > 0) cv_rect(x + s + 6, cy + s - i, 6, i, FXG_H(230));
+        gx_tube(x + s + 6, cy + s, 6, s, i * 1000 / s, FXG_H(230));   /* (V10.8.95: a tube) */
         x += s + 18;
         w -= s + 18;
     }

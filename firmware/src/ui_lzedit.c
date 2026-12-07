@@ -77,16 +77,17 @@ static void graph_filter_lz(const track_t *t, const page_t *pg)
     xc = 10 + r[1] * 216 / 1000;
     for (k = 0; k < 3; k++)
         cv_rect(64 + k * 54, 6, 1, 99, T_RAISE);
-    for (x = 10; x <= 226; x++) {
-        int32_t y = ed_resp(ty, x, xc, r[2]);
-        cv_rect(x, y, 1, 105 - y, ux_mix(T_SURF, heat_col(40 + x * 160 / 226), 30));
+    for (x = 10; x <= 226; x++) {                       /* (V10.8.95, flat: one soft fill, its foot round; the curve thermal) */
+        int32_t y = ed_resp(ty, x, xc, r[2]), e = x - 10 < 226 - x ? x - 10 : 226 - x;
+        cv_rect(x, y, 1, 105 - y - (e < 4 ? 4 - e - (e > 1) : 0), ux_mix(cv_bg, T_THEME, 16));
         if (x > 10)
-            cv_line_t(x - 1, py, x, y, T_THEME, 2);
+            cv_line_t(x - 1, py, x, y, heat_col(60 + x * 180 / 226), 2);
         py = y;
     }
     for (k = 0; k < 3; k++)
         cv_text(67 + k * 54, 108 - AF_X_CAP_Y, &AF_X, FX[k], T_DIM);
-    cv_rect(xc, 6, 1, 99, T_ACCENT);
+    cv_rect(xc, 8, 1, 97, T_ACCENT);
+    og_node(xc * 16 + 8, 8 * 16, 2, T_ACCENT);         /* (V10.8.95: its cap a dot) */
     og_node(xc * 16, ed_resp(ty, xc, xc, r[2]) * 16, 4, T_ACCENT);
     str_cpy(b, PN_AT(N_FTYPE, ty), 32);
     str_cat(b, trk_eng(t) == 0u ? " \xB7 PER VOICE" : " \xB7 ON THE PART", 32 - str_len(b));
@@ -117,13 +118,12 @@ static void graph_voice_lz(const track_t *t, const page_t *pg)
     ed_cap(10, 6, b, T_DIM);
     for (i = 0; i < NVOICE; i++) {
         int32_t y = 17 + (int32_t)i * 9, lv = 0;
-        char n[2] = {(char)('1' + i), 0};
         if (t->v[i].stage && t->v[i].stage < 4u)
-            lv = (int32_t)(((int64_t)t->v[i].env * 196) >> 24);
-        ed_cap(14, y, n, i < nv ? T_MID : T_DIM);
-        cv_rrect(26, y, 202, 7, 3, i < nv ? T_RAISE : T_LINE, cv_bg);   /* (V10.8.94: pills) */
+            lv = (int32_t)(((int64_t)t->v[i].env * 210) >> 24);
+        cv_rrect(10, y + 2, 220, 3, 1, i < nv ? T_RAISE : T_LINE, cv_bg);   /* (V10.8.95: thin pills, a ball each voice
+                                                         * sounding, as far and as hot as its envelope) */
         if (lv > 0)
-            cv_rrect(26, y, lv < 7 ? 7 : lv, 7, 3, heat_col(60 + lv), i < nv ? T_RAISE : T_LINE);
+            cv_rrect(10 + lv, y, 7, 7, 3, heat_col(60 + lv * 196 / 210), cv_bg);
     }
     param_format(track_desc(t, P_VOICE), t->p[P_VOICE], b, &u);
     str_cat(b, pg->id[0] == P_ALLOC ? " \xB7 ALLOC " : " \xB7 PRIO ", 40 - str_len(b));
@@ -139,6 +139,8 @@ static void graph_voice_lz(const track_t *t, const page_t *pg)
         int32_t y = x < 16 ? 130 : 130 - 22 * (k * (255 - (255 - k) * (255 - k) / 255)) / 65025;
         if (x)
             cv_line_t(122 + x - 1, py, 122 + x, y, T_THEME, 2);
+        if (!x || x == 104)                             /* (V10.8.95: its ends round) */
+            cv_rrect(121 + x, y - 2, 5, 5, 2, T_THEME, cv_bg);
         py = y;
     }
 }

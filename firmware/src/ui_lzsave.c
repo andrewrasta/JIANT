@@ -128,8 +128,8 @@ static void song_strip(int32_t y, int32_t h, uint32_t hl, int tl)
             }
         }
         if (i == ui.song_row && (tl || hl < 4u)) {
-            cv_frame(x - 1, y - 1, w + 2, h + 2, T_TEXT);
-            if (tl) cv_frame(x, y, w, h, T_TEXT);
+            cv_ring(x - 1, y - 1, w + 2, h + 2, 4, T_TEXT);   /* (V10.8.95: round) */
+            if (tl) cv_ring(x, y, w, h, 3, T_TEXT);
         }
         if (chain.running && i < chain.row) played += rw->bars;
         acc += rw->bars;
@@ -208,7 +208,7 @@ static void jam_lanes(int32_t y, int32_t dy, int32_t h, int32_t sel)
             x1 = 24u + (p < len ? p : len) * 212u / len;
             if (x1 > x0) cv_rect((int32_t)x0, y, (int32_t)(x1 - x0), h, sec_col(s));
             if (!nx && p > rel) nx = x1;
-            if ((int32_t)i == sel) cv_frame((int32_t)x1 - 2, y - 2, 4, h + 4, T_TEXT);
+            if ((int32_t)i == sel) cv_rrect((int32_t)x1 - 2, y - 2, 4, h + 4, 2, T_TEXT, cv_bg);   /* (V10.8.95: a rounded mark) */
             x0 = x1; s = JE_S(e);
         }
         if (xe > x0) cv_rect((int32_t)x0, y, (int32_t)(xe - x0), h, sec_col(s));
@@ -260,8 +260,8 @@ static void graph_clips(void)                           /* (V10.8.2) and TAKE: t
             for (q = 0; q < 16u; q++) {
                 for (s = 0, i = 0; i < JAM_N && live.jam[i] && JE_K(live.jam[i]) != 7u; i++)
                     if (JE_K(live.jam[i]) == kk && JE_POS(live.jam[i]) <= b + q) s = JE_S(live.jam[i]);
-                cv_rect(24 + (int32_t)q * 13, 124, 12, 12, sec_col(s));
-                if (b + q == JE_POS(live.jam[take_i])) cv_frame(23 + (int32_t)q * 13, 123, 14, 14, T_TEXT);
+                cv_rrect(24 + (int32_t)q * 13, 124, 12, 12, 6, sec_col(s), cv_bg);   /* (V10.8.95: balls, the take ringed) */
+                if (b + q == JE_POS(live.jam[take_i])) cv_ring(23 + (int32_t)q * 13, 123, 14, 14, 7, T_TEXT);
             }
         }
     } else if (jam_len())

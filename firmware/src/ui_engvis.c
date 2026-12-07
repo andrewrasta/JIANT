@@ -2100,8 +2100,7 @@ static __attribute__((noinline)) void vx_gchain(const track_t *t, const vxf_t *f
     }
     dir = sx[0] >= sx[1] ? 1 : -1;                       /* (facing its way: the antennae, the face, the tail) */
 #define VR(i) ((i) ? 147 - (i) * 8 : 176)
-    vx_line(&f, -54 * 16, 33 * 16, 54 * 16, 33 * 16, 26);
-    for (i = 1; i <= 8u; i++) {                      /* legs: lifted where the bit is high */
+    for (i = 1; i <= 8u; i++) {                      /* (V10.8.95, the owner: no floor under it) legs: lifted where the bit is high */
         int32_t rr = VR(i), b = bt[8 - i], sw = (og_sin(cr * 4u + i * 13560u) * 22) >> 15;
         for (j = -1; j <= 1; j += 2) {
             q[0] = sx[i] + j * 29; q[1] = sy[i] + (rr * 179 >> 8);

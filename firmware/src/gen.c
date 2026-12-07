@@ -3916,20 +3916,20 @@ static __attribute__((noinline)) void gen_radio(void)
             uint32_t an = k * 512u;
             s = on ? scope_buf[(w0 + (k & 127u) * 4u) & (SCOPE_N - 1u)] * 256 / pk : 0;
             r = 24 * 16 + ((s * lv * 20) >> 12);
-            if (!(k & 3u)) col = vk_heat((h - 100 + (int32_t)(k * 200u / 128u) + (int32_t)bp * 200 / 256) & 255);
+            if (!(k & 3u)) col = grd.on ? vk_heat((h - 100 + (int32_t)(k * 200u / 128u) + (int32_t)bp * 200 / 256) & 255) : T_DIM;   /* (off: one dim ring) */
             s = cx + ((og_sin(an) * r) >> 15);
             r = cy - ((og_cos(an) * r) >> 15);
             if (k) og_line_a(px, py, s, r, col, 115 + (lv * 141 >> 8));
             px = s; py = r;
         }
-        og_ring(cx, cy, 8 * 16, ux_mix(T_SURF, vk_heat(h), 50 + lv * 50 / 256));
+        og_ring(cx, cy, 8 * 16, grd.on ? ux_mix(T_SURF, vk_heat(h), 50 + lv * 50 / 256) : T_LINE);
     }
     if (top >= 0 && on) {
         sound_name(&trk[top], v);
         cv_text(124, 20, &AF_X, v[0] ? v : trk_engp(&trk[top])->name, vk_heat(h));
     }
-    cv_rect(124, 48, 82, 2, c);
-    cv_rect(124 + GMOOD * 4 / 5, 38, 3, 22, a);
+    gx_pill(124, 46, 90, GMOOD * 10, grd.on ? 0 : T_DIM);   /* (V10.8.95) the dial: MOOD a ball on a pill */
+    (void)a;
     str_cpy(v, "RADIO ", sizeof v);
     fmt_int(v + 6, grd.rn);
     cv_text(124, 78, &AF_X, v, c);
@@ -3947,7 +3947,7 @@ static void gen_panel(void)
         graph_proj();
         proj_nofoot = 0;
     }
-    cv_rect(0, 124, 240, 16, T_SURF);
+    cv_rrect(4, 124, 232, 16, 8, T_SURF, cv_bg);        /* (V10.8.95: the hint a pill) */
     if (chain.running) {
         v[0] = (char)('A' + (uint32_t)live.cur % 4u); v[1] = ' ';
         fmt_int(v + 2, (int32_t)chain.row + 1);

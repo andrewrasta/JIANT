@@ -11974,7 +11974,8 @@ static int test_scope(void)
             on_mid = sc_count(117, (int32_t)gy + 20, 121, (int32_t)gy + 120, T_BG, 0);   /* (the gap left of the card: clear) */
             ui_scope = 0u; ui.force = 1; frame();
             off_tile = sc_rows((int32_t)gy + 2, (int32_t)gy + 115, T_RAISE);   /* (no card, no chips) */
-            off_mid = sc_count(117, (int32_t)gy + 20, 121, (int32_t)gy + 120, T_BG, 0);   /* (the creature across the middle) */
+            off_mid = sc_count(97, (int32_t)gy + 20, 141, (int32_t)gy + 120, T_BG, 0);   /* (the creature across the middle; V10.8.95:
+                                                         * MATH's worm, its floor gone, a little beside it) */
             ok = on_mid == 0u && off_mid > 0u && off_tile == 0u && on_tile == 0u && chips == 0u;   /* (V10.7.19: no SCOPE card in any skin) */
             if (!ok) printf("  %s skin %u: on card %u chips %u mid %u, off card %u mid %u\n", ENGINES[e]->name, sk, on_tile, chips, on_mid,
                             off_tile, off_mid);

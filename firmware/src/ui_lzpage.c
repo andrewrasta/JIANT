@@ -183,7 +183,7 @@ static __attribute__((noinline)) void graph_key(const track_t *t, const page_t *
             int32_t w = 228 / (int32_t)n, x = 6 + (int32_t)k * w;
             cv_rrect(x, 34, w - 2, 24, 6, note_col(nt), cv_bg);   /* (V10.8.94: round) */
             cv_text_in(x, 34 + (n > 9u ? CAP_IN(X, 24) : CAP_IN(M, 24)), w - 2, n > 9u ? &AF_X : &AF_M, NOTE_NM(nt), T_INK, note_col(nt));
-            if (!i) cv_frame(x - 1, 33, w, 26, T_TEXT);
+            if (!i) cv_ring(x - 1, 33, w, 26, 7, T_TEXT);   /* (V10.8.95: round, as the chip) */
         }
     {   /* an octave of keys from C, the scale's lit, each its degree (ui_gx.c gx_keys); ROOT's its degree 1 */
         uint16_t col[12];

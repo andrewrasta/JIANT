@@ -860,7 +860,7 @@ static __attribute__((noinline)) int glatin(void)
  * octave, the fifth, the b7 or the b3 passing: the octave pump, root-5-octave, the sequencer's R858, 3 + 3 + 2), the same
  * over every chord; half the pieces hold it on the tonic (a pedal) but in the chorus (C): the chords it holds under (bit
  * j: chord j), not one with the leading tone (in the second segment: the Bluetooth one's room) */
-C2_IN static __attribute__((noinline)) uint32_t gbass_ost(uint8_t *bc, uint32_t alen, uint32_t sec)
+static __attribute__((noinline)) uint32_t gbass_ost(uint8_t *bc, uint32_t alen, uint32_t sec)
 {
     uint32_t sh = gr() & 3u, x = gch(50) ? 8u : 4u, v, i, ped = 0, m = sh & 2u ? (sh & 1u ? 0x30402040u : 0xE4646464u) :
                                                                           (sh & 1u ? 0x23101210u : 0x10101010u);
@@ -872,7 +872,7 @@ C2_IN static __attribute__((noinline)) uint32_t gbass_ost(uint8_t *bc, uint32_t 
     return ped;
 }
 /* (GEN3) the pedal's note n at step i: its root where a semitone off the chord above (its fifth, third, seventh) */
-C2_IN static __attribute__((noinline)) int32_t gbass_ped(int32_t n, int32_t root, uint32_t i)
+static __attribute__((noinline)) int32_t gbass_ped(int32_t n, int32_t root, uint32_t i)
 {
     uint32_t m = gchord_pcs(i), p = (uint32_t)n % 12u;
     return !((n - root) % 12) || ((m >> p) & 1u) || !((m >> (p + 1u) % 12u | m >> (p + 11u) % 12u) & 1u) ? n : root;

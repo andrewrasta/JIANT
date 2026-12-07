@@ -644,8 +644,8 @@ galt 58 text
 gauge_col 42 text card_heat heat_on
 gauge_column 26 text draw_column
 gba_vary 284 text gch gr grr
-gbass_ost 226 c2 gch gpcm gr
-gbass_ped 86 c2 gchord_pcs
+gbass_ost 226 text gch gpcm gr
+gbass_ped 86 text gchord_pcs
 gbass_root 50 text gtone
 gbass_tone 80 text giv
 gc_descs 64 bt
@@ -715,7 +715,7 @@ gfree 52 text comp_any dstarts
 gfxs_own 96 text grr
 gidm_edit 940 text gch gdrum_clear_region gdrum_hit glane_rat glm gr grr memcpy motion_set_lock step_lmode step_set_chance
 gin_mode 52 text
-giv 26 text * gtone
+giv 26 text gtone
 gjazz 160 bt gdrum_hit glm gr
 gkick 24 text
 gkick_of 66 text

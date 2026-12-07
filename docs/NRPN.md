@@ -1,4 +1,4 @@
-# JIANT BIO: the NRPN map
+# JIANT FM: the NRPN map
 
 <!-- Generated from firmware/src/params.c by tests/app_contract_test.c (`app-contract --write-nrpn`); the test fails
      when this file and the firmware differ. Do not edit by hand. -->

@@ -21,7 +21,12 @@
  * (included by project.c): the main loop's. */
 static chain_config_t chain_config;           /* the current song's rows */
 static uint8_t dice_secs;                     /* (JIANT 0.6.81) the sections DICE ALL wrote (bit s; song_dice.c) */
+#include "../hal/fm1_cc.h"
+#if BOARD_SMK37
+#define NSONG 7u                              /* songs: four sections each (storage.c: where they are kept) */
+#else
 #define NSONG 8u                              /* songs: four sections each (storage.c: where they are kept) */
+#endif
 #define SONG_MAGIC 0x474E4F53u                /* "SONG" */
 /* (JIANT) a row's scene: when the row goes in (a song, not a quick chain) the tracks' mutes, DRUM's group mutes, the
  * macros and the punch-in MIDI effects become what was stored; they stay through the rows after it that have none.

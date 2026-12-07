@@ -7,6 +7,7 @@
 /* build.py: FELUCCA_<NAME>=0 / 1 in the environment overrides these. Elsewhere: FELUCCA_FM4
  * (core.h: the DIGITAL engine), FELUCCA_ICONS (icons.c, the parameter icons; on by default),
  * FELUCCA_OTA_RAMONLY (ota.c). */
+#include "../hal/fm1_cc.h"
 #ifndef FELUCCA_FLASH
 #define FELUCCA_FLASH 1          /* flash driver + storage.c: settings, projects, user presets */
 #endif
@@ -26,7 +27,11 @@
 #define FELUCCA_UAC_TONE 0       /* bench: the USB input sends test triangles instead of the music */
 #endif
 #ifndef FELUCCA_UART
+#if BOARD_SMK37
+#define FELUCCA_UART 0           /* SMK-37: PH8 is key-matrix row 3, never UART RX; MIDI is on UART2 / PA3..PA4 */
+#else
 #define FELUCCA_UART 1           /* TRS MIDI IN on UART1 / PH8 */
+#endif
 #endif
 #ifndef FELUCCA_DUAL_CORE
 #define FELUCCA_DUAL_CORE 1      /* (JIANT 0.6.71) the second core renders some synth tracks (hal/fm1_multicore.h) */
@@ -35,7 +40,11 @@
 #define FELUCCA_HOTRAM 1         /* (JIANT 0.6.78, experimental) core 0's hottest audio code in RAM (core.h) */
 #endif
 #ifndef FELUCCA_ID
+#if BOARD_SMK37
+#define FELUCCA_ID SMK_MODEL "_900" /* package identity (build.py: the .fwsc marker string) */
+#else
 #define FELUCCA_ID "FM-1_900"    /* package identity (build.py: the .fwsc marker string) */
+#endif
 #endif
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "v0.9.18" /* JIANT's (based on Felucca 1.1.5.1): the splash, the menu, the console, the editor */

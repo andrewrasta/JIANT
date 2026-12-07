@@ -1,0 +1,120 @@
+# smk37-port.yaml: every decision for the JIANT FM SMK-37 port, in one place.
+#
+# Filled from the owner's answers (AGENTS.md, step 0) and implemented in step 4.
+# Patterns: docs/06-mapping-patterns.md.
+
+firmware:
+  name: JIANT
+  upstream: https://github.com/juanjiant-bit/JIANT
+  base: JIANT 0.9.18 (dc8d025, Felucca 1.1.5.1 fork with 1.4.1/1.5 features)
+  family: felucca
+  board_layer: felucca
+  lost_on_smk:
+    - TRS MIDI IN / clock in (PH8 is a key matrix row on the SMK-37)
+    - Song 8 in flash (SMK safe store + sample windows hold 7 songs / 28 sections instead of 8 without widening protected flash)
+  priorities:
+    - keep JIANT's 6-rule navigation, manual, and held-layer workflow intact
+    - 16 pads for step sequencing and held-layer tiles in JIANT's thermal/palette colours
+    - hands-on mixing and macros on the 4 faders with soft takeover
+    - expressive playing across all 37 keys (factory velocity + DRUM-X octave variations) and wheels
+
+delivery:
+  mode: upstream
+  pr: ""
+  fork: ""
+  package: jiant-smk37.fwsc     # jiant-smk37.fwsc, jiant-smk37-elite.fwsc, jiant-smk37-mke.fwsc
+  usb_name: JIANT               # unchanged (accepts older "JIANT FM" and "Felucca" in installer filters)
+  data_family: JIANT            # 5 chars; own family (JIANT repurposes settings bytes and sectors); untagged stock data cleared on first boot
+  copyright: "andrii.tsyhanok (ra5ta)"
+
+models:
+  - pro                         # SMK-37 Pro; also used for Starrykey 37 Play
+  - elite                       # SMK-37 Elite
+  - mke                         # MKE-P37
+
+keys:
+  middle: fm1                   # keys 5..31 (F3..G5) = the FM-1's 27 keys, velocity from the factory curves
+  outer: extend                 # keys 0..4 (C3..E3) and 32..36 (G#5..C6) routed through JIANT's key path (notes on synths; DRUM-X lower/upper octave variations)
+  velocity: factory             # factory calibration curves (0xC1000 trimdat, read-only)
+
+pads:
+  pattern: steps                # the FM-1's 16 white keys F3..G5
+  order: reading                # steps/tiles: pads 1-8 top row (hardware pads 0..7), 9-16 bottom (8..15); keyboard notes: low row bottom
+  colours: screen               # thermal / active palette colours from the screen
+  idle: dark
+  playhead: bright
+  picker:
+    enabled: false
+  velocity: true
+  notes: held layers show their key tiles on the 16 pads
+
+faders:
+  pattern: banks
+  takeover: soft                # a fader acts only once it moves (also after a bank change)
+  bank_button: FADER BANK
+  banks:
+    A: [level T1 (or T3), level T2 (or T4), level T3 (or T5), level T4 (or T6)]   # follows GLO layer track pair (T1-T4, or T3-T6 when T5/T6 selected)
+    B: [macro M1, macro M2, macro M3, macro M4]
+    C: [reverb send T1/T3, reverb send T2/T4, reverb send T3/T5, reverb send T4/T6]
+    D: [delay send T1/T3, delay send T2/T4, delay send T3/T5, delay send T4/T6]
+  fixed: []
+  screen: bar
+
+wheels:
+  pitch:
+    target: bend
+    range_semitones: 2
+    applies_to: selected
+  mod:
+    target: vibrato
+    detail: "vibrato on selected track (and MIDI CC1 / MODW source)"
+  calibration: auto             # centre at power-on, range widens as seen, dead band
+
+rules:
+  no_doubles: true
+  doubles_allowed:
+    - fader banks A/B/C/D (track levels, macros M1-M4, reverb/delay sends)
+    - KNOB BANK opens MENU (same as holding HOME)
+    - "<" and ">" step pages back/forward (same as SELECT -1/+1)
+
+knobs:
+  layout: fm1                   # K1 MASTER, K2 SELECT, K3 ALGORITHM (track), K4 PRESETS, K5-K8 KNOB 1-4
+  K1: master                    # virtual MASTER pot
+  K2: select
+  K3: algorithm
+  K4: presets
+  K5: dial 1
+  K6: dial 2
+  K7: dial 3
+  K8: dial 4
+  step: detent                  # one encoder step per detent
+  pages: {}
+
+buttons:
+  map: printed                  # PATCH=HOME, CHORD=ENV, NOTE REPEAT=LFO, SCALE=SCL, PARA=EDIT, GLOBE=GLO, BT=SAVE, ARP=ARP, SEQ=SEQ, FX=FX, SEQ PLAY=PLAY, SEQ REC=REC, OCTAVE-/+=OCT-/+
+  names: firmware
+  extra:
+    KNOB BANK: MENU (same as HOME held)
+    FADER BANK: cycle fader bank A / B / C / D
+    "<": page back in current section
+    ">": page forward in current section
+
+power_on:
+  OCTAVE-: USB rescue mode (or single-core if REC held at power-on)
+  OCTAVE- + OCTAVE+: hardware calibration
+  OCTAVE- + OCTAVE+ held 5 s: mask-ROM bootloader (UBOOT)
+
+screen:
+  style: keep                   # keep JIANT's AIR / COLORS / HUD skins, thermal palette, creatures, and LENTE layout; show K5-K8 in on-screen hints on SMK-37
+  colours: JIANT thermal / active palette colours on screen and pads
+  rules:
+    - group screens by meaning; the knob block in JIANT's LENTE layout
+    - the screen shows what you touch first (value next to the thing, a short hint line)
+    - same colours and same places on screen and panel
+    - no hidden modes; play first, few menus
+
+pedal: none
+
+modes: {}
+
+open_questions: []

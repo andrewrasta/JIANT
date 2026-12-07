@@ -2255,10 +2255,14 @@ static void persist_boot(void)                    /* before settings_init / pane
 #if FELUCCA_FLASH
     persist_t p;
     uint32_t f = irq_save();
-    flash_ok = FL_FAR(fl_jedec_ram)() == 0x856014u;       /* the expected 1 MiB part, else stay RAM-only */
+    flash_ok = FL_JEDEC_OK(FL_FAR(fl_jedec_ram)());      /* the expected 1 MiB part, else stay RAM-only */
     irq_restore(f);
     if (!flash_ok)
         return;
+#if BOARD_SMK37
+    fl_plain_window_init();                        /* flash above 0x9D000 reads as plaintext through XIP (USRTRIM) */
+    st_owner_check();                              /* wipe foreign SMK-37 firmware's data sectors before reading */
+#endif
     {
         int n = st_load(OBJ_SETTINGS, &p, sizeof p);
         if (settings_import(&p, n)) {

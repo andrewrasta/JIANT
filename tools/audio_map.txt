@@ -1504,7 +1504,7 @@ scale_mask 32 text
 scale_snap 52 text scale_mask
 scale_steps 112 text scale_mask scale_snap
 scene_drum_tick 272 text div_samples trk_note_off trk_note_on
-scene_follow 144 text sc_track scene_follow_off trk_index
+scene_follow 144 text * sc_track scene_follow_off trk_index
 scene_follow_off 82 text input_off mo_koff
 scene_key 324 text input_off kb_map midi_local_held mo_koff sc_track
 scn_notes 278 text chord_build_mode trk_index

@@ -179,8 +179,10 @@ static void hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *
     strncpy(pend[npend].s, s, 27);
     npend++;
 }
+static int hk_decor;                            /* GFX_HOOK_DECOR: a tube's or a pill's shapes, no cells */
 static void hk_cell(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
+    if (hk_decor) return;
     al_item_k(x0, y0, x1, y1, 1, "cell", 1);
     if (ncells < 64u) {
         cells[ncells][0] = (int16_t)x0; cells[ncells][1] = (int16_t)y0;
@@ -218,6 +220,7 @@ static void rules_cover(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 #define GFX_HOOK_BLIT(x, y, r0) hk_blit(x, y, r0, cv_w, cv_h)
 #define GFX_HOOK_BEGIN() (npend = ncells = 0, al_flush())
 #define GFX_HOOK_CELL(x0, y0, x1, y1) hk_cell(x0, y0, x1, y1)
+#define GFX_HOOK_DECOR(on) (hk_decor = (on))
 #define GFX_HOOK_RULE(x, y, w, h) hk_rule(x, y, w, h)
 static uint32_t nink;                           /* GFX_HOOK_INK: inks drawn on their own colour */
 static void hk_ink(uint16_t ink, uint16_t bg);
@@ -674,7 +677,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_V6_ANALOG, S_V6_ANALOG_SQR, S_V6_ANALOG_RING, S_V6_ANALOG_QUIET, S_V6_ANALOG_HOME, S_V6_ANALOG_FULL, S_V6_FM6, S_V6_FM6_ALG32, S_V6_FM6_OP, S_V6_FM6_OP2, S_V6_FM6_ENV, S_V6_FM6_ENV_REL, S_V6_FM6_HOME, S_V6_FM6_FULL, S_V6_WHEEL, S_V6_WHEEL_FAST, S_V6_WHEEL_HOME, S_V6_WHEEL_FULL, S_V6_NOISE, S_V6_NOISE_LFSR, S_V6_NOISE_WHITE, S_V6_NOISE_HOME, S_V6_NOISE_FULL, S_V6_PHASE, S_V6_PHASE_RING, S_V6_PHASE_HOME, S_V6_PHASE_FULL, S_V6_LOFI, S_V6_LOFI_FLOAT, S_V6_LOFI_PLS, S_V6_LOFI_HOME, S_V6_LOFI_FULL, S_V6_VOICE_FULL, S_V6_ANIMAL_FULL, S_VX_TRACT_A_FULL, S_VX_TRACT_M_FULL, S_VX_TRACT_A_EDIT, S_VX_TRACT_M_EDIT, S_VX_TRACT_A_HOME, S_VX_TRACT_M_HOME, S_V6_STRING, S_V6_STRING_BOW, S_V6_STRING_HOME, S_V6_STRING_FULL, S_V6_ADD, S_V6_ADD_BELL, S_V6_ADD_HOME, S_V6_ADD_FULL, S_V6_ADD_COMB, S_V6_ADD_DECAY, S_V6_WAVE_HOME, S_V6_WAVE_POS50, S_V6_WAVE_POS100, S_V6_WAVE_EDIT, S_HOME_MUT, S_HOME_FACES,
        S_MIXER_T4, S_HOME_T4, S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
        S_TOAST_ENV, S_TOAST_MUTATE, S_TOAST_MUTATE_HINT, S_TOAST_MOTION, S_TOAST_MOTION_LOCKS, S_TOAST_PUNCH, S_TOAST_AUTO_LIST,
-       S_TOAST_AUTO_LIST_DRUM, S_TOAST_PATTERN, S_TOAST_FM6_OP, S_TOAST_ANALOG, S_TOAST_SEQ_TIP, S_TOAST_SEQ_TIP_DRUM, S_COUNT };
+       S_TOAST_AUTO_LIST_DRUM, S_TOAST_PATTERN, S_TOAST_FM6_OP, S_TOAST_ANALOG, S_TOAST_SEQ_TIP, S_TOAST_SEQ_TIP_DRUM, S_CLAY, S_CLAY_ON, S_GEN_RADIO_OFF, S_COUNT };
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "phrases", "project", "tools", "song_empty", "song", "step", "pattern", "chance", "comp", "comp_trig", "comp_echo", "euclid", "euclid_mutate", "scene", "nudge_micro", "morph", "dx_image", "dx_send", "page_flash", "page_flash_home", "fugue", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "env_dest", "lfo", "mod", "fx", "slicer", "slbus", "slpitch", "dly", "scl", "shift", "arp",
@@ -711,7 +714,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "v6_analog", "v6_analog_sqr", "v6_analog_ring", "v6_analog_quiet", "v6_analog_home", "v6_analog_full", "v6_fm6", "v6_fm6_alg32", "v6_fm6_op", "v6_fm6_op2", "v6_fm6_env", "v6_fm6_env_rel", "v6_fm6_home", "v6_fm6_full", "v6_wheel", "v6_wheel_fast", "v6_wheel_home", "v6_wheel_full", "v6_noise", "v6_noise_lfsr", "v6_noise_white", "v6_noise_home", "v6_noise_full", "v6_phase", "v6_phase_ring", "v6_phase_home", "v6_phase_full", "v6_lofi", "v6_lofi_float", "v6_lofi_pls", "v6_lofi_home", "v6_lofi_full", "v6_voice_full", "v6_animal_full", "vx_tract_a_full", "vx_tract_m_full", "vx_tract_a_edit", "vx_tract_m_edit", "vx_tract_a_home", "vx_tract_m_home", "v6_string", "v6_string_bow", "v6_string_home", "v6_string_full", "v6_add", "v6_add_bell", "v6_add_home", "v6_add_full", "v6_add_comb", "v6_add_decay", "v6_wave_home", "v6_wave_pos50", "v6_wave_pos100", "v6_wave_edit", "home_mutate", "home_faces",
     "mixer_tracks4", "home_tracks4", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
     "toast_env", "toast_mutate", "toast_mutate_hint", "toast_motion", "toast_motion_locks", "toast_punch", "toast_auto_list",
-    "toast_auto_list_drum", "toast_pattern", "toast_fm6_op", "toast_analog", "toast_seq_tip", "toast_seq_tip_drum"};
+    "toast_auto_list_drum", "toast_pattern", "toast_fm6_op", "toast_analog", "toast_seq_tip", "toast_seq_tip_drum", "clay", "clay_on", "gen_radio_off"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -1020,10 +1023,11 @@ static void v6_scene(uint32_t e, const char *pre, const char *page, const int16_
 static void setup(int s)
 {
     memset(kb_on, 0, sizeof kb_on);               /* no key held (roll_playing holds one) */
+    memset(clay, 0, sizeof clay); memset(form_st, 0, sizeof form_st); memset(form_lit, 0, sizeof form_lit);   /* (V10.8.95: CLAY off) */
     live.req = live.cur = -1; live.mode = live.srec = live.dirty = 0; lys.nqc = 0;   /* (the song layer: off) */
     memset(clip_now, 0, sizeof clip_now); memset(clip_go, 0, sizeof clip_go);   /* (V10.6s: CLIPS, nothing known) */
     trk_live = NTRK;                              /* (the six awake but on *_tracks4) */
-    if (s >= S_TOAST_ENV) {                       /* (0.9.5) a toast over a page with words to its foot: the pill keeps clear
+    if (s >= S_TOAST_ENV && s < S_CLAY) {                       /* (0.9.5) a toast over a page with words to its foot: the pill keeps clear
                                                    * of them (or is not drawn: the header says it), never over one (hk_overlay) */
         static const uint16_t BASE[] = {S_ENV, S_MUTATE, S_MUTATE, S_MOTION, S_MOTION_LOCKS, S_COUNT, S_AUTO_LIST,
                                        S_AUTO_LIST_DRUM, S_PATTERN, S_V6_FM6_OP, S_V6_ANALOG, S_STEP, S_DRUM};   /* (0.9.6: over the creatures
@@ -1043,7 +1047,7 @@ static void setup(int s)
             ui_message("SAVED A LONG MESSAGE");
         return;
     }
-    if (s >= S_MOCK_HOME) {
+    if (s >= S_MOCK_HOME && s < S_CLAY) {
         mock_state(s);
         return;
     }
@@ -1226,6 +1230,13 @@ static void setup(int s)
     }
     case S_ED_FILTER: go_title("FILTER"); TSEL->p[P_E5] = 90; break;   /* (0.8.5) EDIT's lens: TONE, FILTER (ANALOG) */
     case S_ED_FILTER_BP: eng(7); go_title("FILTER"); TSEL->p[P_FTYPE] = 2; TSEL->p[P_DIST] = 60; ui.hot_col = 1; ui.hot_t = 30; break;
+    case S_CLAY: nav_scene(SEC_SEQ, "DRONE CLAY"); break;   /* (V10.8.95) SEQ > CLAY: the mass, off */
+    case S_CLAY_ON:                                     /* .. on, playing, MOD 1 struck (its axis stretched), MOD 3 squashing */
+        nav_scene(SEC_SEQ, "DRONE CLAY");
+        clay_defaults(clay[0]); clay[0][CL_ON] = 1; clay[0][CL_RATE] = 6; clay[0][CL_PIT] = 7;
+        clay[0][CL_MF(2, 0u)] = 2; clay[0][CL_MF(2, 3u)] = 100;
+        song.playing = 1; form_st[0].mv[0] = 90; form_st[0].mv[2] = -50; form_lit[0] = 1;
+        break;
     case S_ED_VOICE2: nav_put(SEC_EDIT, "MORE"); TSEL->p[P_VOICE] = 3; trk[0].v[0].stage = 2; trk[0].v[0].env = 9u << 20; break;
     case S_ED_FOCUS: case S_ED_FOCUS_MOD:              /* .. FOCUS: CUT, (MOD) M2 moving it */
         go_title("FOCUS"); ui.focus = 4;
@@ -1324,7 +1335,7 @@ static void setup(int s)
     case S_SCL: TSEL->p[P_SCALE] = 2; go_title("SCL"); break;
     case S_SHIFT: TSEL->p[P_SOFS] = -3; TSEL->p[P_POFS] = 7; TSEL->p[P_HVEL] = 80; go_title("TRACK"); break;   /* (0.6.92: TRACK) */
     case S_ARP: go_title("ARP"); break;
-    case S_VOICE: go_title("PLAY"); break;
+    case S_VOICE: go_title("PLAY"); trk[0].v[0].stage = 2; trk[0].v[0].env = 12u << 20; trk[0].v[2].stage = 3; trk[0].v[2].env = 5u << 20; break;   /* (V10.8.95: two sounding) */
     case S_GLOBAL: go_title("GLOBAL"); break;
     case S_SYSTEM: go_title("SYSTEM"); break;
     case S_EDIT_ANALOG: go_title("EDIT 1"); break;
@@ -1376,6 +1387,9 @@ static void setup(int s)
         ui.confirm = CF_DICE_ALL; gp.page = 0; gp.hot = 0;
         break;
     case S_GEN: ui.confirm = CF_DICE_ALL; gp.page = 0; gp.hot = 0; gp.genre = 1; gp.seed = 421; str_cpy(gp.last, "HOUSE 0421", sizeof gp.last); break;   /* (0.6.91) GEN */
+    case S_GEN_RADIO_OFF:                               /* (V10.8.95) .. RADIO OFF: one dim ring, the dial a pill */
+        ui.confirm = CF_DICE_ALL; gp.page = 3; gp.hot = 0; grd.on = 0; grd.rn = 0; grd.mood = 0;
+        break;
     case S_GEN_RADIO:                                   /* (V10.8.92) GEN 4's RADIO, ONDA: the song playing into the scope */
         gp.genre = 1; gp.form = 0; gp.seed = 421; grd.mood = 0; gen_make();   /* (a piece made, as RADIO plays one) */
         ui.confirm = CF_DICE_ALL; gp.page = 3; gp.hot = 0; grd.on = 1; grd.rn = 3; song.playing = 1; song.master_q12 = 4096;
@@ -1697,8 +1711,8 @@ static void setup(int s)
                                                          * asked for; the cell T4 C picked; SONG REC on */
             static const uint8_t NOW[NTRK] = {1, 2, 1, 1, 1, 2}, GO[NTRK] = {0, 0, 0, 3, 0, CLIP_STOP};
             memcpy(clip_now, NOW, sizeof clip_now); memcpy(clip_go, GO, sizeof clip_go);
-            song.sel = 3; ui.part = 2; live.srec = 2; song.playing = 1;
-            nav_scene(SEC_SAVE, "CLIPS");
+            song.sel = 3; ui.part = 2; song.playing = 1;   /* (V10.8.94: SONG REC off: recording, JAM shows the take) */
+            nav_scene(SEC_SAVE, "JAM");                 /* (V10.8.94: CLIPS is called JAM since V10.8.2) */
         }
         else nav_scene(SEC_SAVE, "PRESETS");
         ui.msg_t = 0;
@@ -1870,15 +1884,16 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the signature) */
+        static const char WANT[] = "BIO Synthetic System|" FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the
+                                                   * signature; Bootcaps: the tagline first) */
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
         in_splash = 0;
-        {   /* the signature written whole (spl_anim 0): its ink in its band (y 40 .. 164), the rest of the band BG */
+        {   /* the signature written whole (spl_anim 0): its ink in its band (y 24 .. 156; was 40 .. 164) */
             uint16_t bg = host_screen[0];
             uint32_t x, y, ink = 0;
-            for (y = 40; y < 164u; y++)
+            for (y = 24; y < 156u; y++)
                 for (x = 0; x < 240u; x++)
                     ink += host_screen[y * 240u + x] != bg;
             if (ink < 600u) {

@@ -161,8 +161,7 @@ static __attribute__((noinline)) void graph_harm(void)
         cv_text_in(x, 12, w - 6, text_w(&AF_L, b) <= w - 8 && large_face_has(b) ? &AF_L : &AF_M, b, ink, c);
         if (!off) cv_text_in(x, 50, w - 6, &AF_X, RN7[d], ink, c);   /* (V10.8.59: "BAR n" gone, the order says it) */
     }
-    cv_rect(8, 82, 218, 3, T_RAISE);
-    if (now < n) cv_rect(8, 82, 218 * (int32_t)(now + 1u) / (int32_t)n, 3, T_ACCENT);
+    gx_pill(8, 80, 218, now < n ? (int32_t)(now + 1u) * 1000 / (int32_t)n : -1, 0);   /* (V10.8.94: a pill) */
     if (off) cv_text(8, 94, &AF_X, "PROG OFF", T_DIM);
 }
 /* (V10.8.14) SCL > SCENE: a row a track, its colour's pill, its role, the notes it plays (their range: names and a bar
@@ -181,7 +180,7 @@ static void graph_scene(void)
         cv_rect(4, y, 26, 16, i < trk_live ? trk_col(i) : T_RAISE);
         cv_text_in(4, y + CAP_IN(X, 16), 26, &AF_X, b, i < trk_live ? trk_ink(i) : T_DIM, i < trk_live ? trk_col(i) : T_RAISE);
         cv_text(36, y + 1, &AF_M, rn, i == sc_trk ? T_ACCENT : r == SC_KEEP ? T_DIM : T_TEXT);
-        cv_rect(150, y + 6, 84, 5, T_RAISE);
+        cv_rrect(150, y + 6, 84, 5, 2, T_RAISE, cv_bg);
         if (i >= trk_live || r == SC_KEEP || r == SC_DRUM || scn_on == 8u) {
             cv_text(98, y + 4, &AF_X, i >= trk_live ? "ASLEEP" : r == SC_DRUM ? "BEAT" : "OWN SEQ", T_DIM);
             continue;

@@ -388,11 +388,7 @@ static void nm_title(char *b)
  * the black keys' five functions; the breadcrumb at the foot (OCT- CANCEL). No icons */
 static void nm_card(uint32_t c, const char *l, const char *v, uint16_t vc)
 {
-    cv_begin(CARD_W, LZ_CARD_H, T_BG);
-    card_line(0, 0, CARD_W, LZ_CARD_H, 5, vc, 1);      /* (V10.7.23) no box: its line in the value's colour */
-    cv_text(5, CARD_XY - AF_X_CAP_Y + 1, &AF_X, l, T_MID);
-    cv_text(5, 17 - AF_M_CAP_Y, &AF_M, v, vc);
-    cv_blit((uint32_t)CARD_X(c), LZ_CARD_Y);
+    text_column(c, l, v, vc);                           /* (V10.8.93) a ball, as every knob's */
 }
 static void nm_draw_field(void)
 {
@@ -419,7 +415,7 @@ static __attribute__((noinline)) void nm_draw_panel(void)
     uint32_t i, empty = nm.len == 0u, w0 = nm.cur > NM_LEN - 1u ? nm.cur - (NM_LEN - 1u) : 0u;   /* (a lyric: the window) */
     char b[24];
     cv_begin(240, LZ_GRAPH_H, T_BG);
-    cv_rect(4, 0, 232, LZ_GRAPH_H, T_SURF);
+    cv_rrect(4, 0, 232, LZ_GRAPH_H, 12, T_SURF, T_BG);  /* (V10.8.94, JIANT BIO: round, its cells and keys pills) */
     cv_bg = T_SURF;
     nm_title(b);
     cv_text(10, 6 - AF_X_CAP_Y, &AF_X, b, T_THEME);
@@ -433,9 +429,9 @@ static __attribute__((noinline)) void nm_draw_panel(void)
             bg = T_THEME;
             fg = T_INK;
         }
-        cv_rect(x, 16, 17, 24, bg);
+        cv_rrect(x, 16, 17, 24, 6, bg, T_SURF);
         if (q == nm.cur && !nm.key)                    /* the cursor: a bar under its cell */
-            cv_rect(x + 2, 36, 13, 2, T_ACCENT);
+            cv_rrect(x + 2, 36, 13, 2, 1, T_ACCENT, bg);
         if (c[0] && c[0] != ' ') {
             GFX_HOOK_ALIGN(x, 16, x + 17, 40, AL_HV, "name field letter in its cell");
             cv_text_in(x, 16 + CAP_IN(M, 24), 17, &AF_M, c, fg, bg);
@@ -451,7 +447,7 @@ static __attribute__((noinline)) void nm_draw_panel(void)
             char c[2] = {g[i], 0};
             int typed = i == nm.tap, next = i == (nm.tap + 1u) % n;
             uint16_t f = typed ? T_THEME : T_RAISE;
-            cv_rect(x, 45, 12, 12, f);
+            cv_rrect(x, 45, 12, 12, 6, f, T_SURF);
             cv_text_in(x, 47 - AF_X_CAP_Y, 12, &AF_X, c, typed ? T_INK : next ? T_ACCENT : T_TEXT, f);
         }
     }
@@ -460,7 +456,7 @@ static __attribute__((noinline)) void nm_draw_panel(void)
         int32_t x = 9 + 28 * (int32_t)(i % 8u), y = i < 8u ? 62 : 84;
         int act = nm.key == i + 1u;
         uint16_t f = act ? T_THEME : T_RAISE;
-        cv_rect(x, y, 26, 19, f);
+        cv_rrect(x, y, 26, 19, 9, f, T_SURF);
         GFX_HOOK_ALIGN(x, y, x + 26, y + 19, AL_HV, "name white key letters centred");
         cv_text_in(x, y + CAP_IN(X, 19), 26, &AF_X, nm_group(i), act ? T_INK : T_TEXT, f);
     }
@@ -468,7 +464,7 @@ static __attribute__((noinline)) void nm_draw_panel(void)
         int32_t x = 9 + 45 * (int32_t)i, y = 108;
         if (!i)
             GFX_HOOK_ALIGN(4, 0, 236, 0, AL_H | AL_CELLS | AL_N(5), "name keys' row in the panel");
-        cv_rect(x, y, 42, 28, T_KEY);
+        cv_rrect(x, y, 42, 28, 10, T_KEY, T_SURF);
         GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
         cv_text_in(x, y + 4 - AF_X_CAP_Y, 42, &AF_X, str_nth(FN, (unsigned)(i)), T_INK, T_KEY);
         GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
@@ -479,6 +475,8 @@ static __attribute__((noinline)) void nm_draw_panel(void)
 }
 static void nm_draw_foot(void)
 {
+    if (!LZ_FOOT_H)                                     /* (V10.8.93: no lens footer; OCT+ on its ball) */
+        return;
     cv_begin(240, LZ_FOOT_H, T_BG);
     cv_text(6, CRUMB_Y, &AF_X, nm.kind == NK_LYRIC ? "K3 DICE \xB7 OCT- CANCEL" :   /* (0.8.5: playing too) */
             transport_busy() ? "STOP TO SAVE" :

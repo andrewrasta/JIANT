@@ -53,19 +53,17 @@ static void graph_mod_net(const track_t *t)
                 og_node((58 + (int32_t)(anim_fr * 3u % 100u)) * 16, sy * 16, 2, T_TEXT);
         } else
             cv_text(124, y + 9 - AF_X_CAP_Y, &AF_X, "----", T_DIM);
-        cv_rect(160, y, 72, 26, bg);
-        if (sel) {
-            cv_rect(160, y, 72, 1, T_THEME); cv_rect(160, y + 25, 72, 1, T_THEME);
-            cv_rect(160, y, 1, 26, T_THEME); cv_rect(231, y, 1, 26, T_THEME);
-        }
+        cv_rrect(160, y, 72, 26, 10, bg, cv_bg);        /* (V10.8.94, JIANT BIO: round, the pick ringed) */
+        if (sel)
+            cv_ring(160, y, 72, 26, 10, T_THEME);
         b[0] = 'D'; b[1] = (char)('1' + k); b[2] = ' '; b[3] = 0;
         str_cpy(b + 3, on ? mod_dst_name(t, p[1]) : "OFF", 13);
         cv_clip_text(165, y + 5 - AF_X_CAP_Y, &AF_X, b, on ? T_TEXT : T_DIM, bg, 64);
         param_format(&TP[P_M1AMT], p[2], b, &u);
         w = p[2] * 30 / 128;
-        cv_rect(166, y + 17, 60, 2, T_LINE);
+        cv_rrect(166, y + 17, 60, 2, 1, T_LINE, bg);
         if (on && w)
-            cv_rect(w < 0 ? 196 + w : 196, y + 16, w < 0 ? -w : w, 4, p[2] < 0 ? T_ACCENT : T_THEME);
+            cv_rrect(w < 0 ? 196 + w : 196, y + 16, w < 0 ? -w : w, 4, 2, p[2] < 0 ? T_ACCENT : T_THEME, bg);
     }
 }
 static void lfo_cap(const track_t *t, int32_t x, int32_t y, int mode)   /* "1.18Hz . SIN" (mode: ". FREE" / ". TRIG") */
@@ -103,16 +101,15 @@ static __attribute__((noinline)) void graph_lfodest(const track_t *t, const page
         char b[16];
         if (!d)
             continue;
-        cv_rect(100, y, 132, 26, T_RAISE);
-        ed_cap(105, y + 4, d->label, T_MID);
+        ed_cap(105, y + 4, d->label, T_MID);            /* (V10.8.94: no row box; a pill from the middle) */
         param_format(d, *vp, b, &u);
         str_cat(b, u, 16 - str_len(b));
-        cv_text_r(228, y + 4 - AF_X_CAP_Y, &AF_X, b, T_TEXT, T_RAISE);
-        cv_rect(106, y + 17, 120, 2, T_LINE);
+        cv_text_r(228, y + 4 - AF_X_CAP_Y, &AF_X, b, T_TEXT, cv_bg);
+        cv_rrect(106, y + 16, 120, 6, 3, T_RAISE, cv_bg);
         if (w)
-            cv_rect(w < 0 ? 166 + w : 166, y + 16, w < 0 ? -w : w, 4, ux_mix(T_RAISE, T_THEME, 45));
+            cv_rrect(w < 0 ? 166 + w : 166, y + 16, (w < 0 ? -w : w) + 1, 6, 3, ux_mix(T_RAISE, T_THEME, 45), T_RAISE);
         if (live)
-            cv_rect(live < 0 ? 166 + live : 166, y + 16, live < 0 ? -live : live, 4, heat_col(110 + (live < 0 ? -live : live) * 3));
+            cv_rrect(live < 0 ? 166 + live : 166, y + 16, (live < 0 ? -live : live) + 1, 6, 3, heat_col(110 + (live < 0 ? -live : live) * 3), T_RAISE);
     }
 }
 static void mseq_cap(const track_t *t, const page_t *pg)
@@ -184,9 +181,9 @@ static __attribute__((noinline)) void graph_key(const track_t *t, const page_t *
         if (mask >> i & 1u) {
             uint32_t nt = (rt + i) % 12u, k = dg[nt] - 1u;
             int32_t w = 228 / (int32_t)n, x = 6 + (int32_t)k * w;
-            cv_rect(x, 34, w - 2, 24, note_col(nt));
+            cv_rrect(x, 34, w - 2, 24, 6, note_col(nt), cv_bg);   /* (V10.8.94: round) */
             cv_text_in(x, 34 + (n > 9u ? CAP_IN(X, 24) : CAP_IN(M, 24)), w - 2, n > 9u ? &AF_X : &AF_M, NOTE_NM(nt), T_INK, note_col(nt));
-            if (!i) cv_frame(x - 1, 33, w, 26, T_TEXT);
+            if (!i) cv_ring(x - 1, 33, w, 26, 7, T_TEXT);   /* (V10.8.95: round, as the chip) */
         }
     {   /* an octave of keys from C, the scale's lit, each its degree (ui_gx.c gx_keys); ROOT's its degree 1 */
         uint16_t col[12];
@@ -258,7 +255,7 @@ static __attribute__((noinline)) void graph_chord(const track_t *t)
         uint32_t on = d == pd;
         uint16_t bg = on ? HUD_YE : d == 0u ? tc : HUD_BL;
         char sn[6];
-        cv_rect(x, 100, tw, 11, bg);
+        cv_rrect(x, 100, tw, 11, 5, bg, cv_bg);         /* (V10.8.94: a pill) */
         cv_text_on(x + 2, 101 - AF_X_CAP_Y, &AF_X, RN7[d], on || d == 0u ? 0x0000u : T_TEXT, bg);
         if (c == 7u) { chord_nm(sn, deg, d, rt); cv_text(x, 116 - AF_X_CAP_Y, &AF_X, sn, on ? HUD_YE : T_TEXT); }
     }
@@ -328,7 +325,7 @@ static __attribute__((noinline)) void graph_system(void)
     for (c = 0; c < NTRK; c++) {
         char n[3] = {'T', (char)('1' + c), 0};
         uint16_t bg = c < trk_live ? T_THEME : T_RAISE;
-        cv_rect(8 + (int32_t)c * 22, 8, 20, 16, bg);
+        cv_rrect(8 + (int32_t)c * 22, 8, 20, 16, 8, bg, cv_bg);   /* (V10.8.94: pills) */
         cv_text_in(8 + (int32_t)c * 22, 12 - AF_X_CAP_Y, 20, &AF_X, n, c < trk_live ? T_INK : T_DIM, bg);
     }
     fmt_int(b, (int32_t)trk_live);
@@ -336,7 +333,7 @@ static __attribute__((noinline)) void graph_system(void)
     ed_cap(144, 13, b, T_TEXT);
     for (k = 0; k < 3u; k++) {
         uint16_t bg = k == ld ? T_THEME : T_RAISE;
-        cv_rect(8 + (int32_t)k * 40, 34, 38, 14, bg);
+        cv_rrect(8 + (int32_t)k * 40, 34, 38, 14, 7, bg, cv_bg);
         cv_text_in(8 + (int32_t)k * 40, 38 - AF_X_CAP_Y, 38, &AF_X, LD[k], k == ld ? T_INK : T_MID, bg);
     }
     param_format(&GP[G_ROUTE], song.g[G_ROUTE], b + 5, &u);

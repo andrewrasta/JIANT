@@ -1159,10 +1159,11 @@ static __attribute__((noinline)) void kb_lat(uint32_t k)
 
 #if BOARD_SMK37
 /* SMK-37 Pro: the keybed's 10 keys beyond the FM-1's 27 (C3..E3 below F3, G#5..C6 above G5) continue the keys: the
- * selected track's key map (kb_map: QNT, ROOT, SCALE, TRN, the octave; DRUM's GM drum map, SLICE's slices) past
- * either end, one note each at the key's velocity (no chord). They play only while the keys play: no layer held or
+ * selected track's key map (kb_map: QNT, ROOT, SCALE, TRN, the octave; on DRUM-X the lower and upper octave variations)
+ * past either end, one note each at the key's velocity (no chord). They play only while the keys play: no layer held or
  * locked, no DRUM grid, NAME or LIVE keys, not under the splash or waking the screen */
 static uint8_t ext_note[FM1_NKEY], ext_trk[FM1_NKEY];   /* note + 1 sounding, 0 = none */
+static int8_t ext_oct[FM1_NKEY];                        /* DRUM-X octave band when != 0 */
 static volatile int16_t smk_bend14;             /* the pitch wheel, -8192..8191 (main.c smk_wheels) */
 static volatile uint8_t smk_modw;               /* the mod wheel, 0..127 */
 static void ext_keys_block(void)
@@ -1174,21 +1175,49 @@ static void ext_keys_block(void)
             continue;
         if (!v) {
             if (ext_note[k]) {
+                uint32_t t = ext_trk[k] % NTRK;
                 n = ext_note[k] - 1u;
-                mc = trk_midi_ch(ext_trk[k] % NTRK);
-                input_off(&trk[ext_trk[k] % NTRK], n);
-                mo_key(&trk[ext_trk[k] % NTRK], 0x08u | (0x80u | mc) << 8 | n << 16);
+                mc = trk_midi_ch(t);
                 ext_note[k] = 0;
+                if (ext_oct[k]) {
+                    int32_t o = ext_oct[k];
+                    ext_oct[k] = 0;
+                    if (o > 0)
+                        dxo_off(&trk[t], DXO_KEY + 27u + k);
+                    if (!midi_local_held(&trk[t], n)) {
+                        input_off(&trk[t], n);
+                        mo_key(&trk[t], 0x08u | (0x80u | mc) << 8 | drum_oct_note(n, o) << 16);
+                    }
+                    continue;
+                }
+                if (!midi_local_held(&trk[t], n)) {
+                    input_off(&trk[t], n);
+                    mo_key(&trk[t], 0x08u | (0x80u | mc) << 8 | n << 16);
+                }
             }
             continue;
         }
         if (ext_note[k] || kb_boot_hold || kb_asleep || song.grid || (fm1_in.buttons & kb_mask) || fx_lock_on)
             continue;
+        if (drum_track(&trk[sel])) {
+            int32_t o = clamp((int32_t)song.octave + (k < SMK_KEY_F3 ? -1 : 1), -3, 3);
+            n = k < SMK_KEY_F3 ? 36u + k : kb_map(&trk[sel], (uint32_t)((int32_t)k - (int32_t)SMK_KEY_F3));
+            if (n == KB_SILENT)
+                continue;
+            ext_note[k] = (uint8_t)(n + 1u);
+            ext_trk[k] = (uint8_t)sel;
+            ext_oct[k] = (int8_t)o;
+            mc = trk_midi_ch(sel);
+            dxo_on(&trk[sel], n, o, v, DXO_KEY + 27u + k);
+            mo_key(&trk[sel], 0x09u | (0x90u | mc) << 8 | drum_oct_note(n, o) << 16 | v << 24);
+            continue;
+        }
         n = kb_map(&trk[sel], (uint32_t)((int32_t)k - (int32_t)SMK_KEY_F3));
         if (n == KB_SILENT)
             continue;
         ext_note[k] = (uint8_t)(n + 1u);
         ext_trk[k] = (uint8_t)sel;
+        ext_oct[k] = 0;
         mc = trk_midi_ch(sel);
         input_on(&trk[sel], n, v);
         mo_key(&trk[sel], 0x09u | (0x90u | mc) << 8 | n << 16 | v << 24);

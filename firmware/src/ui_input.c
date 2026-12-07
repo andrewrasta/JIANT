@@ -378,8 +378,9 @@ static int smk_btn_free(uint32_t id)
  * SCALE LEDS) a sixteenth; the other keys' idle glow is off: off is off on the pads */
 static void smk_leds(const uint8_t *nl, const uint8_t *nb, const uint8_t *nm, const uint8_t *og, const uint8_t *sg)
 {
-    uint32_t c, th = T_THEME, br = (fm1_ms >> 2) & 0xFFu;
-    uint32_t r = (th >> 11) << 3 | (th >> 13), g = ((th >> 5) & 0x3Fu) << 2 | ((th >> 9) & 3u), b = (th & 0x1Fu) << 3 | ((th >> 2) & 7u);
+    uint32_t c, th = T_THEME, ac = T_ACCENT, br = (fm1_ms >> 2) & 0xFFu;
+    uint32_t ph = grid_on() && song.playing && seq_src(TSEL, TSEL->seq_idx) < (uint32_t)TSEL->p[P_SLEN] &&
+                  seq_src(TSEL, TSEL->seq_idx) / 16u == ui.bank ? seq_src(TSEL, TSEL->seq_idx) % 16u : 0xFFu;
     br = br < 128u ? br * 2u : (255u - br) * 2u;        /* the breath: 0..254 over ~1 s */
     for (c = 0; c < SMK_NLED; c++)
         fm1_led[c] = (uint8_t)(nl[c] | nb[c]);
@@ -390,7 +391,10 @@ static void smk_leds(const uint8_t *nl, const uint8_t *nb, const uint8_t *nm, co
         return;
     for (c = 0; c < SMK_NPAD; c++) {                    /* white key c on its pad (the top row first) */
         uint32_t id = LED_KEY0 + SMK_WHITE_NOTE[c];
-        uint32_t lv = nl[id] ? 256u : nb[id] ? br + 2u : nm[id] ? 64u : og[id] | sg[id] ? 16u : 0u;
+        uint32_t col = c == ph || (ui.layer && nl[id]) ? ac : th;
+        uint32_t r = (col >> 11) << 3 | (col >> 13), g = ((col >> 5) & 0x3Fu) << 2 | ((col >> 9) & 3u),
+                 b = (col & 0x1Fu) << 3 | ((col >> 2) & 7u);
+        uint32_t lv = c == ph || nl[id] ? 256u : nb[id] ? br + 2u : nm[id] ? 64u : og[id] | sg[id] ? 16u : 0u;
         padled_set(SMK_PAD_OF_WHITE(c), (uint8_t)(r * lv >> 8), (uint8_t)(g * lv >> 8), (uint8_t)(b * lv >> 8));
     }
 }
@@ -2108,7 +2112,7 @@ static void ui_input_frame(void)
     int32_t smk_lr = ((pressed >> SMK_BTN_RIGHT) & 1u) && smk_btn_free(SMK_BTN_RIGHT) ? 1 :
                      ((pressed >> SMK_BTN_LEFT) & 1u) && smk_btn_free(SMK_BTN_LEFT) ? -1 : 0;
     if (pressed & 1u << SMK_BTN_FADER_BANK) {           /* SMK-37 Pro FADER BANK: what the four faders set */
-        static const char *const FB[4] = {"A  LEVEL", "B  PAN", "C  REV", "D  DLY"};
+        static const char *const FB[4] = {"A  LEVEL", "B  MACROS", "C  REV", "D  DLY"};
         smk_fbank = (uint8_t)((smk_fbank + 1u) % 4u);
         smk_fbank_new = 1;
         ui_say("FADER BANK ", FB[smk_fbank]);

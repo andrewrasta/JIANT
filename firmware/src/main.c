@@ -90,21 +90,21 @@ static void smk_grid(void)
     smk_pad_grid = (uint8_t)(grid_on() || (name_on() && !ui.menu) || live_mano() || (l && l != LAYER_SCL));
 }
 
-/* the SMK-37 Pro's 4 faders, tracks 1..4, by FADER BANK (ui_input.c smk_fbank), as the MIXER page: A LEVEL,
- * B PAN (the middle centre), C REV send, D DLY send. A fader takes over only once it moves (also after a bank
+/* the SMK-37 Pro's 4 faders, by FADER BANK (ui_input.c smk_fbank): A LEVEL (T1..T4 or T3..T6 via trk_base4),
+ * B MACROS (M1..M4), C REV send, D DLY send. A fader takes over only once it moves (also after a bank or track-window
  * change), so nothing jumps. */
 static void smk_faders(void)
 {
-    static uint8_t last[4] = {0xFF, 0xFF, 0xFF, 0xFF};
-    uint32_t i;
-    if (smk_fbank_new) {                                  /* a new bank: wait for each fader to move */
+    static uint8_t last[4] = {0xFF, 0xFF, 0xFF, 0xFF}, b4_last = 0xFF;
+    uint32_t i, b4 = trk_base4();
+    if (smk_fbank_new || (smk_fbank != 1u && b4 != b4_last)) {   /* a new bank or track window: wait for each fader to move */
         smk_fbank_new = 0;
+        b4_last = (uint8_t)b4;
         for (i = 0; i < 4u; i++)
             last[i] = 0xFF;
     }
-    for (i = 0; i < 4u && i < NTRK; i++) {
+    for (i = 0; i < 4u; i++) {
         uint32_t v = fm1_in.fader[i];
-        int16_t *pv;
         if (last[i] == 0xFF || fm1_in.frames < 200u) {   /* (the first readings settle) */
             last[i] = (uint8_t)v;
             continue;
@@ -112,9 +112,14 @@ static void smk_faders(void)
         if (v == last[i])
             continue;
         last[i] = (uint8_t)v;
-        pv = smk_fbank == 1 ? &trk[i].p[P_PAN] : smk_fbank == 2 ? &trk[i].p[P_REV] :
-             smk_fbank == 3 ? &trk[i].p[P_DLY] : &trk[i].p[P_LEVEL];
-        *pv = (int16_t)(smk_fbank == 1 ? (int32_t)v - 64 : (int32_t)v);   /* (PAN -64..63) */
+        if (smk_fbank == 1u) {
+            macro_v[i] = (uint8_t)v;
+        } else {
+            track_t *t = &trk[(i + b4) % NTRK];
+            uint32_t id = smk_fbank == 2u ? P_REV : smk_fbank == 3u ? P_DLY : P_LEVEL;
+            t->p[id] = (int16_t)v;
+            knob_cap(t, id);
+        }
         ui.force = 1;
     }
 }

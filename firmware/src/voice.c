@@ -981,6 +981,15 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         midi_bend_q8[ti] += d > 0 ? (d < 4 ? d : (d + 3) / 4) : (d > -4 ? d : (d - 3) / 4);
     }
     bend = midi_bend_q8[ti];
+#if BOARD_SMK37
+    if (e != &ENG_DRUM && t->mw) {
+        uint32_t k;
+        for (k = 0; k < NMSLOT && !(p[P_M1SRC + 3u * k] == MS_MODW && p[P_M1DST + 3u * k] && p[P_M1AMT + 3u * k]); k++)
+            ;
+        if (k == NMSLOT)
+            bend += (t->lfo_val * (int32_t)t->mw) >> 15;   /* default mod-wheel vibrato: up to +-0.5 semitone */
+    }
+#endif
     bend16 = bend >= 0 ? bend / 16 : -((-bend + 15) / 16);
     bend_fine = (bend - bend16 * 16) * 2367 / 2560;
     uint32_t nr = 0, fade = t->xf_on && t->xf, snap = fade && xf_snap_t == ti;

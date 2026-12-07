@@ -1162,7 +1162,11 @@ static void layer_knobs(uint32_t l)                     /* the four as gauges in
         if (ft[k].act) {
             if (b[0])
                 str_cpy(b + str_len(b), " \xB7 ", sizeof b - str_len(b));
+#if BOARD_SMK37
+            str_cpy(b + str_len(b), ft[k].key == KC_K14 ? "K5-8" : KC[ft[k].key % KC_COUNT].label, sizeof b - str_len(b));
+#else
             str_cpy(b + str_len(b), KC[ft[k].key % KC_COUNT].label, sizeof b - str_len(b));
+#endif
             str_cpy(b + str_len(b), " ", sizeof b - str_len(b));
             str_cpy(b + str_len(b), ft[k].act, sizeof b - str_len(b));
         }

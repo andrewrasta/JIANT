@@ -3234,7 +3234,7 @@ function homeVideo() {
   tr.kind = "subtitles"; tr.src = src.replace(/\.mp4$/, ".vtt"); tr.srclang = src.match(/-(\w\w)\.mp4$/)[1]; tr.label = tr.srclang.toUpperCase(); v.append(tr);
 }
 function render() {
-  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : "BIO";
+  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : "FM";
   $("brandfw").textContent = fwName; $("herofw").textContent = fwName;
   $("herolead").textContent = t(state.fw === "byte" ? "leadByte" : "leadFm");
   $("herowhisper").textContent = t(state.fw === "byte" ? "whisperByte" : "whisperFm");
@@ -3646,7 +3646,7 @@ try {
   const ok = QS.has("intro") || state.view === "home" && !QS.has("notour") && !QS.has("nointro") && !MOCK && !navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("jiant.studio.intro");
   if (ok) {
     introOn = true; sessionStorage.setItem("jiant.studio.intro", "1");
-    intro({ name: state.fw === "byte" ? "BYTE" : "BIO", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
+    intro({ name: state.fw === "byte" ? "BYTE" : "FM", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
   }
 } catch (_) {}
 

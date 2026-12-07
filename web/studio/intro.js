@@ -11,7 +11,7 @@ const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
 const back = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const clamp = (x) => Math.max(0, Math.min(1, x));
 
-export function intro({ name = "BIO", byte = false, items = [], onDone = () => {} } = {}) {
+export function intro({ name = "FM", byte = false, items = [], onDone = () => {} } = {}) {
   const C = byte ? BYTEC : EAR, font = byte ? '"Silkscreen", monospace' : '"Inter EAR", "Arial Black", system-ui, sans-serif';
   const el = document.createElement("div"); el.className = "intro"; el.setAttribute("aria-hidden", "true");
   const cv = document.createElement("canvas"), skip = document.createElement("span"); skip.className = "introskip"; skip.textContent = "›";

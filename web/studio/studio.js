@@ -3236,7 +3236,7 @@ function homeVideo() {
   tr.kind = "subtitles"; tr.src = src.replace(/\.mp4$/, ".vtt"); tr.srclang = src.match(/-(\w\w)\.mp4$/)[1]; tr.label = tr.srclang.toUpperCase(); v.append(tr);
 }
 function render() {
-  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : "BIO";
+  const d = state.dev, fwName = state.fw === "byte" ? "BYTE" : "FM";
   $("brandfw").textContent = fwName; $("herofw").textContent = fwName;
   $("herolead").textContent = t(state.fw === "byte" ? "leadByte" : "leadFm");
   $("herowhisper").textContent = t(state.fw === "byte" ? "whisperByte" : "whisperFm");
@@ -3648,7 +3648,7 @@ try {
   const ok = QS.has("intro") || state.view === "home" && !QS.has("notour") && !QS.has("nointro") && !MOCK && !navigator.webdriver && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("jiant.studio.intro");
   if (ok) {
     introOn = true; sessionStorage.setItem("jiant.studio.intro", "1");
-    intro({ name: state.fw === "byte" ? "BYTE" : "BIO", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
+    intro({ name: state.fw === "byte" ? "BYTE" : "FM", byte: state.fw === "byte", items: FEATS.map(([, k]) => t(k)), onDone: () => { introOn = false; const f = $("feats"); if (f) { f.dataset.k = ""; featsRender(); } } });
   }
 } catch (_) {}
 
@@ -3657,3 +3657,8 @@ try {
   if (sv) { let d = ""; const N = 8; for (let k = 0; k < N; k++) { const y = 6 + k * 7, cx = 120 + Math.random() * 360, w = 30 + Math.random() * 70, h = 3 + Math.random() * (k % 3 === 0 ? 14 : 6);
       d += `M0 ${y} L${cx - w} ${y} C${cx - w * 0.5} ${y} ${cx - w * 0.45} ${y - h} ${cx - w * 0.2} ${y - h} L${cx + w * 0.2} ${y - h} C${cx + w * 0.45} ${y - h} ${cx + w * 0.5} ${y} ${cx + w} ${y} L600 ${y} `; }
     sv.innerHTML = `<path d="${d}" fill="none" stroke="#1f3cff" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`; } }
+
+/* the grain: one small tile of noise, made once */
+try { const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d"), im = g.createImageData(160, 160);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); document.documentElement.style.setProperty("--grain", `url(${c.toDataURL("image/png")})`); } catch (_) {}

@@ -318,6 +318,9 @@
   .connacts button:hover { border-color: var(--hud); color: var(--hud); }
   .homevideo { margin: 18px 0 6px; max-width: 960px; }
   .homevideo video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #050409; border: var(--border) solid var(--line); }
+  .vidpick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .vidpick button { font: 800 12px/1 var(--display); letter-spacing: .04em; padding: 7px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  .vidpick button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .homevideo figcaption { margin-top: 6px; color: var(--dim); font-size: 13px; }
   /* JIANT EAR's touch, kept in the dark (JIANT BIO): a fat round type, balls and pills in the six tracks' colours */
   @font-face { font-family: "Inter EAR"; font-weight: 900; src: url(fonts/Inter-Black-ear.woff) format("woff"); font-display: swap; }
@@ -1071,6 +1074,7 @@
       <div class="row"><button class="btn" type="button" data-go="smp" data-t="ideaSmp"></button><button class="btn ghost" type="button" data-go="emu" data-t="earEmu"></button><a class="btn ghost" href="ear/guia/" data-t="ideaGuide"></a></div>
     </div>
     <figure class="homevideo" id="homevideo" hidden>
+      <div class="vidpick" id="vidpick" role="group" data-t-label="vidPick"><button type="button" data-vid="fm">JIANT FM</button><button type="button" data-vid="byte">JIANT BYTE</button><button type="button" data-vid="ear">JIANT EAR</button><button type="button" data-vid="studio">JIANT STUDIO</button></div>
       <video id="hvid" controls playsinline preload="metadata"></video>
       <figcaption id="hvidcap"></figcaption>
     </figure>

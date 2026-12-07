@@ -157,6 +157,8 @@ const TEXT = {
     tFm1: "FM-1", tEmu: "Emulador", target: "Destino",
     eyebrow: "Un firmware libre para la M-VAVE FM-1",
     vidCap: "La presentación: todas las funciones nuevas, una por una, en el emulador.",
+    vidCapStudio: "La recorrida por JIANT Studio: instalar, el emulador, la pantalla, grabar, los samples, JIANT EYES y más.",
+    vidPick: "Los videos de presentación",
     leadFm: "Síntesis, secuencias, mutación y escena en vivo. Instalalo, editalo, mirá su pantalla en grande y grabá, todo desde acá.",
     leadByte: "Bytebeat y floatbeat: cada sonido, batería y animación es una fórmula del tiempo. Instalalo, editalo y grabá desde acá.",
     needBrowser: "Chrome o Edge", needCable: "Un cable USB de datos", needPhone: "Celular Android con USB-C (OTG)",
@@ -385,6 +387,8 @@ const TEXT = {
     tFm1: "FM-1", tEmu: "Emulator", target: "Target",
     eyebrow: "A free firmware for the M-VAVE FM-1",
     vidCap: "The presentation: every new feature, one by one, on the emulator.",
+    vidCapStudio: "A tour of JIANT Studio: install, the emulator, the screen, recording, samples, JIANT EYES and more.",
+    vidPick: "The presentation videos",
     leadFm: "Synthesis, sequencing, mutation and performance. Install it, edit it, see its screen big and record, all from here.",
     leadByte: "Bytebeat and floatbeat: every sound, drum and animation is a formula of time. Install it, edit it and record from here.",
     needBrowser: "Chrome or Edge", needCable: "A USB data cable", needPhone: "Android phone with USB-C (OTG)",
@@ -3283,10 +3287,17 @@ function renderConn() {
 }
 document.addEventListener("click", (e) => { const p = e.target.closest("[data-path]"); if (p) { e.preventDefault(); setTarget("fm1"); $("step1").scrollIntoView({ behavior: "smooth", block: "center" }); $("find").focus({ preventScroll: true }); } });
 /* (videos) the presentation of the firmware picked, in the page's language when there is one, on the home page */
-const HOME_VIDEOS = { fm: { en: "video/jiant-fm-en.mp4" }, byte: { en: `${SITE}JIANT-BYTE/docs/video/jiant-byte-en.mp4` } };   // (BYTE's from its own site)
+const HOME_VIDEOS = {                                            // (BYTE's from its own site)
+  fm: { en: "video/jiant-fm-en.mp4" }, byte: { en: `${SITE}JIANT-BYTE/docs/video/jiant-byte-en.mp4` },
+  ear: { en: "video/jiant-ear-en.mp4", es: "video/jiant-ear-es.mp4" }, studio: { en: "video/jiant-studio-en.mp4", es: "video/jiant-studio-es.mp4" },
+};
+let vidSel = null, vidFw = null;                                // the video picked above it (the firmware's own until one is)
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-vid]"); if (b) { vidSel = b.dataset.vid; homeVideo(); } });
 function homeVideo() {
-  const set = HOME_VIDEOS[state.fw] || {}, src = set[lang] || set.en || set.es, fig = $("homevideo"), v = $("hvid");
-  fig.hidden = !src; $("hvidcap").textContent = t("vidCap");
+  if (vidFw !== state.fw) { vidFw = state.fw; vidSel = null; }
+  const k = vidSel || state.fw, set = HOME_VIDEOS[k] || {}, src = set[lang] || set.en || set.es, fig = $("homevideo"), v = $("hvid");
+  fig.hidden = !src; $("hvidcap").textContent = t(k === "studio" ? "vidCapStudio" : "vidCap");
+  document.querySelectorAll("#vidpick [data-vid]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vid === k)));
   if (!src || v.dataset.src === src) return;
   v.dataset.src = src; v.src = src; v.poster = src.replace(/\.mp4$/, ".jpg");
   v.replaceChildren(); const tr = document.createElement("track");

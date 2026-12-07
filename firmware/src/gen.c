@@ -856,13 +856,35 @@ static __attribute__((noinline)) int glatin(void)
     uint32_t d = gs.g->drum;
     return d == DM_CUMBIA || d - DM_REGG < 2u || d - DM_CUMB2 < 5u || !gs.gi;
 }
+/* (GEN3, the owner: "basses that repeat, Depeche Mode, Yazoo") the ostinato genres' riff shaped once (its weak roots the
+ * octave, the fifth, the b7 or the b3 passing: the octave pump, root-5-octave, the sequencer's R858, 3 + 3 + 2), the same
+ * over every chord; half the pieces hold it on the tonic (a pedal) but in the chorus (C): the chords it holds under (bit
+ * j: chord j), not one with the leading tone (in the second segment: the Bluetooth one's room) */
+C2_IN static __attribute__((noinline)) uint32_t gbass_ost(uint8_t *bc, uint32_t alen, uint32_t sec)
+{
+    uint32_t sh = gr() & 3u, x = gch(50) ? 8u : 4u, v, i, ped = 0, m = sh & 2u ? (sh & 1u ? 0x30402040u : 0xE4646464u) :
+                                                                          (sh & 1u ? 0x23101210u : 0x10101010u);
+    if (gch(50) && sec != 2u)
+        for (i = 0; i < gs.nch; i++) ped |= (uint32_t)!((gpcm(&gs.ch[i]) >> ((uint32_t)(gs.root + 11) % 12u)) & 1u) << i;
+    if (gch(75))
+        for (i = 0; i < alen; i++)
+            if ((bc[i] & 15u) == 2u && (v = (m >> (2u * (i & 15u))) & 3u) != 0u) bc[i] = (uint8_t)((bc[i] & 0xF0u) | (v == 1u ? 9u : v == 2u ? 6u : x));
+    return ped;
+}
+/* (GEN3) the pedal's note n at step i: its root where a semitone off the chord above (its fifth, third, seventh) */
+C2_IN static __attribute__((noinline)) int32_t gbass_ped(int32_t n, int32_t root, uint32_t i)
+{
+    uint32_t m = gchord_pcs(i), p = (uint32_t)n % 12u;
+    return !((n - root) % 12) || ((m >> p) & 1u) || !((m >> (p + 1u) % 12u | m >> (p + 11u) % 12u) & 1u) ? n : root;
+}
 BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segment's, as gen_pick: callers gated by bt_hw_seg) */
 {
     const ggenre_t *g = gs.g;
     const barch_t *a = &BASS_ARCH[gs.ba];
     int32_t lo = g->bass_lo;
-    uint32_t i, alen = 16u * a->bars, held = 0;
+    uint32_t i, alen = 16u * a->bars, held = 0, ped = 0, ost = GOST(gs.gi) && !gx.on;   /* (ped: bit j, the pedal held under chord j) */
     uint8_t bc[64];
+    gch_t ton = {0, 0, 0, Q_TRI, 0};                    /* (GEN3) the pedal's: the key's tonic */
     gseed(GS_BASS);
     if (gs.ba == BA_ACID) { gen_acid(t, len, lo); return; }
     memcpy(bc, &BA_STEP[a->at], alen);
@@ -871,6 +893,7 @@ BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segm
                                                          * four-bar loop its fourth bar one note its own */
         uint32_t sec = gs.sec;
         gs.sec = 0; gseed(GS_BASS); gs.sec = (uint8_t)sec;
+        if (ost) ped = gbass_ost(bc, alen, sec);
         gba_vary(bc, alen, 0);
         for (i = 0; i < sec; i++) gba_vary(bc, alen, 1);
         if (len >= 64u && alen < 64u) {
@@ -886,8 +909,11 @@ BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segm
         step_t *s = &t->step[i];
         char c = BA_NOTE(bc[i % alen]), f = BA_FLAG(bc[i % alen]);
         const gch_t *cc = gchord(i), *nc = gchord_next(i);
-        int32_t root, n[1], vel = 96, same = nc == cc || (nc->deg == cc->deg && nc->alt == cc->alt);
-        uint32_t fl = 0, chg = gchord_starts(i);
+        int32_t root, n[1], vel = 96, same;
+        uint32_t fl = 0, chg;
+        if ((ped >> (uint32_t)(cc - gs.ch)) & 1u) cc = nc = &ton;                   /* (GEN3: the pedal, but under a leading tone: its chord's root) */
+        same = nc == cc || (nc->deg == cc->deg && nc->alt == cc->alt);
+        chg = gchord_starts(i) && cc != &ton;
         if (chg && i % 16u && (c == '.' || c == '=') && !(GKICK(i) && g->kick_mode == KM_ANSWER)) c = 'R';   /* (a chord
                                                          * that comes in mid-bar: its root there) */
         if (c == '.') { held = 0; continue; }
@@ -923,6 +949,7 @@ BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segm
         default: n[0] = root; break;                    /* R r x */
         }
         if (chg && c != 'x') n[0] = c == '8' ? root + 12 : root;   /* (0.8.3: the root at every change) */
+        if (cc == &ton) n[0] = gbass_ped(n[0], root, i);   /* (GEN3) */
         if (n[0] > lo + 26) n[0] -= 12;                /* (two octaves from the root's: the octave jumps live) */
         if (n[0] < lo - 7) n[0] += 12;
         if (c == 'r') vel = 70;
@@ -939,15 +966,16 @@ BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segm
         for (i = 0; i < len; i++) {
             uint32_t j = g->kick_mode == KM_DOUBLE ? i : i + 1u;
             int32_t n[1];
+            if (!(i & 15u) && ost) gseed(GS_BASS);      /* (GEN3: an ostinato's the same every bar) */
             if (!GKICK(i) || j >= len || t->step[j].time != ST_REST || dsounding(t, j) >= 0) continue;
             if (!gch(g->kick_mode == KM_DOUBLE ? 30 + gs.amt[GP_BASS] / 4u : 35)) continue;
-            n[0] = gbass_root(lo, gchord(j));
+            n[0] = gbass_root(lo, (ped >> gci(j)) & 1u ? &ton : gchord(j));
             gnote(&t->step[j], n, 1, g->kick_mode == KM_DOUBLE ? 92 : 72, 0);
         }
     }
     if (len >= 64u && gs.complex > 30u && a->bars < 4u) {   /* the fourth bar's pickup: an approach into the next root */
         uint32_t j = 62;
-        const gch_t *cc = gchord(63), *nc = gchord(0);
+        const gch_t *cc = (ped >> gci(63)) & 1u ? &ton : gchord(63), *nc = ped & 1u ? &ton : gchord(0);
         int32_t n[1];
         if (t->step[j].time == ST_REST && t->step[j + 1u].time == ST_REST && gch(60)) {
             int32_t r = gbass_root(lo, cc);
@@ -962,6 +990,7 @@ BTAPP_FN static void gen_bass(track_t *t, uint32_t len)   /* (V10.7.56: the segm
         for (i = 0; i < len; i++) {
             step_t *s = &t->step[i];
             int keep;
+            if (!(i & 15u) && ost) gseed(GS_BASS);
             if (s->time != ST_NOTE) continue;
             keep = last >= 0 && !gin_mode(last);
             last = s->note[0];
@@ -1904,8 +1933,9 @@ BTAPP_FN static void gmix_more(track_t *t, uint32_t r)   /* (the Bluetooth segme
  * master (tests/gen_peak.c, the stems' and the mix's peaks over the genres x MOOD -50 / 0 / +50) its loudest piece's mix
  * under -1 dBFS (were up to +13 dBFS, the leveler at its floor and the limiter taking the rest: the distortion); the
  * LEVELER (fx.c lev_block) brings the whole back to its loudness. The last EXPLORE's (V10.8.69: HARD BASS and KRAUT 1 dB more, the kits' punch back: their DANCE pieces -0.1 and -0.6 dBFS) */
-static const uint8_t GTRIM[] BTAPP_RO = {29, 29, 28, 21, 21, 31, 29, 14, 21, 20, 24, 21, 16, 12, 15, 19, 16, 26, 20, 19, 12, 18,
-                                         31, 24, 21, 16, 24, 17, 21, 21};   /* (GEN2: BREAKBEAT and METALCORE 1 dB more: their
+static const uint8_t GTRIM[] BTAPP_RO = {29, 31, 32, 21, 21, 31, 29, 14, 21, 20, 24, 23, 16, 12, 15, 19, 16, 26, 20, 19, 12, 18,
+                                         31, 24, 21, 16, 24, 17, 21, 21};   /* (GEN3: HARD BASS 2 dB more, HARD TECHNO and BREAKBEAT 1 dB: their
+                                                         * coloured chords' and arp's peaks; GEN2: BREAKBEAT and METALCORE 1 dB more: their
                                                          * arp and chug under the higher lead; V10.8.70: HOUSE 0.5 dB, METALCORE 1 dB more: grich's throws; V10.8.72: GEN's
                                          * OTT under -1 dBFS with these, its tracks' LEVEL taken back: gen_ott) */
 _Static_assert(sizeof GTRIM == NGENRE + 1u, "GTRIM: a genre each, EXPLORE last");
@@ -2766,7 +2796,8 @@ BTAPP_FN static void gx_prog(uint32_t fam)    /* (V10.6y: gen_pick's, in the seg
                                                          * elevenths over the triads, the borrowed chords twice as often, two to four chords) */
     static const uint8_t MV[6] = {2, 5, 3, 4, 1, 6}, MW[HF_N + 1u][6] = {{10, 25, 10, 5, 25, 25}, {30, 30, 15, 15, 5, 5},
         {10, 20, 35, 25, 5, 5}, {30, 30, 15, 10, 10, 5}, {25, 25, 25, 20, 0, 5}, {0, 30, 60, 0, 0, 10}, {30, 30, 15, 15, 5, 5}};
-    uint32_t n = (uint32_t)(fam < HF_N ? 2u << (gr() & 1u) : grr(2, 4)), k, tries, d;   /* (a genre's two or four:
+    uint32_t n = (uint32_t)(fam < HF_N ? (gr() & 3u ? 4u : 2u) : grr(2, 4)), k, tries, d;   /* (GEN3: a genre's four
+                                                         * chords three times in four, was one in two) */   /* (a genre's two or four:
                                                          * its chords on the bars; the root's move: thirds, fourths, a
                                                          * step: HF_LOOP JAZZY POP COLOR CINE JAZZ, EXPLORE) */
     if ((gx.odd & GXO_POLY) && !(n & 1u)) n = 3;          /* (the cycle of 48: a chord, or three) */
@@ -2779,8 +2810,12 @@ BTAPP_FN static void gx_prog(uint32_t fam)    /* (V10.6y: gen_pick's, in the seg
                                                          * colours its harmony took: gx_genre) */
             if (f && (!gcolour(&c, f) || !gtriad_ok(&c))) f = 0;
             if (!f) { c.alt = 0; if (!gtriad_ok(&c)) continue; }
+            if (k == 3u && c.deg == gs.pdeg[1] && tries < 8u) continue;   /* (GEN3: no X A Y A, the four chords' last its own) */
             gs.pdeg[gs.pn] = c.deg;
-            gs.pq[gs.pn] = (uint8_t)((fam < HF_N ? (0x2Au >> fam) & 1u : gpickw(QW, Q_N)) | f);   /* (a genre's: Q_TRI, or Q_7
+            gs.pq[gs.pn] = (uint8_t)((fam < HF_N ? (0x2Au >> fam) & 1u ? 1u : (0x14325130u >> (4u * ((gq >> 11) & 7u))) & 15u :
+                                      gpickw(QW, Q_N)) | f);   /* (GEN3, the owner: "stranger, minor harmonies": the
+                                                         * modal loops', pop's and film's chords add9, m7 / maj7, sus4, 9, sus2
+                                                         * as often as triads; gq_fix keeps each in the mode) */   /* (a genre's: Q_TRI, or Q_7
                                                          * where its family plays sevenths: JAZZY COLOR JAZZ) */
             gs.pn++;
             break;
@@ -2978,7 +3013,8 @@ static void gen_post(void)
              * (two notes or more in a half bar) the arp is silent, and answers in its gaps; not where the lead leaves it
              * none */
             uint32_t ld = gs.trk_of[RL_LEAD], ar = gs.trk_of[RL_ARP], c = 0, kill = 0, busy = 0, j;
-            if (ld < NTRK && ar < NTRK && gs.act[RL_LEAD] && gs.act[RL_ARP] && gch(50)) {
+            if (ld < NTRK && ar < NTRK && gs.act[RL_LEAD] && gs.act[RL_ARP] && gch(GOST(gs.gi) ? 75u : 50u)) {   /* (GEN3: the
+                                                         * ostinato genres' three in four: Yazoo's sequence answering) */
                 uint32_t ll = dlen(&trk[ld]);
                 len = dlen(&trk[ar]);
                 for (k = 0; k < 2u; k++)                /* (the first pass counts the lead's busy half bars) */
@@ -3195,7 +3231,9 @@ BTAPP_FN static void gen_pick(void)
         }
         if (!glatin() && !gls.on && p->n > 1u && gch(25) && gprog_ok(&PROGF[t = 2u * HXF(g->hx) + (gr() & 1u)])) p = &PROGF[t];   /* (V10.8.34)
                                                          * the family's own two, a throw in four */
-        else if (!glatin() && !gch(p->n == 1u ? 50u : 35u)) {   /* (V10.7.2: the latin genres' progressions their own) */
+        else if (!glatin() && !gch(p->n == 1u ? 50u : p->n == 2u ? 20u : 35u)) {   /* (V10.7.2: the latin genres' progressions
+                                                         * their own; GEN3: a genre's two-chord vamp its own one throw in five,
+                                                         * else its grammar's four chords mostly) */
             gx_prog(HXF(g->hx));
             pg.n = gs.pn; memcpy(pg.deg, gs.pdeg, 4); memcpy(pg.q, gs.pq, 4);
             if (pg.n != 3u && gprog_ok(&pg)) p = &pg;      /* (a chord the mode would not take left out: never three,
@@ -3554,7 +3592,8 @@ C2_IN static __attribute__((noinline)) void gen_make(void)   /* (the second code
     song.g[G_RWIDE] = (int16_t)grr(40, 100);
     song.g[G_RDAMP] = (int16_t)grr(55, 100);
     song.g[G_RFILT] = (int16_t)grr(-40, -8);
-    song.g[G_RMOD] = (int16_t)grr(0, 60);
+    song.g[G_RMOD] = (int16_t)grr(0, song.g[G_RTYPE] == 2 ? 40 : 60);   /* (GEN3: SHIMMER's at most 40: at 57, SIZE ~100,
+                                                         * its octave loop ran away, the mix +15 dBFS: tests/gen_peak.c) */
     song.g[G_RPRE] = (int16_t)(g->rtype == 3 ? grr(0, 4) : g->rtype == 2 || g->rtype == 4 ? grr(-12, 0) : grr(0, 30));
     song.g[G_CRATE] = (int16_t)grr(10, 60);
     song.g[G_CDEPTH] = (int16_t)grr(20, 80);

@@ -152,6 +152,9 @@ jobs:
           before=protected()
           prior=json.loads((fw/'versions.json').read_text())
           old={v['file']:digest(fw/v['file']) for v in prior}
+          # (V10.8.96) emulator.yml builds web/STABLE from source and can publish it first: the same version with the same
+          # package already live is this release again (idempotent), not one more
+          again=bool(prior) and prior[0]['version']==m['version'] and digest(fw/prior[0]['file'])==m['sha256']
           v=re.search(r'^#define FELUCCA_VERSION "([^"]+)"',Path('build/candidate/firmware/src/felucca.c').read_text(),re.M).group(1)
           assert m['version']==v
           assert digest(Path('build/candidate/build/felucca.fwsc'))==m['sha256'],'candidate package SHA256 mismatch'
@@ -163,7 +166,7 @@ jobs:
               (pages/'webapp/vel').mkdir(parents=True,exist_ok=True)
               shutil.copyfile('build/candidate/web/vel.html',pages/'webapp/vel/index.html')
           fw=pages/'firmware';versions=json.loads((fw/'versions.json').read_text())
-          assert len(versions)==len(prior)+1 and versions[0]['version']==m['version']
+          assert len(versions)==len(prior)+(0 if again else 1) and versions[0]['version']==m['version']
           assert all(v.get('status')!='beta' and not v['version'].endswith('-preview') for v in versions)
           for name,h in old.items():assert digest(fw/name)==h,'previous public package changed'
           (fw/'SOURCE_COMMIT').write_text(m['source']+'\n')

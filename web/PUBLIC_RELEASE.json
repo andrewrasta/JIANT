@@ -12,7 +12,7 @@
     "song_draft",
     "gen"
   ],
-  "publication_revision": 1,
+  "publication_revision": 2,
   "emulator_sha256": "290d825c019afe3652bfe6b998dbcee91961992c9c603e39ae7eb8591252ab72",
   "loader_sha256": "c13f07ab46a5ee62dd570164a158c5dc04b177b4bbc3f8eade5875f03502b0f0"
 }

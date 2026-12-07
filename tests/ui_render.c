@@ -1873,15 +1873,16 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the signature) */
+        static const char WANT[] = "BIO Synthetic Synth|" FELUCCA_VERSION "|by Juan Jiant";   /* (JIANT 0.5: under the
+                                                   * signature; Bootcaps: the tagline first) */
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
         in_splash = 0;
-        {   /* the signature written whole (spl_anim 0): its ink in its band (y 40 .. 164), the rest of the band BG */
+        {   /* the signature written whole (spl_anim 0): its ink in its band (y 24 .. 156; was 40 .. 164) */
             uint16_t bg = host_screen[0];
             uint32_t x, y, ink = 0;
-            for (y = 40; y < 164u; y++)
+            for (y = 24; y < 156u; y++)
                 for (x = 0; x < 240u; x++)
                     ink += host_screen[y * 240u + x] != bg;
             if (ink < 600u) {

@@ -154,12 +154,14 @@ static int32_t menu_lines(const uint8_t *packed, int32_t y, int draw)
 static int32_t menu_document(int32_t y, int draw)
 {
     if (draw) {
-        cv_text(6, y + 2, &AF_L, "JIANT BIO", T_THEME);
-        cv_text(6, y + 38, &AF_S, "Firmware for the MVAVE FM-1", T_TEXT);
-        cv_text(6, y + 58, &AF_M, FELUCCA_VERSION, T_THEME);
-        cv_text_r(232, y + 61, &AF_S, __DATE__, T_MID, T_BG);
-        cv_text(6, y + 82, &AF_S, "by Juan Jiant, Argentina", T_TEXT);   /* (0.6.96: the project's own) */
-        cv_text(6, y + 100, &AF_S, "Free, GPL-3.0-only, no warranty", T_TEXT);
+        cv_text(6, y + 2, &AF_L, "JIANT FM", T_THEME);  /* (Bootcaps: the name back, its tagline under it, the
+                                                         * lines above the QR closer) */
+        cv_text(6, y + 31, &AF_S, "BIO Synthetic Synth", T_MID);
+        cv_text(6, y + 48, &AF_S, "Firmware for the MVAVE FM-1", T_TEXT);
+        cv_text(6, y + 65, &AF_M, FELUCCA_VERSION, T_THEME);
+        cv_text_r(232, y + 68, &AF_S, __DATE__, T_MID, T_BG);
+        cv_text(6, y + 86, &AF_S, "by Juan Jiant, Argentina", T_TEXT);   /* (0.6.96: the project's own) */
+        cv_text(6, y + 102, &AF_S, "Free, GPL-3.0-only, no warranty", T_TEXT);
         cv_text(6, y + 118, &AF_S, "Made in Argentina", T_TEXT);
         cv_text(6, y + 138, &AF_S, "github.com", T_MID);
         cv_text(6, y + 156, &AF_S, "/juanjiant-bit", T_MID);

@@ -1794,11 +1794,11 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo ("jiant bio" in the owner's pen,
- * ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.92, the owner's pick
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; JIANT 0.5): the logo (Bootcaps: "JIANT" over "FM" in capitals,
+ * a round pen, ui_signature.h, tools/gen_logo.py: a point every ~3 px, bit 7 of y a stroke's start). (V10.8.92, the owner's pick
  * "A · Mitosis") 0 .. SPL_SPLIT ms: a cell drawn as HOME's beings are (nested isotherms, the membrane cold, the core hot,
  * rippling) is born at the centre, stretches, pinches and splits in two (a Cassini oval, spl_cell), a white flash at the
- * cut; .. SPL_GO the daughters glide to the logo's two starts ("jiant"'s and "bio"'s); then both write at once (SPL_LOGO
+ * cut; .. SPL_GO the daughters glide to the logo's two starts ("JIANT"'s and "FM"'s); then both write at once (SPL_LOGO
  * ms), each cell spent into its stroke, the stroke left in the thermal scale; then six dots in the tracks' colours bud
  * under it one by one, each with its membrane; the version and "by Juan Jiant" under them from the first frame
  * (V10.8.20). MENU > ANIM OFF: the last picture at once. The strokes are drawn smooth: each a line through its points,
@@ -1810,11 +1810,12 @@ static void draw_columns(void)
 #define SPL_LOGO 700u                               /* .. + this: the logo written */
 #define SPL_WRITE 1750u                             /* .. the dots in: the animation */
 #define SPL_HOLD 150u                               /* .. then still, before the UI (all: ~1.9 s) */
-#define SPL_SY 40                                   /* the logo's canvas on the screen (240 x SIG_H + 12) */
-#define SPL_TY 198                                  /* the two lines under it (the dots at 188) */
-#define SPL_CX (120 * 16)                           /* the first cell's centre (Q4) */
-#define SPL_CY (108 * 16)
-static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "by Juan Jiant"};
+#define SPL_SY 24                                   /* the logo's canvas on the screen (240 x SIG_H + 12); (Bootcaps)
+                                                     * 16 px up (was 40): the tagline under it */
+#define SPL_BY 156                                  /* the band under it: the tagline at +6, the dots at +32, the lines */
+#define SPL_CX (120 * 16)                           /* the first cell's centre (Q4): the logo's */
+#define SPL_CY ((SPL_SY + 6 + SIG_H / 2) * 16)
+static const char *const SPLASH_LINES[] = {"BIO Synthetic Synth", FELUCCA_VERSION, "by Juan Jiant"};
 static uint8_t spl_anim, spl_end;                   /* main.c: 1 = the splash animated (splash_write); 1 = its last picture drawn */
 /* an antialiased disc: centre (cx, cy) and radius r in Q4 (1/16 px), c over the canvas at strength a (0..256) */
 static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c, int32_t a)
@@ -1829,12 +1830,13 @@ static __attribute__((noinline)) void spl_disc(int32_t cx, int32_t cy, int32_t r
             og_plot(x, y, c, k * a >> 8);
         }
 }
-/* (V10.8.20, the owner: the version always seen) the version and "by Juan Jiant" at canvas y, from the first frame */
+/* (V10.8.20, the owner: the version always seen) the version and "by Juan Jiant" at canvas y + 36, + 52, from the first
+ * frame; (Bootcaps, the name back to JIANT FM) its tagline "BIO Synthetic Synth" at y, under the logo, as the version */
 static __attribute__((noinline)) void spl_lines(int32_t y)
 {
     uint32_t k;
-    for (k = 0; k < 2u; k++)
-        cv_text_in(0, y + (int32_t)k * 16, 240, &AF_S, SPLASH_LINES[k], k ? T_DIM : T_MID, T_BG);
+    for (k = 0; k < 3u; k++)
+        cv_text_in(0, y + (int32_t)k * 16 + (k ? 20 : 0), 240, &AF_S, SPLASH_LINES[k], k == 2u ? T_DIM : T_MID, T_BG);
 }
 /* the round pen from (x0, y0) to (x1, y1) (Q4), a stamp a pixel (the joins round) */
 static __attribute__((noinline)) void spl_seg(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t r, uint16_t c)
@@ -1884,7 +1886,7 @@ static void splash_at(uint32_t ms)
             w = spl_ease((m - (int32_t)SPL_SPLIT) * 262 >> 8);                                                  /* (/ 250 ms) */
     cv_begin(240, SIG_H + 12, T_BG);                    /* the cell, the logo */
     cv_oy = -SPL_SY;
-    for (i = 0; i < SIG_N; i++) {                       /* both written at once: "jiant" up to its u, "bio" up to its */
+    for (i = 0; i < SIG_N; i++) {                       /* both written at once: "JIANT" up to its u, "FM" up to its */
         x = spl_pt(i, &y);
         if (SIG_PTS[2 * i + 1] & 128) { x0 = x; y0 = y; }   /* (a stroke's start) */
         if (i < SIG_J * u >> 8 || (i >= SIG_J && i < SIG_J + ((SIG_N - SIG_J) * u >> 8)))
@@ -1910,15 +1912,15 @@ static void splash_at(uint32_t ms)
         spl_disc(SPL_CX, SPL_CY, 16 + ((760 - m) * 123 >> 8), 0xFFFFu, (760 - m) * 328 >> 8);
     cv_oy = 0;
     cv_blit(0, SPL_SY);
-    cv_begin(240, 52, T_BG);                            /* the six dots budding, each in its membrane; the lines */
+    cv_begin(240, 240 - SPL_BY, T_BG);                  /* the six dots budding, each in its membrane; the lines */
     for (k = 0; k < 6; k++) {
         u = clamp((m - 1250 - k * 60) * 328 >> 8, 0, 256);   /* (each in 200 ms) */
         if (u && u < 256)
-            spl_cell((70 + 20 * k) * 16 + 8, 8 * 16 + 8, 0, 12 + ((256 - u) >> 5), 0, 0, TRK_COL[k]);
-        spl_disc((70 + 20 * k) * 16 + 8, 8 * 16 + 8, u * 3 >> 4, TRK_COL[k], 256);
+            spl_cell((70 + 20 * k) * 16 + 8, 32 * 16 + 8, 0, 12 + ((256 - u) >> 5), 0, 0, TRK_COL[k]);
+        spl_disc((70 + 20 * k) * 16 + 8, 32 * 16 + 8, u * 3 >> 4, TRK_COL[k], 256);
     }
-    spl_lines(SPL_TY - 180);
-    cv_blit(0, 180);
+    spl_lines(6);
+    cv_blit(0, SPL_BY);
 }
 static void draw_splash(void)
 {

@@ -1,15 +1,15 @@
 # JIANT FM — Manual de usuario
 
-**JIANT FM V10.8.82 para el M-VAVE FM-1** (versión pública; lo que cambió desde la V10.8.48 está en
+**JIANT FM V10.8.96 · BIO Synthetic System, para el M-VAVE FM-1** (versión pública; lo que cambió desde la V10.8.82
+está en [Lo nuevo en V10.8.96](#lo-nuevo-en-v10896-desde-v10882); lo que cambió desde la V10.8.48 está en
 [Lo nuevo en V10.8.72](#lo-nuevo-en-v10872-desde-v10848); la V10.8.73 suma la zona extrema del OTT, DEPTH 85–100, la
 V10.8.74 la página FX › GATE y la V10.8.75 [MATH › ALGO USER](#math--algo-user-una-fórmula-propia-v10875), una fórmula propia; la V10.8.76 avisa cómo PRESETS llega a los pasos 17–64;
 la V10.8.78 suma TIME y MORPH en MATH BYTE y el RAMP como fuente de MOD, la V10.8.79 las teclas nuevas de DRONE CLAY, la
 V10.8.81 el REVERB ROOM nuevo y las barras del EQ, la V10.8.82 una segunda parte de código en la flash)
 
-> **Betas después de la V10.8.82.** Las V10.8.83 a V10.8.96 son una vista previa privada (el emulador del sitio corre
-> la V10.8.96); no están en el instalador público. Lo que agregan o cambian está marcado **(beta V10.8.xx)** donde
-> aparece, y resumido en [Vista previa beta: V10.8.83–V10.8.96](#vista-previa-beta-v10883v10896-no-está-en-el-firmware-público).
-> En la V10.8.82 esas partes todavía no están.
+> **La V10.8.96 pública** trae todo lo de las betas V10.8.83 a V10.8.96; lo que suma cada una está marcado
+> **(V10.8.xx)** donde aparece. **Hacé un respaldo de tus proyectos antes de actualizar.** La V10.8.82 sigue en el
+> instalador (clásicas).
 
 > *English version: [MANUAL.md](MANUAL.md).*
 
@@ -47,35 +47,47 @@ versión pública) o de antes: [Qué hay de nuevo en esta versión](#qué-hay-de
 
 ## Qué hay de nuevo en esta versión
 
-### Vista previa beta: V10.8.83–V10.8.96 (no está en el firmware público)
+### Lo nuevo en V10.8.96 (desde V10.8.82)
 
-Estas versiones son betas: el emulador del sitio corre la V10.8.96 y el instalador público sigue dando la V10.8.82. Cada
-cosa está explicada en su capítulo, marcada **(beta V10.8.xx)**.
+La V10.8.96 pública junta las betas V10.8.83 a V10.8.96; la dan el instalador y el emulador. Cada cosa está explicada
+en su capítulo, marcada **(V10.8.xx)**.
+
+- **El nombre y la estética**: **JIANT FM · BIO Synthetic System**, con el arranque **Mitosis** (JIANT en mayúsculas
+  sobre FM); una interfaz redonda: perillas como **pelotas térmicas** que cambian de color con el valor, faders como
+  **tubos**, barras como **píldoras**, sin rectángulos; **puntitos de colores** en el fondo que se mueven como seres
+  microscópicos; los seres de los motores pasean, **el gusano de MATH camina**, **DRONE CLAY** es una masa que cada
+  golpe estira; **RADIO ONDA**.
+- **GEN reescrito**: estrofa, estribillo y break con acordes propios y un lead con gancho; un **bajo ostinato** o un
+  **pedal de tónica** bajo acordes que se mueven; armonía **menor y modal** coloreada con séptimas, novenas y sus4.
+- **SEQ EDIT** mueve la secuencia en vivo al girar KNOB 4; **un UNDO por giro**.
+- **Bluetooth** se anuncia como **JIANT FM-1** (volvé a emparejarlo si lo emparejaste como JIANT BIO).
+
+Versión por versión:
 
 - **V10.8.83–V10.8.84**: un motor nuevo, **WAVE**: las 16 ondas de JIANT BYTE como wavetables, A y B con POS, WARP, MIX,
   DETUNE y SUB, 26 presets; la V10.8.84 suma las tablas de usuario **U1–U6** desde el editor de wavetables de JIANT
-  Studio. Ver [WAVE](#wave-wavetables-beta-v10883v10884).
+  Studio. Ver [WAVE](#wave-wavetables-v10883v10884).
 - **V10.8.85–V10.8.86**: **GLO › PADS**: las teclas blancas 1–6 tocan cada pista como un pad (PLAY, MUTE, RESET;
-  RESTART o RESUME; QUANT; LATCH), con la ayuda de las teclas negras en pantalla. Ver [PADS](#pads-glo--pads-beta-v10885).
+  RESTART o RESUME; QUANT; LATCH), con la ayuda de las teclas negras en pantalla. Ver [PADS](#pads-glo--pads-v10885).
 - **V10.8.86**: **FX + KNOB 1** es el **DJ FILTER** del máster (CRUSH, THROW y DEPTH ya no están); **FX › REPEAT**
   arranca en el próximo tiempo, en fase; **SAVE LOOP** va a una sola parte (**LOOP A–D**, OCT+ KEEP / OCT− CLEAR); menos
   ruido de fondo; dibujos nuevos de ADD y WAVE.
 - **V10.8.87–V10.8.88**: colas sin bitcrush: el conversor recibe 24 bits y la mezcla de las voces conserva sus bits.
 - **V10.8.89**: **GLO › ENV**, la **GLOBAL ENVELOPE**: ATK, DEC, SUS y REL escalan la envolvente de todas las pistas a
-  la vez. Ver [GLOBAL ENVELOPE](#global-envelope-glo--env-beta-v10889).
+  la vez. Ver [GLOBAL ENVELOPE](#global-envelope-glo--env-v10889).
 - **V10.8.90–V10.8.91**: **LIFE** extrema y evolutiva (pasando 80 cada perilla recorre todo su rango; quién mueve a
   quién cambia cada 4 compases) y un **LIFE FX** dinámico (tiros a la reverb y al delay, colas cortadas al final del
   compás, patrones de envíos).
 - **V10.8.92**: **SEQ EDIT** mueve la secuencia al girar KNOB 4 (SHIFT, TRANSP, OCTAVE, NUDGE, ROTATE, STRETCH); el
   arranque Mitosis; los seres pasean; RADIO ONDA.
-- **V10.8.93–V10.8.95**: la estética redonda (perillas como pelotas, faders como tubos, barras como píldoras, sin
+- **V10.8.93–V10.8.95**: la estética redonda (perillas como pelotas térmicas, faders como tubos, barras como píldoras, sin
   rectángulos); **GEN reescrito** (estrofa, estribillo y break con acordes propios, un lead con gancho); el nombre:
   JIANT BIO en las V10.8.92–V10.8.94, otra vez **JIANT FM · BIO Synthetic System** desde la V10.8.95; DRONE CLAY
   dibujado como una masa.
 - **V10.8.96**: puntitos de colores en el fondo que se mueven como seres microscópicos; **GEN**: un bajo ostinato o un
   pedal de tónica bajo acordes que se mueven, armonías menores y modales con séptimas, novenas y sus4.
 
-**Antes de probarlas** (compatibilidad): las perillas viejas de FX, CRUSH, THROW y DEPTH, ya no están; SAVE LOOP ya no
+**Antes de actualizar** (compatibilidad): las perillas viejas de FX, CRUSH, THROW y DEPTH, ya no están; SAVE LOOP ya no
 borra B–D salvo que elijas OCT− CLEAR; LIFE por encima de 60 y LIFE FX por encima de 0 suenan distinto; GEN da otro tema
 con una semilla vieja (los proyectos guardados no cambian); los renders cambian en los bits más bajos; el nombre
 Bluetooth fue JIANT BIO en las V10.8.92–V10.8.94 (volvé a emparejar). El detalle por versión: [CHANGELOG](../CHANGELOG.es.md).
@@ -511,7 +523,7 @@ Los nombres de abajo son los que usa el firmware (la pantalla HARDWARE CALIBRATI
 | **FX** | La sección FX: desde otro lado, la última página mostrada; adentro, el módulo siguiente: **TRACK → BUSES → DELAY → REVERB → CHORUS → SLICER → PUNCH IN → MASTER** (PUNCH IN · MACROS; MASTER · TAPE · EQ), en ronda. | Capa de **FX punch-in**. |
 | **SCL** | La sección SCL (0.9.2: propia, separada de ARP): **KEY → CHORD → HARMONY → SCENE**, en ronda. | Capa **SCL**: las teclas fijan la tónica. |
 | **EDIT** | La sección EDIT: desde otro lado, la última página mostrada (una memoria para los sintes y una para FM6 y otra para DRUM); adentro el grupo siguiente: **SOUND → TONE → FOCUS → PLAY** (FM6: SOUND → TONE → OPERATOR → PLAY; DRUM: KIT → SOUND → TONE). Siempre EDIT (0.9.2: borrar un paso es SEQ + G5, renombrar SAVE + C5). Un paso mantenido + EDIT sigue borrando los locks de ese paso. | Capa **EDIT**: INIT, RECALL, mutes de los sonidos de DRUM-X, SELECT los dados de sonido. Mantenido + KNOB 1–4: **MOMENTARY** (la página de abajo, vuelve al soltar). |
-| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **MIXER → SETUP**, en ronda (al prender MIXER; SETUP: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2; V10.8.38: en MIXER un toque de OCT+ pasa el KNOB 4 de BPM a DJ FILT y vuelta; la beta V10.8.85 agrega **PADS** antes de MIXER y la beta V10.8.89 **ENV** después de SETUP: MIXER → SETUP → ENV → PADS). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
+| **GLO** | La sección GLO: desde otro lado, la última página mostrada; adentro **MIXER → SETUP**, en ronda (al prender MIXER; SETUP: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2; V10.8.38: en MIXER un toque de OCT+ pasa el KNOB 4 de BPM a DJ FILT y vuelta; la V10.8.85 agrega **PADS** antes de MIXER y la V10.8.89 **ENV** después de SETUP: MIXER → SETUP → ENV → PADS). | Capa **GLO**: mutes, solos, niveles, tap tempo, UNDO. |
 | **SAVE** | La sección SAVE: desde otro lado, la última página mostrada, y USER o PART SLOTS llegan con su **SAVE ya elegido** (SAVE, OCT+, OCT+ como antes); adentro **TOOLS → PROJECT → SOUND**, en ronda (al prender PROJECTS; las páginas del tema son de HOME desde V10.7.63). | Capa **SAVE**: tocar/guardar secciones en vivo; C5 NAME. |
 | **ARP** | La sección ARP (ARP · ARP 2, un grupo): desde otro lado, la última página mostrada; adentro, vuelve a ARP. Un acorde mantenido + ARP al grabar por pasos lo sigue arpegiando. | (sin capa) |
 | **SEQ** | La sección SEQ: desde otro lado, la última página mostrada (al encender STEP, el piano roll); adentro el grupo siguiente (V10.8.35): **STEP → PATTERN → EUCLID → PLAYHEADS → STEP FX → AUTO → TRACK GEN → DRONE CLAY**, en ronda. | **SEQ EDIT** (V10.8.53, en todas las páginas SEQ; antes SEQ TOOLS): los pasos seleccionados, una ACTION, OCT+ la hace; G5 CLR STEP. |
@@ -737,9 +749,8 @@ ese tiempo sin tocar el panel, la pantalla muestra una figura de VISUAL, nueva, 
 música. El primer botón, tecla o giro de perilla solo trae la página de vuelta (no hace nada más). No arranca con el
 MENU abierto. Si SCREEN OFF llega después, la pantalla igual se apaga a su hora.
 
-### La estética redonda y el nombre (beta V10.8.92–V10.8.96)
+### La estética redonda y el nombre (V10.8.92–V10.8.96)
 
-*Beta: no está en la V10.8.82 pública, cuyas pantallas muestra este capítulo.*
 
 - **El nombre** (V10.8.92–V10.8.95): las betas V10.8.92 a V10.8.94 se llamaron **JIANT BIO** (el Bluetooth se
   anunciaba como JIANT BIO); desde la V10.8.95 vuelve a ser **JIANT FM**, con el lema **BIO Synthetic System**, y el
@@ -836,7 +847,7 @@ la misma de la 0.9.1, con sus perillas y su dibujo (los que dibujaban las lentes
 | **EDIT** (DRUM) | **KIT**: KIT · KIT 2 · LEVEL — **SOUND**: SOUND · SOUND 2 · SOUND 3 · SOUND 4 — **TONE**: CROSS MOD · FILTER | 9 |
 | **SEQ** | (V10.8.38) **STEP**: STEP · NOTE — **PATTERN**: LENGTH · RHYTHM · TRACK — **EUCLID**: EUCLID · MODES (en una pista melódica: MELODY) — **PLAYHEADS**: PLAYHEADS — **STEP FX**: STEP FX · STEP FX 2 — **AUTO**: AUTOMATION · AUTO LIST · LYRIC STEP (VOICE) — **TRACK GEN**: TRACK GEN (no en EXT) — **DRONE CLAY**: DRONE CLAY · CLAY MOD · CLAY RHYTHM · CLAY TIME | hasta 18 |
 | **FX** | **TRACK**: SENDS · DIST · AUTO PAN · OTT (V10.8.71) — **BUSES**: BUSES — **DELAY**: DLY · DLY 2 · DLY 3 — **REVERB**: REVERB · REVERB 2 · GATE (V10.8.74) — **CHORUS**: CHORUS — **SLICER**: SLICER · SL BUS · SL BUS 2 · SL PITCH — **PUNCH IN**: PUNCH IN · MACROS — **MASTER**: MASTER · TAPE · EQ | 21 |
-| **GLO** | **MIXER**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 — (beta V10.8.89) **ENV**: GLOBAL ENVELOPE — (beta V10.8.85) **PADS**: PADS | 6 (beta: 8) |
+| **GLO** | **MIXER**: MIXER · SENDS — **SETUP**: GLOBAL · SYSTEM · KEY SPLIT · KEY SPLIT 2 — (V10.8.89) **ENV**: GLOBAL ENVELOPE — (V10.8.85) **PADS**: PADS | 8 |
 | **ENV** | (V10.8.35) **ENV**: ENV · ENV DEST · ENV 2 | 3 |
 | **LFO** | **MODULATION**: MOD — **LFO**: LFO · LFO 2 · LFO DEST — **MOD SEQUENCE**: MOD SEQ · MOD SEQ 2 | 6 |
 | **SCL** | **KEY**: KEY — **CHORD**: CHORD — **HARMONY**: HARMONY — **SCENE**: SCENE | 4 |
@@ -867,10 +878,10 @@ JAM, TAKE, ARRANGE).
   sobre su propio PAN), una pista sí y otra no para el otro lado, así dos pistas suenan separadas; en silencio, la pista
   vuelve a su PAN. El valor viejo de PUMP de un proyecto ahora es su STEREO. (V10.8.64) Cada profundidad de LIFE
   funciona como antes hasta 60 y después sube en curva: en 100, unas 2,5 veces más (STEREO en 100: todo a la izquierda
-  y a la derecha). **(beta V10.8.90)** Pasando 80 cada perilla recorre su rango entero (FILTER cierra y abre del
+  y a la derecha). **(V10.8.90)** Pasando 80 cada perilla recorre su rango entero (FILTER cierra y abre del
   todo, STEREO de punta a punta, los envíos de FX bien abiertos, TIMBRE al máximo y desafinado pasando 90); cada pista
   recuerda unos 3 compases de sus vecinas, y cada 4 compases cambia quién mueve a quién. Con LIFE prendido usa 2 o 3
-  puntos más de CPU. **(beta V10.8.91)** **FX** es dinámico: en un golpe una pista se tira de lleno a la reverb o al
+  puntos más de CPU. **(V10.8.91)** **FX** es dinámico: en un golpe una pista se tira de lleno a la reverb o al
   delay, las colas se cortan en seco al final del compás y después del corte viene un tiro más grande, y cada pista
   sigue un patrón de envíos que se estira de 1/16 a 1/4 (sutil en 25, extremo en 100; en 0, como antes).
   **MACROS** (V10.8.64, tercera página de ECO): KNOB 1–4 son las macros **M1–M4**, las mismas cuatro
@@ -922,7 +933,7 @@ violeta, con el nombre violeta, y dice **OCT+**; apretá OCT+ para ejecutarla.
 | Página | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
 | ECOSYSTEM, BEING | las cuatro perillas de HOME de la pista seleccionada (las de su motor, ver [4](#4-motores)) | | | |
-| LIFE (V10.7.62) | FILTER | TIMBRE | STEREO (V10.8.64; era PUMP) | FX (0–100 % cada una, de todo el proyecto; beta V10.8.90–V10.8.91: extrema pasando 80, tiros de FX) |
+| LIFE (V10.7.62) | FILTER | TIMBRE | STEREO (V10.8.64; era PUMP) | FX (0–100 % cada una, de todo el proyecto; V10.8.90–V10.8.91: extrema pasando 80, tiros de FX) |
 | MACROS (V10.8.64) | M1 | M2 | M3 | M4 (las macros de la capa FX; HOME + SELECT: DICE MACROS) |
 | VISUAL (V10.8.56) | DENSITY | WOBBLE | PALETTE | REACT (no se guardan; OCT+ una figura nueva) |
 | JAM | TRACK | PART (A–D; SEQ hasta V10.8.47) | SWITCH (AT ONCE, 1/16, 1/8, 1/4, 1/2, BAR; CAMBIO hasta V10.8.47) | TAKE (FREE / LOCK; ARM, REC) |
@@ -1031,8 +1042,8 @@ PHASE −1, como desde 0.6.51: todo proyecto abre como estaba.
 
 | KEY SPLIT | SPLIT | LOW TRK | HIGH TRK | KEY CUT |
 | KEY SPLIT 2 | LOW OCT | HIGH OCT | MIDI CH | MIDI CUT |
-| GLOBAL ENVELOPE (beta V10.8.89) | ATK (**OFF**, ×0,25 … ×3,97) | DEC (igual) | SUS (igual, el nivel) | REL (igual) |
-| PADS (beta V10.8.85) | MODE (**PLAY**, MUTE, RESET) | START (**RESTART**, RESUME) | QUANT (OFF, **1/16**, 1/4) | LATCH (**OFF**, ON) |
+| GLOBAL ENVELOPE (V10.8.89) | ATK (**OFF**, ×0,25 … ×3,97) | DEC (igual) | SUS (igual, el nivel) | REL (igual) |
+| PADS (V10.8.85) | MODE (**PLAY**, MUTE, RESET) | START (**RESTART**, RESUME) | QUANT (OFF, **1/16**, 1/4) | LATCH (**OFF**, ON) |
 
 **SAVE**
 
@@ -1203,7 +1214,7 @@ perillas de la capa FX y las tarjetas de FX › PUNCH IN; sus rutas están en FX
 
 ## 4. Motores
 
-Doce motores (beta V10.8.83: trece, con **WAVE**), todos de síntesis, sin samples: ANALOG, FM6, PHASE, **MATH** (LOFI hasta la V10.6e), VOICE, WHEEL,
+Doce motores (V10.8.83: trece, con **WAVE**), todos de síntesis, sin samples: ANALOG, FM6, PHASE, **MATH** (LOFI hasta la V10.6e), VOICE, WHEEL,
 **WEST** (en el lugar de NOISE desde V10.7.37), DRUM-X, ANIMAL, **STRING** (una cuerda pulsada, golpeada o frotada, y el feedback de guitarra), **ADD**
 (aditiva) y **EXT** (señales externas: la entrada de audio USB, o SWARM, el Bluetooth de alrededor). Cualquier motor
 puede ir en cualquier pista. Elegilos con **PRESETS**
@@ -1234,7 +1245,7 @@ click; las notas siguen.
 | **STRING** | **STRING**: EXCITE, DECAY, BRIGHT, POS (EXCITE FDBK: MOVE en el lugar de POS) | **BODY**: STRETCH, BODY, SIZE, BOW (EXCITE FDBK, el feedback de guitarra: GAIN, DIST, SPEAKR, BLOOM) | EXCITE, DECAY, BRIGHT, POS |
 | **ADD** | **SPECTRUM**: MODE (diez espectros), MORPH, BRIGHT, PARTIAL | **MOTION**: SHIFT, COMB, DECAY, MOTION | MODE, PARTIAL, COMB, DECAY |
 | **EXT** (V10.6d) | SOURCE (IN 1, IN 2, 1+2, STEREO, SWARM), GAIN, GATE, MODE (THRU, KEYS) | WIDTH, RING, BITS, RATE | (SWARM: los suyos, ver [EXT › SWARM](#ext--swarm-una-melodía-según-qué-tan-cerca-estás-v106z6)) |
-| **WAVE** (beta V10.8.83) | **WAVE**: A, POS, WARP, AMT | **OSC B**: B, MIX, DETUNE, SUB | A, POS, WARP, AMT |
+| **WAVE** (V10.8.83) | **WAVE**: A, POS, WARP, AMT | **OSC B**: B, MIX, DETUNE, SUB | A, POS, WARP, AMT |
 
 - **GAIN en todos los motores** (V10.8.38): en la primera página EDIT del motor mantené **OCT+** y girá **KNOB 4**: su
   tarjeta dice **GAIN**, 0–12 dB limpios sobre el nivel de la pista. OCT+ soltado sin girar nada sigue siendo la octava de las
@@ -1645,9 +1656,9 @@ V10.8.75 toca B01 ahí, sin la fórmula.
 **B33–B48 y F33–F48 se guardan** (V10.8.75). Antes, una pista MATH en una de ellas hacía fallar el guardado del
 proyecto con **SAVE FORMAT ERROR 4**, y un preset de usuario la cargaba como B01; ahora las dos cosas la conservan.
 
-### WAVE: wavetables (beta V10.8.83–V10.8.84)
+### WAVE: wavetables (V10.8.83–V10.8.84)
 
-*Beta: no está en la V10.8.82 pública.* Un motor de wavetables hecho con las 16 ondas de JIANT BYTE: dos osciladores,
+Un motor de wavetables hecho con las 16 ondas de JIANT BYTE: dos osciladores,
 **A** y **B**, cada uno una tabla de ocho cuadros; **POS** los recorre. WAVE es el motor 9 (el lugar del PHYS retirado:
 los presets de usuario viejos con PHYS siguen sonando como ANALOG); en las listas viene después de ADD.
 
@@ -1657,7 +1668,7 @@ los presets de usuario viejos con PHYS siguen sonando como ANALOG); en las lista
 | **OSC B** (EDIT 2) | **B**: la segunda tabla | **MIX**: A … B (B en la misma POS) | **DETUNE**: en 0 una voz; arriba, tres voces abiertas alrededor de la nota | **SUB**: un seno una octava abajo |
 
 - **Las tablas**: SINE, FM2, FMR, TRISY, SAWSQ, DRIVE, RING, FOLD, ODD, PULSE, STEP, BITS, FORMT, NOISE, SINTR, SATUR,
-  y (beta V10.8.84) **U1–U6**, tus propias tablas mandadas desde el editor de wavetables de JIANT Studio (el mismo
+  y (V10.8.84) **U1–U6**, tus propias tablas mandadas desde el editor de wavetables de JIANT Studio (el mismo
   protocolo que JIANT BYTE; FM tiene 6 lugares, así que la U7 y la U8 de un respaldo de BYTE se saltean). Un lugar vacío
   o dañado suena como SINE.
 - **26 presets**: INIT WAVE, FM KEYS, SAW PAD, SYNC LEAD, SUB BASS, BIT TABLE, FM BELL, FORMANT, REESE, ACID BASS,
@@ -1665,7 +1676,7 @@ los presets de usuario viejos con PHYS siguen sonando como ANALOG); en las lista
   METAL PLK, YAH LEAD, CHIME, NOISE RISE y HYPER SAW.
 - **CPU**: con FM, MIX, DETUNE y SUB prendidos, una voz de WAVE cuesta unas 2,6 veces una voz de ANALOG. Girar POS con
   una tabla de usuario la sube unos bloques mientras la tabla se vuelve a dibujar.
-- La página dibuja la tabla en relieve (beta V10.8.86).
+- La página dibuja la tabla en relieve (V10.8.86).
 
 ### FILTER (todos los motores)
 
@@ -2278,7 +2289,7 @@ la borres.
 - **F#5** es **UNDO** de la última edición (**UNDO STRETCH x2 5-8**); otra vez: **REDO**. Cada acción es un punto de
   UNDO, así que **GLO + G4** también la deshace.
 
-**(beta V10.8.92) Al girar**: con **SHIFT, TRANSP, OCTAVE, NUDGE, ROTATE** y **STRETCH**, KNOB 4 cambia la
+**(V10.8.92) Al girar**: con **SHIFT, TRANSP, OCTAVE, NUDGE, ROTATE** y **STRETCH**, KNOB 4 cambia la
 secuencia en el momento mientras gira (sin OCT+) y el monto vuelve a 0; **F#5** deshace el giro entero (un UNDO por
 giro).
 
@@ -2628,7 +2639,7 @@ KEEPS · OCT+ NEW**); en GENERATOR 4, una radio. **PLAY** arranca y para el tran
 cadena rápida): OCT+ dice **SONG PLAYS: STOP IT TO EDIT**. Pará el tema, o apagá el modo SONG con **SAVE + D5** para que
 PLAY toque el loop. (RADIO, abajo, es la excepción: cambia la pieza sola en la barra de compás.)
 
-**(beta V10.8.93, V10.8.96) GEN reescrito.** La estrofa, el estribillo y el break tienen sus propios acordes, y el
+**(V10.8.93, V10.8.96) GEN reescrito.** La estrofa, el estribillo y el break tienen sus propios acordes, y el
 lead es un gancho en su propio registro, por encima de los pads (V10.8.93). El bajo sostiene un riff o un pedal de
 tónica mientras se mueven los acordes, hay más acordes por loop, y las armonías menores y modales usan séptimas,
 novenas y sus4 (V10.8.96). La misma semilla da otro tema que en la V10.8.82; un proyecto guardado no cambia.
@@ -3300,14 +3311,14 @@ Se oculta con LOAD ECO (la tarjeta de envío de chorus de una pista dice entonce
 - **EQ** (la tercera página de MASTER): **LOW** (60 Hz), **LO MID** (250 Hz), **HI MID** (2 kHz), **HIGH** (8 kHz),
   −12 … +12 dB cada una. (V10.8.80) La página dibuja las cuatro bandas como barras alrededor de una línea central, bajo
   **EQ 60 · 250 · 2K · 8K**.
-- **(beta V10.8.86–V10.8.88) Menos ruido**: el máster trabaja con más resolución, el filtro de ruido de DRUM está
+- **(V10.8.86–V10.8.88) Menos ruido**: el máster trabaja con más resolución, el filtro de ruido de DRUM está
   corregido (menos cola ruidosa en bombos y toms secos), el conversor recibe 24 bits en vez de 16 y la mezcla de las
   voces conserva sus bits: cada cola baja limpia hasta el silencio, con MASTER bajo o alto. Los renders cambian en los
   bits más bajos.
 
 ### DJ FILTER (0.9.1; el KNOB 4 de GLO › MIXER con un toque de OCT+, V10.8.38)
 
-**(beta V10.8.86)** **FX mantenido + KNOB 1** gira el mismo DJ FILTER (el mismo valor que la KNOB 4 de MIXER: lo que
+**(V10.8.86)** **FX mantenido + KNOB 1** gira el mismo DJ FILTER (el mismo valor que la KNOB 4 de MIXER: lo que
 girás en uno se ve en el otro); queda donde lo dejás al soltar FX.
 
 En **GLO › MIXER**, el KNOB 4 es el tempo (BPM) o el DJ FILTER: un toque corto de **OCT+** en esa página lo pasa de uno
@@ -3427,7 +3438,7 @@ sobre el master: toda la mezcla, también lo que entra por una pista EXT. Este e
   ronda. REPEAT, REVERSE, TAPE STOP y STRETCH entran en la siguiente 1/16 mientras suena; de los que usan el buffer
   suena el último que apretaste. Por debajo de unos 81 BPM, REPEAT 1/8 graba con menos calidad (lo-fi), y muy lento
   aparece atenuado.
-  **(beta V10.8.86)** Sonando, REPEAT arranca en el **próximo tiempo** y repite el primer 1/8, 1/16 o 1/32 de ese
+  **(V10.8.86)** Sonando, REPEAT arranca en el **próximo tiempo** y repite el primer 1/8, 1/16 o 1/32 de ese
   tiempo, en fase con el compás; uno más corto mantenido encima (un redoble) cambia en la siguiente 1/16; una tecla
   REPEAT en QUANT arranca igual que una en HOLD.
 - **Sobre las notas**: OCT− / OCT+ (D4 E4), 1/2 TEMPO (F4), DEC− (corto, punteado) / DEC+ (largo) (G4 A4), STUTTER
@@ -3438,7 +3449,7 @@ sobre el master: toda la mezcla, también lo que entra por una pista EXT. Este e
   **FX › MACROS**. Parten del valor que tenían y, al soltar FX, vuelven ahí (con FX LATCH se quedan; OCT− ALL OFF
   los devuelve). Las perillas de antes (FILTER, CRUSH, THROW, DEPTH) ya no están: para tirar una pista al delay,
   ruteá un macro a DLY (mueve el envío de delay de todas las pistas).
-  **(beta V10.8.86)** **KNOB 1** es el **DJ FILTER** del máster (centro apagado, izquierda pasa-bajos, derecha
+  **(V10.8.86)** **KNOB 1** es el **DJ FILTER** del máster (centro apagado, izquierda pasa-bajos, derecha
   pasa-altos), el mismo valor que la KNOB 4 de GLO › MIXER; queda donde lo dejás al soltar FX (con REC armado se graba
   como automatización, como en MIXER). **KNOB 2–4** son las macros M2–M4; M1 sigue en HOME › MACROS y FX › PUNCH IN.
 - **Teclas negras 1–6**: mutean T1–T6 mientras las mantenés (no se guarda).
@@ -3462,9 +3473,9 @@ trabados que dejaste prendidos siguen). Si lo mantenés tocando teclas o perilla
 apretada con FX activa y desactiva su efecto, las macros de las perillas conservan sus valores, **FX + OCT−** apaga
 todo (FX ALL OFF). Los efectos trabados no se graban en el carril.
 
-### PADS (GLO › PADS, beta V10.8.85)
+### PADS (GLO › PADS, V10.8.85)
 
-*Beta: no está en la V10.8.82 pública.* Las teclas se vuelven pads, uno por pista, como en una MPC: tocás los patrones
+Las teclas se vuelven pads, uno por pista, como en una MPC: tocás los patrones
 con los dedos, parado o sonando. Es la primera página de GLO (SELECT a la izquierda de MIXER, o un toque de GLO desde
 ENV); GLO sigue abriendo en MIXER.
 
@@ -3616,7 +3627,7 @@ vez para guardar de nuevo. Una parte vacía se guarda directo.
   abre), **KNOB 4** SAVE, **OCT+** (ver [SAVE SONG AS](#save-song-as-save--project)). Un proyecto con música pregunta
   antes **OVERWRITE PROJECT n?**. En la pantalla NAME, **KNOB 3** elige SONG (todo) o LOOP (solo la música de ahora);
   la pantalla dice **SAVED SONG n** (o **SAVED LOOP n**).
-  **(beta V10.8.86)** NAME abre directo (sin pregunta antes); KNOB 3 elige **SONG** o **LOOP A**, **LOOP B**,
+  **(V10.8.86)** NAME abre directo (sin pregunta antes); KNOB 3 elige **SONG** o **LOOP A**, **LOOP B**,
   **LOOP C**, **LOOP D**: la música de ahora en **una sola parte** (el primer giro cae en su próxima parte libre). En un
   proyecto vacío se guarda directo; en uno con música, **OCT+** pregunta **LOOP TO PROJECT nB**: **OCT+ KEEP** escribe
   solo esa parte (las otras partes y el arreglo quedan), **OCT− CLEAR** la escribe y borra el resto y el arreglo,
@@ -3754,9 +3765,9 @@ la pista seleccionada.
 **BPM** (40–240), **SWING**, **CLOCK** (INT, USB +BT, TRS: sigue el clock MIDI y el start/stop de esa entrada; USB +BT es USB o Bluetooth), **TUNE**
 (±50).
 
-### GLOBAL ENVELOPE (GLO › ENV, beta V10.8.89)
+### GLOBAL ENVELOPE (GLO › ENV, V10.8.89)
 
-*Beta: no está en la V10.8.82 pública.* Alargá o acortá las envolventes de todas las pistas a la vez, sin tocar los
+Alargá o acortá las envolventes de todas las pistas a la vez, sin tocar los
 ajustes de ninguna. Es la pestaña ENV de GLO, después de SETUP (MIXER → SETUP → ENV → PADS).
 
 | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
@@ -3920,7 +3931,7 @@ que tocás llega a la vez a todas las pistas con rol, cada una a su manera, todo
 - **Conectar**: MENU › SYSTEM › **BLUETOOTH** en ON (la primera vez, con la música parada). La fila dice **ADV** (esperando)
   y **CONN** cuando una app se conecta. Conectate desde una app de MIDI Bluetooth del celular o la compu (aparece como
   **JIANT FM-1**); dejá la app en primer plano, los celulares cortan el Bluetooth de las apps en segundo plano.
-  (beta V10.8.92–V10.8.94: **JIANT BIO**; desde la beta V10.8.95, otra vez JIANT FM-1: volvé a emparejarlo después de
+  (V10.8.92–V10.8.94: **JIANT BIO**; desde la V10.8.95, otra vez JIANT FM-1: volvé a emparejarlo después de
   cualquiera de los dos cambios.)
 - **MIDI de entrada**: lo que manda la app toca el FM-1 igual que por USB-MIDI (notas, CC, program change, bend,
   clock con CLOCK USB +BT, MIDI LEARN y MAP). **MIDI de salida**: lo que deja salir MENU › CONTROL › MIDI OUT (KEYS / CLOCK / ALL)

@@ -63,7 +63,7 @@ REGIONS = {
 }
 BOARDS = {"fm1": 0x93000, "smk37": 0x9D000}          # FLASH_SIZE = PRCT = the end of what the update loader writes
 # smk37: one board under two model names; each build carries its model's name (identity, loader, update record)
-MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite"}
+MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}
 
 
 def set_board(board):
